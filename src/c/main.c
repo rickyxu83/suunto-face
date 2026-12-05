@@ -1573,22 +1573,45 @@ static void canvas_update(Layer *layer, GContext *ctx) {
       total_w = digits_w;
       x0 = (bounds.size.w - total_w) / 2;
 #else
-      // DEMO variant 2 (vertical stretch): x pitch 7 unchanged, y pitch 11
-      // (~150 px tall block), rectangular dots, vertically centered.
+      // DEMO variant 3 (two lines): HH on line 1, MM on line 2, no colon.
+      // Largest integer pitch per line fitting both constraints: height binds
+      // first (2 * (14p - 1) + line_gap <= zone height) -> p = 7.
       const int top_end = (top_active == 0) ? 8 : 28;
       const int avail_bot = bounds.size.h;
       const int avail_h = avail_bot - top_end;
-      const int pitch_y = 11, dot_y = 10;
       pitch = 7;
       gap_px = 4;
       dot = pitch - 1;
-      digits_w = dot_string_pixel_width(mid_str, pitch, dot, gap_px);
-      h = GLYPH_ROWS * pitch_y - 1;
-      y0 = top_end + (avail_h - h) / 2;
-      total_w = digits_w;
-      x0 = (bounds.size.w - total_w) / 2;
-      draw_dot_string_vstretch(ctx, mid_str, x0, y0, pitch, dot, pitch_y, dot_y, gap_px);
-      mid_drawn = true;
+      if (s_mid == MID_TIME) {
+        char hh[4], mm[4];
+        if (s_time_fmt == TFMT_12H) {
+          snprintf(hh, sizeof(hh), "%d", h12);
+        } else {
+          snprintf(hh, sizeof(hh), "%02d", t->tm_hour);
+        }
+        snprintf(mm, sizeof(mm), "%02d", t->tm_min);
+        const int line_h = GLYPH_ROWS * pitch - 1;  // 97
+        const int line_gap = 6;
+        const int group_h = 2 * line_h + line_gap;  // 200
+        y0 = top_end + (avail_h - group_h) / 2;
+        h = group_h;
+        int w1 = dot_string_pixel_width(hh, pitch, dot, gap_px);
+        int w2 = dot_string_pixel_width(mm, pitch, dot, gap_px);
+        digits_w = w1 > w2 ? w1 : w2;
+        total_w = digits_w;
+        x0 = (bounds.size.w - total_w) / 2;
+        draw_dot_string(ctx, hh, (bounds.size.w - w1) / 2, y0,
+                        pitch, dot, gap_px, 0, total_cols);
+        draw_dot_string(ctx, mm, (bounds.size.w - w2) / 2, y0 + line_h + line_gap,
+                        pitch, dot, gap_px, 0, total_cols);
+        mid_drawn = true;
+      } else {
+        digits_w = dot_string_pixel_width(mid_str, pitch, dot, gap_px);
+        h = GLYPH_ROWS * pitch - 1;
+        y0 = top_end + (avail_h - h) / 2;
+        total_w = digits_w;
+        x0 = (bounds.size.w - total_w) / 2;
+      }
 #endif
     } else {
 #ifdef PBL_ROUND
