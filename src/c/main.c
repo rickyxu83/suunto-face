@@ -1,5 +1,6 @@
 #include <pebble.h>
 #include <string.h>
+#include <math.h>
 #include "digits.h"
 #include "weather_icons.h"
 
@@ -399,127 +400,235 @@ static void draw_dot_string(GContext *ctx, const char *str, int x, int y,
   }
 }
 
-// DEMO: modern solid-stroke digit glyphs, inspired by the Suunto UI Next
-// style (chunky clean modern sans, solid uniform strokes, rounded corners,
-// slightly condensed). Hand-drawn 8x16 cell bitmaps (colon 4 wide); each cell
-// maps to a fractional solid rect so the whole string scales to any block
-// size. NOT the proprietary Suunto font -- inspired-by redraw.
-#define MG_ROWS 16
-#define MG_DIGIT_W 8
-#define MG_COLON_W 4
+// DEMO v2: modern VECTOR digit glyphs, inspired by the Suunto UI Next style
+// (chunky clean modern sans, solid uniform strokes, smooth rounded curves,
+// slightly condensed). Hand-built outlines in an 80x160 design space, drawn
+// as anti-aliased GPath polygon fills (arcs approximated by fine chords, so
+// the '0'/'2' curves render stair-free). NOT the proprietary Suunto font.
+#ifndef M_PI
+#define M_PI 3.14159265358979323846
+#endif
 
-static const char *MG_0[MG_ROWS] = {
-  ".######.", "########", "##....##", "##....##",
-  "##....##", "##....##", "##....##", "##....##",
-  "##....##", "##....##", "##....##", "##....##",
-  "##....##", "##....##", "########", ".######.",
+typedef enum { MP_RRECT, MP_RING, MP_BAND, MP_POLY, MP_DOT } MPrimKind;
+typedef struct {
+  uint8_t kind;
+  int16_t x, y, w, h;    // RRECT/RING: rect; BAND: cx,cy,r_out,r_in; DOT: cx,cy,r
+  int16_t p1, p2, p3, p4; // RRECT: p1=corner r; RING: p1=outer r, p2/p3=inset x/y, p4=inner r;
+                          // BAND: p1=a0, p2=a1 (deg, screen coords: 0=E, 90=S)
+  const int16_t *poly;    // POLY: design-space x,y pairs
+  uint8_t poly_n;
+} MPrim;
+
+static const int16_t MP1_FLAG[] = {10,38, 32,10, 32,34, 10,62};
+static const int16_t MP2_DIAG[] = {61,62, 79,74, 35,149, 16,137};
+static const int16_t MP4_DIAG[] = {48,5, 68,-5, 22,87, 2,97};
+static const int16_t MP7_DIAG[] = {50,14, 72,10, 44,160, 22,160};
+
+static const MPrim MG_0[] = {
+  {MP_RING, 1,0,78,160, 26, 22,22,8, NULL,0},
 };
-static const char *MG_1[MG_ROWS] = {
-  ".....##.", "....###.", "...####.", "..#####.",
-  ".....##.", ".....##.", ".....##.", ".....##.",
-  ".....##.", ".....##.", ".....##.", ".....##.",
-  ".....##.", ".....##.", ".....##.", ".....##.",
+static const MPrim MG_1[] = {
+  {MP_POLY, 0,0,0,0, 0,0,0,0, MP1_FLAG,4},
+  {MP_RRECT, 32,0,22,160, 3, 0,0,0, NULL,0},
 };
-static const char *MG_2[MG_ROWS] = {
-  ".######.", "########", "##....##", "#.....##",
-  "......##", "......##", ".....##.", "....##..",
-  "...##...", "..##....", ".##.....", "##......",
-  "##......", "##......", "########", "########",
+static const MPrim MG_2[] = {
+  {MP_BAND, 40,54,39,17, 195,380,0,0, NULL,0},
+  {MP_POLY, 0,0,0,0, 0,0,0,0, MP2_DIAG,4},
+  {MP_RRECT, 4,138,74,22, 6, 0,0,0, NULL,0},
 };
-static const char *MG_3[MG_ROWS] = {
-  ".######.", "########", "#.....##", "......##",
-  "......##", "......##", "...####.", "...####.",
-  "......##", "......##", "......##", "......##",
-  "#.....##", "##....##", "########", ".######.",
+static const MPrim MG_3[] = {
+  {MP_BAND, 40,50,38,16, 200,415,0,0, NULL,0},
+  {MP_BAND, 40,110,38,16, 305,520,0,0, NULL,0},
 };
-static const char *MG_4[MG_ROWS] = {
-  "....###.", "...####.", "...####.", "..##.##.",
-  "..##.##.", ".##..##.", ".##..##.", "##...##.",
-  "##...##.", "########", "########", ".....##.",
-  ".....##.", ".....##.", ".....##.", ".....##.",
+static const MPrim MG_4[] = {
+  {MP_POLY, 0,0,0,0, 0,0,0,0, MP4_DIAG,4},
+  {MP_RRECT, 2,84,76,22, 4, 0,0,0, NULL,0},
+  {MP_RRECT, 50,0,22,160, 3, 0,0,0, NULL,0},
 };
-static const char *MG_5[MG_ROWS] = {
-  "########", "########", "##......", "##......",
-  "##......", "##......", "#######.", "########",
-  "......##", "......##", "......##", "......##",
-  "#.....##", "##....##", "########", ".######.",
+static const MPrim MG_5[] = {
+  {MP_RRECT, 8,0,66,22, 4, 0,0,0, NULL,0},
+  {MP_RRECT, 8,0,22,102, 3, 0,0,0, NULL,0},
+  {MP_BAND, 36,100,36,14, 180,-48,0,0, NULL,0},
 };
-static const char *MG_6[MG_ROWS] = {
-  "..#####.", ".#######", ".##.....", ".##.....",
-  "##......", "##.####.", "########", "###...##",
-  "##....##", "##....##", "##....##", "##....##",
-  "##....##", "###..###", "########", ".######.",
+static const MPrim MG_6[] = {
+  {MP_RING, 1,58,78,102, 28, 22,22,8, NULL,0},
+  {MP_RRECT, 1,16,22,102, 3, 0,0,0, NULL,0},
+  {MP_BAND, 51,45,27,5, 180,315,0,0, NULL,0},
 };
-static const char *MG_7[MG_ROWS] = {
-  "########", "########", "#.....##", "......##",
-  "......##", ".....##.", ".....##.", "....##..",
-  "....##..", "....##..", "...##...", "...##...",
-  "...##...", "...##...", "...##...", "...##...",
+static const MPrim MG_7[] = {
+  {MP_RRECT, 4,0,74,22, 4, 0,0,0, NULL,0},
+  {MP_POLY, 0,0,0,0, 0,0,0,0, MP7_DIAG,4},
 };
-static const char *MG_8[MG_ROWS] = {
-  ".######.", "########", "##....##", "##....##",
-  "##....##", "###..###", ".######.", ".######.",
-  "###..###", "##....##", "##....##", "##....##",
-  "##....##", "##....##", "########", ".######.",
+static const MPrim MG_8[] = {
+  {MP_RING, 7,0,66,84, 22, 21,22,7, NULL,0},
+  {MP_RING, 1,74,78,86, 26, 22,22,8, NULL,0},
 };
-static const char *MG_9[MG_ROWS] = {
-  ".######.", "########", "###..###", "##....##",
-  "##....##", "##....##", "##....##", "##....##",
-  "###..###", ".#######", "..######", ".....##.",
-  ".....##.", "....##..", "########", ".######.",
+static const MPrim MG_9[] = {
+  {MP_RING, 1,0,78,102, 28, 22,22,8, NULL,0},
+  {MP_RRECT, 57,44,22,116, 3, 0,0,0, NULL,0},
 };
-static const char *MG_COLON[MG_ROWS] = {
-  "....", "....", ".##.", ".##.",
-  ".##.", "....", "....", "....",
-  "....", ".##.", ".##.", ".##.",
-  "....", "....", "....", "....",
+static const MPrim MG_COLON[] = {
+  {MP_DOT, 18,50,13,0, 0,0,0,0, NULL,0},
+  {MP_DOT, 18,110,13,0, 0,0,0,0, NULL,0},
 };
 
-static const char **modern_glyph_for(char c) {
-  switch (c) {
-    case '0': return MG_0;
-    case '1': return MG_1;
-    case '2': return MG_2;
-    case '3': return MG_3;
-    case '4': return MG_4;
-    case '5': return MG_5;
-    case '6': return MG_6;
-    case '7': return MG_7;
-    case '8': return MG_8;
-    case '9': return MG_9;
-    case ':': return MG_COLON;
-    default: return MG_0;
-  }
+typedef struct { const MPrim *prims; uint8_t n; uint8_t adv; } MGlyph;
+
+static const MGlyph MG_TABLE[] = {
+  {MG_0,1,80},{MG_1,2,80},{MG_2,3,80},{MG_3,2,80},{MG_4,3,80},
+  {MG_5,3,80},{MG_6,3,80},{MG_7,2,80},{MG_8,2,80},{MG_9,2,80},
+};
+#define MG_COLON_ADV 36
+#define MG_GAP 14
+#define MG_DESIGN_H 160
+
+static const MGlyph *modern_glyph_for(char c) {
+  if (c >= '0' && c <= '9') return &MG_TABLE[c - '0'];
+  return NULL;
 }
 
-// Draws a modern-glyph string into the pixel block (x0, y0, bw, bh).
-// String grid: digits 8 cells, colon 4 cells, 1 cell inter-glyph gap.
+static GPoint s_mpath[100];
+
+static int m_arc(GPoint *out, float cx, float cy, float r,
+                 float a0, float a1, float step_deg,
+                 float ox, float oy, float sx, float sy) {
+  float sweep = a1 - a0;
+  int steps = (int)(fabsf(sweep) / step_deg) + 1;
+  if (steps < 1) steps = 1;
+  int n = 0;
+  for (int i = 0; i <= steps; i++) {
+    float a = (a0 + sweep * (float)i / (float)steps) * (float)M_PI / 180.0f;
+    float px = cx + r * cosf(a);
+    float py = cy + r * sinf(a);
+    out[n++] = GPoint((int16_t)lrintf(ox + px * sx), (int16_t)lrintf(oy + py * sy));
+  }
+  return n;
+}
+
+static void m_fill(GContext *ctx, int n) {
+  GPath path = { .num_points = (uint16_t)n, .points = s_mpath };
+  gpath_draw_filled(ctx, &path);
+}
+
+static int m_rrect(GPoint *out, float x, float y, float w, float h, float r,
+                   float ox, float oy, float sx, float sy) {
+  if (r < 0) r = 0;
+  int n = 0;
+  n += m_arc(out+n, x+r, y+r, r, 180, 270, 8, ox, oy, sx, sy);
+  n += m_arc(out+n, x+w-r, y+r, r, 270, 360, 8, ox, oy, sx, sy);
+  n += m_arc(out+n, x+w-r, y+h-r, r, 0, 90, 8, ox, oy, sx, sy);
+  n += m_arc(out+n, x+r, y+h-r, r, 90, 180, 8, ox, oy, sx, sy);
+  return n;
+}
+
+static void m_dot(GContext *ctx, float cx, float cy, float r,
+                  float ox, float oy, float sx, float sy) {
+  int n = m_arc(s_mpath, cx, cy, r, 0, 360, 8, ox, oy, sx, sy);
+  m_fill(ctx, n);
+}
+
+// Draws the modern vector-glyph string into pixel block (x0, y0, bw, bh).
 static void draw_modern_string(GContext *ctx, const char *str,
                                int x0, int y0, int bw, int bh) {
-  int cells = 0;
+  int total_u = 0;
   for (const char *p = str; *p; p++) {
-    cells += (*p == ':') ? MG_COLON_W : MG_DIGIT_W;
-    if (*(p + 1)) cells += 1;
+    total_u += (*p == ':') ? MG_COLON_ADV : 80;
+    if (*(p + 1)) total_u += MG_GAP;
   }
-  if (cells <= 0) return;
-  int cx = 0;
+  if (total_u <= 0) return;
+  float sx = (float)bw / (float)total_u;
+  float sy = (float)bh / (float)MG_DESIGN_H;
+  float ox = (float)x0, oy = (float)y0;
+  GColor fg = fg_color();
+  GColor bg = bg_color();
+  bool old_aa = true; // pebble graphics default; we just force on and restore off after
+  (void)old_aa;
+  graphics_context_set_antialiased(ctx, true);
+
+  float ux = 0;
   for (const char *p = str; *p; p++) {
-    const char **g = modern_glyph_for(*p);
-    int gw = (*p == ':') ? MG_COLON_W : MG_DIGIT_W;
-    for (int r = 0; r < MG_ROWS; r++) {
-      for (int c = 0; c < gw; c++) {
-        if (g[r][c] == '#') {
-          int px0 = x0 + (cx + c) * bw / cells;
-          int px1 = x0 + (cx + c + 1) * bw / cells;
-          int py0 = y0 + r * bh / MG_ROWS;
-          int py1 = y0 + (r + 1) * bh / MG_ROWS;
-          graphics_fill_rect(ctx, GRect(px0, py0, px1 - px0, py1 - py0),
-                             0, GCornerNone);
+    const MPrim *prims;
+    int np, adv;
+    if (*p == ':') {
+      prims = MG_COLON; np = 2; adv = MG_COLON_ADV;
+    } else {
+      const MGlyph *g = modern_glyph_for(*p);
+      prims = g->prims; np = g->n; adv = g->adv;
+    }
+    for (int i = 0; i < np; i++) {
+      const MPrim *m = &prims[i];
+      float gx = ux; // glyph x offset in design units
+      switch (m->kind) {
+        case MP_RRECT: {
+          int n = m_rrect(s_mpath, gx + m->x, m->y, m->w, m->h, m->p1,
+                          ox, oy, sx, sy);
+          graphics_context_set_fill_color(ctx, fg);
+          m_fill(ctx, n);
+          break;
+        }
+        case MP_RING: {
+          int n = m_rrect(s_mpath, gx + m->x, m->y, m->w, m->h, m->p1,
+                          ox, oy, sx, sy);
+          graphics_context_set_fill_color(ctx, fg);
+          m_fill(ctx, n);
+          n = m_rrect(s_mpath, gx + m->x + m->p2, m->y + m->p3,
+                      m->w - 2*m->p2, m->h - 2*m->p3, m->p4,
+                      ox, oy, sx, sy);
+          graphics_context_set_fill_color(ctx, bg);
+          m_fill(ctx, n);
+          graphics_context_set_fill_color(ctx, fg);
+          break;
+        }
+        case MP_BAND: {
+          float cx = gx + m->x, cy = m->y;
+          float ro = m->w, ri = m->h;
+          int n = m_arc(s_mpath, cx, cy, ro, m->p1, m->p2, 6, ox, oy, sx, sy);
+          n += m_arc(s_mpath+n, cx, cy, ri, m->p2, m->p1, 6, ox, oy, sx, sy);
+          graphics_context_set_fill_color(ctx, fg);
+          m_fill(ctx, n);
+          // round end caps
+          float rm = (ro + ri) / 2.0f, rc = (ro - ri) / 2.0f;
+          float a0 = m->p1 * (float)M_PI / 180.0f;
+          float a1 = m->p2 * (float)M_PI / 180.0f;
+          m_dot(ctx, cx + rm * cosf(a0), cy + rm * sinf(a0), rc, ox, oy, sx, sy);
+          m_dot(ctx, cx + rm * cosf(a1), cy + rm * sinf(a1), rc, ox, oy, sx, sy);
+          break;
+        }
+        case MP_POLY: {
+          int n = m->poly_n;
+          if (n > 24) n = 24;
+          for (int k = 0; k < n; k++) {
+            float px = gx + m->poly[2*k];
+            float py = m->poly[2*k+1];
+            s_mpath[k] = GPoint((int16_t)lrintf(ox + px * sx),
+                                (int16_t)lrintf(oy + py * sy));
+          }
+          graphics_context_set_fill_color(ctx, fg);
+          m_fill(ctx, n);
+          break;
+        }
+        case MP_DOT: {
+          graphics_context_set_fill_color(ctx, fg);
+          // Keep dots circular in pixel space regardless of the block's
+          // vertical stretch factor.
+          float r_px = m->w * sx;
+          float cpx = ox + (gx + m->x) * sx;
+          float cpy = oy + m->y * sy;
+          int n = 0;
+          for (int k = 0; k < 24; k++) {
+            float a = 2.0f * (float)M_PI * (float)k / 24.0f;
+            s_mpath[n++] = GPoint((int16_t)lrintf(cpx + r_px * cosf(a)),
+                                  (int16_t)lrintf(cpy + r_px * sinf(a)));
+          }
+          m_fill(ctx, n);
+          break;
         }
       }
     }
-    cx += gw + 1;
+    ux += adv + MG_GAP;
   }
+  graphics_context_set_antialiased(ctx, false);
+  graphics_context_set_fill_color(ctx, fg);
 }
 
 static bool metric_available(HealthMetric metric, time_t start, time_t end) {
