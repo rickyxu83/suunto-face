@@ -398,6 +398,27 @@ static void draw_dot_string(GContext *ctx, const char *str, int x, int y,
   }
 }
 
+// DEMO variant 2 helper: draw a dot string with independent x/y pitch
+// (vertically stretched rectangular dots). No intro-animation gating.
+static void draw_dot_string_vstretch(GContext *ctx, const char *str, int x, int y,
+                                     int pitch_x, int dot_x, int pitch_y, int dot_y,
+                                     int gap_px) {
+  for (const char *p = str; *p; p++) {
+    const DotGlyph *g = dot_glyph_for(*p);
+    for (int r = 0; r < GLYPH_ROWS; r++) {
+      uint16_t bits = g->rows[r];
+      if (!bits) continue;
+      for (int c = 0; c < g->width; c++) {
+        if (bits & (1 << (g->width - 1 - c))) {
+          graphics_fill_rect(ctx,
+            GRect(x + c * pitch_x, y + r * pitch_y, dot_x, dot_y), 0, GCornerNone);
+        }
+      }
+    }
+    x += (g->width - 1) * pitch_x + dot_x + gap_px;
+  }
+}
+
 static bool metric_available(HealthMetric metric, time_t start, time_t end) {
   return (health_service_metric_accessible(metric, start, end) &
           HealthServiceAccessibilityMaskAvailable) != 0;
@@ -1503,6 +1524,7 @@ static void canvas_update(Layer *layer, GContext *ctx) {
     int pitch, dot, gap_px;
     int x0, y0, h, digits_w, total_w;
     bool ampm_below = false;
+    bool mid_drawn = false;
     int total_cols = show_ampm ? (cells + 10) : cells;
 
     if (s_active_n == 0) {
@@ -1551,20 +1573,22 @@ static void canvas_update(Layer *layer, GContext *ctx) {
       total_w = digits_w;
       x0 = (bounds.size.w - total_w) / 2;
 #else
-      // DEMO variant 1 (tight pitch 8): tighten inter-glyph and colon-side
-      // gaps to 2 px, scale to pitch 8, sized against the actual string.
+      // DEMO variant 2 (vertical stretch): x pitch 7 unchanged, y pitch 11
+      // (~150 px tall block), rectangular dots, vertically centered.
       const int top_end = (top_active == 0) ? 8 : 28;
       const int avail_bot = bounds.size.h;
       const int avail_h = avail_bot - top_end;
-      pitch = 8;
-      gap_px = 2;
+      const int pitch_y = 11, dot_y = 10;
+      pitch = 7;
+      gap_px = 4;
       dot = pitch - 1;
       digits_w = dot_string_pixel_width(mid_str, pitch, dot, gap_px);
-      h = GLYPH_ROWS * pitch - 1;
-      int block_h = ampm_below ? (h + 10 + AMPM_H) : h;
-      y0 = top_end + (avail_h - block_h) / 2;
+      h = GLYPH_ROWS * pitch_y - 1;
+      y0 = top_end + (avail_h - h) / 2;
       total_w = digits_w;
       x0 = (bounds.size.w - total_w) / 2;
+      draw_dot_string_vstretch(ctx, mid_str, x0, y0, pitch, dot, pitch_y, dot_y, gap_px);
+      mid_drawn = true;
 #endif
     } else {
 #ifdef PBL_ROUND
@@ -1594,8 +1618,10 @@ static void canvas_update(Layer *layer, GContext *ctx) {
     }
 
     char hide = (!intro_active && s_mid == MID_TIME && s_blink && !s_colon_on) ? ':' : 0;
-    draw_dot_string(ctx, mid_str, x0, y0, pitch, dot, gap_px, hide, total_cols);
-    if (show_ampm) {
+    if (!mid_drawn) {
+      draw_dot_string(ctx, mid_str, x0, y0, pitch, dot, gap_px, hide, total_cols);
+    }
+    if (show_ampm && !mid_drawn) {
       if (ampm_below) {
         draw_ampm_badge(ctx, is_pm, (bounds.size.w - AMPM_W) / 2, y0 + h + 10,
                         cells, total_cols);
