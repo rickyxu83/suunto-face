@@ -1551,27 +1551,13 @@ static void canvas_update(Layer *layer, GContext *ctx) {
       total_w = digits_w;
       x0 = (bounds.size.w - total_w) / 2;
 #else
-      // Usable zone: below the top row down to the screen bottom edge (0-page
-      // mode has no bottom content, so no extra bottom reserve; centering
-      // itself yields the bottom whitespace). Width is capped at 194 px
-      // (minimal 3 px safety margin per side on the 200 px screen).
+      // DEMO variant 1 (tight pitch 8): tighten inter-glyph and colon-side
+      // gaps to 2 px, scale to pitch 8, sized against the actual string.
       const int top_end = (top_active == 0) ? 8 : 28;
       const int avail_bot = bounds.size.h;
       const int avail_h = avail_bot - top_end;
-      pitch = 5;
-      gap_px = 6;
-      for (int cand = 9; cand >= 5; cand--) {
-        int cd = cand - 1;
-        int cg = (cand >= 7) ? 4 : (cand + 1);
-        int cw = dot_string_pixel_width(size_ref, cand, cd, cg);
-        int ch = GLYPH_ROWS * cand - 1;
-        int block_h = ampm_below ? (ch + 10 + AMPM_H) : ch;
-        if (cw <= 194 && block_h <= avail_h) {
-          pitch = cand;
-          gap_px = cg;
-          break;
-        }
-      }
+      pitch = 8;
+      gap_px = 2;
       dot = pitch - 1;
       digits_w = dot_string_pixel_width(mid_str, pitch, dot, gap_px);
       h = GLYPH_ROWS * pitch - 1;
