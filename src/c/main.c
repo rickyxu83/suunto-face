@@ -399,6 +399,129 @@ static void draw_dot_string(GContext *ctx, const char *str, int x, int y,
   }
 }
 
+// DEMO: modern solid-stroke digit glyphs, inspired by the Suunto UI Next
+// style (chunky clean modern sans, solid uniform strokes, rounded corners,
+// slightly condensed). Hand-drawn 8x16 cell bitmaps (colon 4 wide); each cell
+// maps to a fractional solid rect so the whole string scales to any block
+// size. NOT the proprietary Suunto font -- inspired-by redraw.
+#define MG_ROWS 16
+#define MG_DIGIT_W 8
+#define MG_COLON_W 4
+
+static const char *MG_0[MG_ROWS] = {
+  ".######.", "########", "##....##", "##....##",
+  "##....##", "##....##", "##....##", "##....##",
+  "##....##", "##....##", "##....##", "##....##",
+  "##....##", "##....##", "########", ".######.",
+};
+static const char *MG_1[MG_ROWS] = {
+  ".....##.", "....###.", "...####.", "..#####.",
+  ".....##.", ".....##.", ".....##.", ".....##.",
+  ".....##.", ".....##.", ".....##.", ".....##.",
+  ".....##.", ".....##.", ".....##.", ".....##.",
+};
+static const char *MG_2[MG_ROWS] = {
+  ".######.", "########", "##....##", "#.....##",
+  "......##", "......##", ".....##.", "....##..",
+  "...##...", "..##....", ".##.....", "##......",
+  "##......", "##......", "########", "########",
+};
+static const char *MG_3[MG_ROWS] = {
+  ".######.", "########", "#.....##", "......##",
+  "......##", "......##", "...####.", "...####.",
+  "......##", "......##", "......##", "......##",
+  "#.....##", "##....##", "########", ".######.",
+};
+static const char *MG_4[MG_ROWS] = {
+  "....###.", "...####.", "...####.", "..##.##.",
+  "..##.##.", ".##..##.", ".##..##.", "##...##.",
+  "##...##.", "########", "########", ".....##.",
+  ".....##.", ".....##.", ".....##.", ".....##.",
+};
+static const char *MG_5[MG_ROWS] = {
+  "########", "########", "##......", "##......",
+  "##......", "##......", "#######.", "########",
+  "......##", "......##", "......##", "......##",
+  "#.....##", "##....##", "########", ".######.",
+};
+static const char *MG_6[MG_ROWS] = {
+  "..#####.", ".#######", ".##.....", ".##.....",
+  "##......", "##.####.", "########", "###...##",
+  "##....##", "##....##", "##....##", "##....##",
+  "##....##", "###..###", "########", ".######.",
+};
+static const char *MG_7[MG_ROWS] = {
+  "########", "########", "#.....##", "......##",
+  "......##", ".....##.", ".....##.", "....##..",
+  "....##..", "....##..", "...##...", "...##...",
+  "...##...", "...##...", "...##...", "...##...",
+};
+static const char *MG_8[MG_ROWS] = {
+  ".######.", "########", "##....##", "##....##",
+  "##....##", "###..###", ".######.", ".######.",
+  "###..###", "##....##", "##....##", "##....##",
+  "##....##", "##....##", "########", ".######.",
+};
+static const char *MG_9[MG_ROWS] = {
+  ".######.", "########", "###..###", "##....##",
+  "##....##", "##....##", "##....##", "##....##",
+  "###..###", ".#######", "..######", ".....##.",
+  ".....##.", "....##..", "########", ".######.",
+};
+static const char *MG_COLON[MG_ROWS] = {
+  "....", "....", ".##.", ".##.",
+  ".##.", "....", "....", "....",
+  "....", ".##.", ".##.", ".##.",
+  "....", "....", "....", "....",
+};
+
+static const char **modern_glyph_for(char c) {
+  switch (c) {
+    case '0': return MG_0;
+    case '1': return MG_1;
+    case '2': return MG_2;
+    case '3': return MG_3;
+    case '4': return MG_4;
+    case '5': return MG_5;
+    case '6': return MG_6;
+    case '7': return MG_7;
+    case '8': return MG_8;
+    case '9': return MG_9;
+    case ':': return MG_COLON;
+    default: return MG_0;
+  }
+}
+
+// Draws a modern-glyph string into the pixel block (x0, y0, bw, bh).
+// String grid: digits 8 cells, colon 4 cells, 1 cell inter-glyph gap.
+static void draw_modern_string(GContext *ctx, const char *str,
+                               int x0, int y0, int bw, int bh) {
+  int cells = 0;
+  for (const char *p = str; *p; p++) {
+    cells += (*p == ':') ? MG_COLON_W : MG_DIGIT_W;
+    if (*(p + 1)) cells += 1;
+  }
+  if (cells <= 0) return;
+  int cx = 0;
+  for (const char *p = str; *p; p++) {
+    const char **g = modern_glyph_for(*p);
+    int gw = (*p == ':') ? MG_COLON_W : MG_DIGIT_W;
+    for (int r = 0; r < MG_ROWS; r++) {
+      for (int c = 0; c < gw; c++) {
+        if (g[r][c] == '#') {
+          int px0 = x0 + (cx + c) * bw / cells;
+          int px1 = x0 + (cx + c + 1) * bw / cells;
+          int py0 = y0 + r * bh / MG_ROWS;
+          int py1 = y0 + (r + 1) * bh / MG_ROWS;
+          graphics_fill_rect(ctx, GRect(px0, py0, px1 - px0, py1 - py0),
+                             0, GCornerNone);
+        }
+      }
+    }
+    cx += gw + 1;
+  }
+}
+
 static bool metric_available(HealthMetric metric, time_t start, time_t end) {
   return (health_service_metric_accessible(metric, start, end) &
           HealthServiceAccessibilityMaskAvailable) != 0;
@@ -1603,7 +1726,33 @@ static void canvas_update(Layer *layer, GContext *ctx) {
     }
 
     char hide = (!intro_active && s_mid == MID_TIME && s_blink && !s_colon_on) ? ':' : 0;
+#ifndef PBL_ROUND
+    if (s_mid == MID_TIME) {
+      // DEMO: modern solid-stroke glyphs for the big time (emery only).
+      int bw, bh, mx, my;
+      if (s_active_n == 0) {
+        // 0-page: fill the v0.9.19 stretched block area (192x152) centered
+        // in the usable zone below the top row.
+        bw = 192;
+        bh = 152;
+        mx = (bounds.size.w - bw) / 2;
+        int top_end = (top_active == 0) ? 8 : 28;
+        my = top_end + (bounds.size.h - top_end - bh) / 2;
+      } else {
+        // Normal mode: same mid zone as the dot-matrix time (36/40 + 88 h).
+        bw = 160;
+        bh = 80;
+        mx = (bounds.size.w - bw) / 2;
+        int mid_y_top = (s_active_n == 1) ? 40 : 36;
+        my = mid_y_top + (88 - bh) / 2;
+      }
+      draw_modern_string(ctx, mid_str, mx, my, bw, bh);
+    } else {
+      draw_dot_string(ctx, mid_str, x0, y0, pitch, dot, pitch_y, dot_y, gap_px, hide, total_cols);
+    }
+#else
     draw_dot_string(ctx, mid_str, x0, y0, pitch, dot, pitch_y, dot_y, gap_px, hide, total_cols);
+#endif
     if (show_ampm) {
       if (ampm_below) {
         draw_ampm_badge(ctx, is_pm, (bounds.size.w - AMPM_W) / 2, y0 + h + 10,
