@@ -10,6 +10,17 @@ Large dot-matrix time digits, two looks — the pale Core LCD and the black Ambi
 - **FIT** — steps against your goal, distance, calories, sleep, HRV
 
 Data is real only: weather from the Pebble Weather plugin (Open-Meteo fallback), activity and health from the watch.
+## Screenshots
+
+<p>
+  <img src="store-screenshots-pr2/01_minimal_dark.png" alt="Minimal, Ambit black" width="160">
+  <img src="store-screenshots-pr2/02_minimal_lcd.png" alt="Minimal, Core LCD" width="160">
+  <img src="store-screenshots-pr2/03_full_dark_date.png" alt="Full display with date page" width="160">
+  <img src="store-screenshots-pr2/06_weather_dark.png" alt="Weather page" width="160">
+  <img src="store-screenshots-pr2/07_trend_lcd.png" alt="Trend page" width="160">
+  <img src="store-screenshots-pr2/08_fit_dark.png" alt="Fitness page" width="160">
+</p>
+
 
 ## Optional color (v0.9.8)
 
@@ -26,7 +37,7 @@ Pebble SDK 3 with Clay configuration:
 pebble build
 ```
 
-Published on the RePebble store as "Suunto Core Like".
+Published on the RePebble store: [Suunto Core Like](https://apps.repebble.com/suunto-core-like_0f34c68ca21242618b28cc6b) (v0.9.32).
 
 ## Credits
 
