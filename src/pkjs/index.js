@@ -9,6 +9,7 @@ var topOptions = [
   { label: '电量', value: '2' },
   { label: '温度', value: '3' },
   { label: '日期', value: '4' },
+  { label: '血糖', value: '6' },
   { label: '不显示', value: '5' }
 ];
 
@@ -346,6 +347,47 @@ var clayConfig = [
     items: [
       {
         type: 'heading',
+        id: 'SecNightscout',
+        defaultValue: 'Nightscout 血糖'
+      },
+      {
+        type: 'input',
+        messageKey: 'NsUrl',
+        defaultValue: '',
+        label: 'Nightscout 地址',
+        description: '如 https://ns.example.top，只填域名部分，不要带 /api 路径',
+        attributes: { type: 'url', placeholder: 'https://ns.example.top' }
+      },
+      {
+        type: 'input',
+        messageKey: 'NsToken',
+        defaultValue: '',
+        label: '只读 API token',
+        description: '在 Nightscout 管理页建只读 subject 的 token 后填这里；只保存在手机上，不会发到手表',
+        attributes: { type: 'password' }
+      },
+      {
+        type: 'radiogroup',
+        messageKey: 'GluUnit',
+        defaultValue: '0',
+        label: '血糖单位',
+        options: [
+          { label: 'mmol/L', value: '0' },
+          { label: 'mg/dL', value: '1' }
+        ]
+      },
+      {
+        type: 'text',
+        id: 'NsInfo',
+        defaultValue: '顶栏任意一格选「血糖」后显示数值+趋势箭头；数据超过 15 分钟没更新显示 --。开启彩色点缀后，低血糖（<3.9）变橙红、高血糖（>10.0）变黄。'
+      }
+    ]
+  },
+  {
+    type: 'section',
+    items: [
+      {
+        type: 'heading',
         id: 'SecOther',
         defaultValue: '健康与其他'
       },
@@ -383,6 +425,41 @@ function customClayFn() {
   var SLOT_VALS = ['0', '1', '2', '3', '4'];
   var currentLang = 'zh';
   var syncingSlots = false;
+
+  // Nightscout address/token (and glucose unit + note) only show when at
+  // least one top cell is set to Glucose ('6'); otherwise the whole
+  // Nightscout section is hidden. Values stay in the form, so switching
+  // away and back does not clear a saved address/token.
+  var TOP_KEYS = ['Top1', 'Top2', 'Top3'];
+  function syncNsVisibility() {
+    var show = false;
+    for (var i = 0; i < TOP_KEYS.length; i++) {
+      var topItem = clayConfig.getItemByMessageKey(TOP_KEYS[i]);
+      if (topItem && String(topItem.get()) === '6') { show = true; }
+    }
+    var display = show ? '' : 'none';
+    var nsItems = [
+      clayConfig.getItemById('SecNightscout'),
+      clayConfig.getItemByMessageKey('NsUrl'),
+      clayConfig.getItemByMessageKey('NsToken'),
+      clayConfig.getItemByMessageKey('GluUnit'),
+      clayConfig.getItemById('NsInfo')
+    ];
+    var sectionEl = null;
+    for (var n = 0; n < nsItems.length; n++) {
+      var nsItem = nsItems[n];
+      if (!nsItem || !nsItem.$element || !nsItem.$element[0]) { continue; }
+      nsItem.$element[0].style.display = display;
+      if (!sectionEl) {
+        var node = nsItem.$element[0];
+        for (var up = 0; up < 6 && node; up++) {
+          if (node.classList && node.classList.contains('section')) { sectionEl = node; break; }
+          node = node.parentElement;
+        }
+      }
+    }
+    if (sectionEl) { sectionEl.style.display = display; }
+  }
 
   function pick(val, fb) {
     return (typeof val === 'string' && val.length > 0) ? val : (fb || '');
@@ -561,14 +638,26 @@ function customClayFn() {
         });
       }
     }
+    for (var t = 0; t < TOP_KEYS.length; t++) {
+      var topItem = clayConfig.getItemByMessageKey(TOP_KEYS[t]);
+      if (topItem) {
+        topItem.on('change', function() {
+          syncNsVisibility();
+        });
+      }
+    }
+    syncNsVisibility();
     var langItem = clayConfig.getItemByMessageKey('Lang');
     if (!langItem) {
       syncPageSlots(currentLang);
+      syncNsVisibility();
       return;
     }
     applyLang(langItem.get() || 'zh');
+    syncNsVisibility();
     langItem.on('change', function() {
       applyLang(langItem.get() || 'zh');
+      syncNsVisibility();
     });
     // v0.9.29 migration: legacy sensitivity tier 2 (Aggressive) -> mode 1
     var modeItem = clayConfig.getItemByMessageKey('RaiseSensitivity');
@@ -598,13 +687,31 @@ Pebble.addEventListener('showConfiguration', function() {
   Pebble.openURL(clay.generateUrl());
 });
 
+function clayVal(v) {
+  if (v && typeof v === 'object' && typeof v.value !== 'undefined') return v.value;
+  return v;
+}
+
 Pebble.addEventListener('webviewclosed', function(e) {
   if (!e || !e.response) { return; }
   var raw = clay.getSettings(e.response, false);
+  // Nightscout address/token stay on the phone: save locally, never send
+  // them to the watch.
+  try {
+    var ns = {
+      url: String(clayVal(raw.NsUrl) || ''),
+      token: String(clayVal(raw.NsToken) || ''),
+      unit: String(clayVal(raw.GluUnit) || '0')
+    };
+    localStorage.setItem('ns-settings', JSON.stringify(ns));
+  } catch (err) {}
+  delete raw.NsUrl;
+  delete raw.NsToken;
   delete raw.Lang;
   delete raw.TrendFill;
   var dict = Clay.prepareSettingsForAppMessage(raw);
   sendWatchMessage(dict);
+  setTimeout(function() { fetchGlucose(true); }, 800);
 });
 
 function parseIsoMinutes(isoStr) {
@@ -1004,10 +1111,119 @@ function fetchWeatherOpenMeteo(trendOnly) {
   }, { timeout: 15000, maximumAge: 300000 });
 }
 
+// ---- Nightscout glucose ----
+// CGM produces a new reading every 5 minutes, so fetches are aligned to
+// that cadence instead of polling every minute: after each successful
+// fetch the next one is scheduled for (latest entry time + 5 min + 20 s
+// upload buffer). That is ~12 requests/hour instead of 60, with new
+// values still showing within ~30 s of landing in Nightscout. The watch
+// still sends GluRequest every minute as a heartbeat, but this side
+// only performs an HTTP fetch when one is due (or forced, e.g. after
+// saving settings).
+var s_gluFetching = false;
+var s_gluNextFetchAt = 0;
+
+function scheduleNextGlucose(tsMs) {
+  var nowMs = Date.now();
+  var next;
+  if (tsMs && tsMs > 0) {
+    next = tsMs + 320000;
+    if (next <= nowMs + 30000) next = nowMs + 30000;
+    if (next > nowMs + 330000) next = nowMs + 330000;
+  } else {
+    next = nowMs + 60000;
+  }
+  s_gluNextFetchAt = next;
+}
+
+function getNsConfig() {
+  var cfg = { url: '', token: '', unit: '0' };
+  try {
+    var own = JSON.parse(localStorage.getItem('ns-settings') || '{}');
+    if (own && typeof own.url === 'string') cfg.url = own.url;
+    if (own && typeof own.token === 'string') cfg.token = own.token;
+    if (own && typeof own.unit !== 'undefined') cfg.unit = String(own.unit);
+  } catch (e) {}
+  if (!cfg.url) {
+    try {
+      var saved = JSON.parse(localStorage.getItem('clay-settings') || '{}');
+      cfg.url = String(clayVal(saved.NsUrl) || '');
+      cfg.token = String(clayVal(saved.NsToken) || '');
+      if (typeof saved.GluUnit !== 'undefined') cfg.unit = String(clayVal(saved.GluUnit));
+    } catch (e2) {}
+  }
+  cfg.url = cfg.url.replace(/^\s+|\s+$/g, '').replace(/\/+$/, '');
+  if (cfg.url && cfg.url.indexOf('http://') !== 0 && cfg.url.indexOf('https://') !== 0) {
+    cfg.url = 'https://' + cfg.url;
+  }
+  cfg.token = cfg.token.replace(/^\s+|\s+$/g, '');
+  return cfg;
+}
+
+function gluTrendCode(direction) {
+  switch (String(direction || '')) {
+    case 'DoubleUp': return 1;
+    case 'SingleUp': return 2;
+    case 'FortyFiveUp': return 3;
+    case 'Flat': return 4;
+    case 'FortyFiveDown': return 5;
+    case 'SingleDown': return 6;
+    case 'DoubleDown': return 7;
+    default: return 0;
+  }
+}
+
+function fetchGlucose(force) {
+  var cfg = getNsConfig();
+  if (!cfg.url) return;
+  var nowMs = Date.now();
+  if (s_gluFetching) return;
+  if (!force && nowMs < s_gluNextFetchAt) return;
+  s_gluFetching = true;
+  var url = cfg.url + '/api/v1/entries.json?count=2';
+  if (cfg.token) url += '&token=' + encodeURIComponent(cfg.token);
+  var xhr = new XMLHttpRequest();
+  xhr.timeout = 15000;
+  xhr.onload = function() {
+    s_gluFetching = false;
+    if (xhr.status < 200 || xhr.status >= 300) { scheduleNextGlucose(0); return; }
+    try {
+      var entries = JSON.parse(this.responseText);
+      if (!entries || !entries.length) { scheduleNextGlucose(0); return; }
+      var e0 = entries[0];
+      var sgv = (typeof e0.sgv === 'number') ? e0.sgv : parseFloat(e0.sgv);
+      if (isNaN(sgv) || sgv <= 0) return;
+      var tsMs = (typeof e0.date === 'number') ? e0.date : Date.parse(e0.dateString || '');
+      if (isNaN(tsMs) || tsMs <= 0) return;
+      var deltaMg = 0;
+      if (entries.length > 1 && typeof entries[1].sgv === 'number') {
+        deltaMg = Math.round(sgv - entries[1].sgv);
+      }
+      var unit = (cfg.unit === '1') ? 1 : 0;
+      var val = (unit === 1) ? Math.round(sgv) : Math.round(sgv / 18.01559 * 10);
+      var delta = (unit === 1) ? deltaMg : Math.round(deltaMg / 18.01559 * 10);
+      sendWatchMessage({
+        'GluVal': val,
+        'GluTrend': gluTrendCode(e0.direction),
+        'GluDelta': delta,
+        'GluTs': Math.floor(tsMs / 1000),
+        'GluUnit': unit
+      });
+      scheduleNextGlucose(tsMs);
+      console.log('[CoreMatrix] glucose ok');
+    } catch (e) { scheduleNextGlucose(0); }
+  };
+  xhr.onerror = function() { s_gluFetching = false; scheduleNextGlucose(0); };
+  xhr.ontimeout = function() { s_gluFetching = false; scheduleNextGlucose(0); };
+  xhr.open('GET', url);
+  xhr.send();
+}
+
 Pebble.addEventListener('ready', function() {
   if (!subscribeOfficialWeather()) {
     fetchWeatherOpenMeteo(false);
   }
+  fetchGlucose(true);
 });
 
 Pebble.addEventListener('appmessage', function(e) {
@@ -1019,3 +1235,15 @@ Pebble.addEventListener('appmessage', function(e) {
 setInterval(function() {
   refreshWeatherIfNeeded();
 }, 30 * 60 * 1000);
+
+Pebble.addEventListener('appmessage', function(e) {
+  if (e.payload && e.payload.GluRequest) {
+    fetchGlucose(false);
+  }
+});
+
+// Watchdog: cheap due-check every 30 s; the HTTP fetch itself only runs
+// when scheduleNextGlucose says one is due.
+setInterval(function() {
+  fetchGlucose(false);
+}, 30 * 1000);

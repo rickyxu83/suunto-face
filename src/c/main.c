@@ -70,6 +70,20 @@ enum { TEMP_UNIT_C = 0, TEMP_UNIT_F = 1 };
 enum { BMODE_ROTATE, BMODE_FIXED, BMODE_AUTO_HOME };
 enum { TAP_OFF, TAP_SINGLE };
 
+// Nightscout glucose (CGM) additions. CELL_GLUCOSE = 6 keeps persisted
+// values and Clay '5' = None from earlier versions unchanged.
+// Persist slots 49+ (45-47 taken by RTW settings; 48 retired, do not reuse).
+#define CELL_GLUCOSE 6
+#define PERSIST_GLU_VAL 49
+#define PERSIST_GLU_TREND 50
+#define PERSIST_GLU_DELTA 51
+#define PERSIST_GLU_TS 52
+#define PERSIST_GLU_UNIT 53
+enum { GLU_TREND_NONE = 0, GLU_TREND_DOUBLE_UP, GLU_TREND_UP, GLU_TREND_45_UP,
+       GLU_TREND_FLAT, GLU_TREND_45_DOWN, GLU_TREND_DOWN, GLU_TREND_DOUBLE_DOWN };
+enum { GLU_UNIT_MMOL = 0, GLU_UNIT_MGDL = 1 };
+#define GLU_STALE_SEC 900
+
 // v0.9.22: bezel-tap waveform discriminator (ported from Solunar Cove v0.1.6,
 // jian-validated on hardware: wrist raises rejected, 240mg light taps kept).
 // 50 Hz sampling; onset 260mg L1 / 200mg single-axis / 360mg 40ms peak;
@@ -180,6 +194,24 @@ static const char *FOOT_MAP[] = {
 #define FOOT_ROWS 12
 #define FOOT_W 13
 
+// Blood-drop icon for the glucose top cell (11x12, matching HEART_ROWS=12).
+static const char *DROP_MAP[] = {
+  ".....X.....",
+  "....XXX....",
+  "....XXX....",
+  "...XXXXX...",
+  "...XXXXX...",
+  "..XXXXXXX..",
+  "..XXXXXXX..",
+  ".XXXXXXXXX.",
+  ".XXXXXXXXX.",
+  ".XXXXXXXXX.",
+  "..XXXXXXX..",
+  "...XXXXX...",
+};
+#define DROP_ROWS 12
+#define DROP_W 11
+
 static Window *s_window;
 static Layer *s_canvas;
 static int s_style = 0;
@@ -260,6 +292,14 @@ static int s_trend_hour = 0;
 static bool s_trend_hour_valid = false;
 static time_t s_trend_ts = 0;
 static bool s_trend_ts_valid = false;
+// Nightscout glucose (phone JS fetches; watch only receives value+trend+ts).
+// s_glu_val / s_glu_delta are mmol/L x10 when unit is mmol, mg/dL otherwise.
+static int s_glu_val = 0;
+static int s_glu_delta = 0;
+static int s_glu_trend = GLU_TREND_NONE;
+static int s_glu_unit = GLU_UNIT_MMOL;
+static time_t s_glu_ts = 0;
+static bool s_glu_valid = false;
 
 static GColor bg_color(void) {
   return s_style == 1 ? GColorFromRGB(178, 184, 160) : GColorBlack;
@@ -585,6 +625,8 @@ static void draw_top_cell_at(GContext *ctx, int kind, int align, int y_center,
   const char **icon = NULL;
   int icon_rows = 0, icon_w = 0;
   bool is_batt = false, degree = false, hr_alert = false;
+  bool glu_fresh = false;
+  int glu_alert = 0;  // 1 = low, 2 = high (only colored with ColorAccents)
   switch (kind) {
     case CELL_STEPS:
       steps_string(text, sizeof(text), now);
@@ -610,6 +652,25 @@ static void draw_top_cell_at(GContext *ctx, int kind, int align, int y_center,
         snprintf(text, sizeof(text), "--");
       }
       break;
+    case CELL_GLUCOSE: {
+      glu_fresh = s_glu_valid && s_glu_ts > 0 &&
+                  (now - s_glu_ts) >= 0 && (now - s_glu_ts) <= GLU_STALE_SEC;
+      if (glu_fresh) {
+        if (s_glu_unit == GLU_UNIT_MGDL) {
+          snprintf(text, sizeof(text), "%d", s_glu_val);
+          if (s_glu_val < 70) glu_alert = 1;
+          else if (s_glu_val > 180) glu_alert = 2;
+        } else {
+          snprintf(text, sizeof(text), "%d.%d", s_glu_val / 10, s_glu_val % 10);
+          if (s_glu_val < 39) glu_alert = 1;
+          else if (s_glu_val > 100) glu_alert = 2;
+        }
+      } else {
+        snprintf(text, sizeof(text), "--");
+      }
+      icon = DROP_MAP; icon_rows = DROP_ROWS; icon_w = DROP_W;
+      break;
+    }
     case CELL_DATE:
       // Top-row date follows the DateFmt setting (month/day order +
       // separator only; no weekday -- the cell is too narrow for it).
@@ -635,6 +696,15 @@ static void draw_top_cell_at(GContext *ctx, int kind, int align, int y_center,
   GFont f = fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD);
   int tw = text_width(text, f);
   int extra = degree ? 8 : 0;
+  if (kind == CELL_GLUCOSE && glu_fresh && s_glu_trend != GLU_TREND_NONE) extra += 12;
+  if (kind == CELL_GLUCOSE && glu_alert && s_color_accents) {
+    GColor gc = (glu_alert == 1)
+        ? (s_style == 1 ? GColorDarkCandyAppleRed : GColorSunsetOrange)
+        : (s_style == 1 ? GColorWindsorTan : GColorChromeYellow);
+    graphics_context_set_fill_color(ctx, gc);
+    graphics_context_set_text_color(ctx, gc);
+    graphics_context_set_stroke_color(ctx, gc);
+  }
   int group = (icon_w ? icon_w + 4 : 0) + tw + extra;
   int x;
 #ifdef PBL_ROUND
@@ -664,6 +734,58 @@ static void draw_top_cell_at(GContext *ctx, int kind, int align, int y_center,
     graphics_context_set_stroke_width(ctx, 2);
     graphics_draw_circle(ctx, GPoint(x + 4, y_center - 5), 3);
     graphics_context_set_stroke_width(ctx, 1);
+  }
+  if (kind == CELL_GLUCOSE && glu_fresh && s_glu_trend != GLU_TREND_NONE) {
+    // Vector trend arrow right of the value (system fonts lack arrow glyphs).
+    int cx = x + 6, cy = y_center;
+    graphics_context_set_stroke_width(ctx, 2);
+    switch (s_glu_trend) {
+      case GLU_TREND_DOUBLE_UP:
+        graphics_draw_line(ctx, GPoint(cx - 3, cy + 1), GPoint(cx, cy - 3));
+        graphics_draw_line(ctx, GPoint(cx, cy - 3), GPoint(cx + 3, cy + 1));
+        graphics_draw_line(ctx, GPoint(cx - 3, cy + 5), GPoint(cx, cy + 1));
+        graphics_draw_line(ctx, GPoint(cx, cy + 1), GPoint(cx + 3, cy + 5));
+        break;
+      case GLU_TREND_UP:
+        graphics_draw_line(ctx, GPoint(cx, cy + 5), GPoint(cx, cy - 4));
+        graphics_draw_line(ctx, GPoint(cx - 3, cy - 1), GPoint(cx, cy - 4));
+        graphics_draw_line(ctx, GPoint(cx + 3, cy - 1), GPoint(cx, cy - 4));
+        break;
+      case GLU_TREND_45_UP:
+        graphics_draw_line(ctx, GPoint(cx - 4, cy + 4), GPoint(cx + 3, cy - 3));
+        graphics_draw_line(ctx, GPoint(cx - 1, cy - 3), GPoint(cx + 3, cy - 3));
+        graphics_draw_line(ctx, GPoint(cx + 3, cy - 3), GPoint(cx + 3, cy + 1));
+        break;
+      case GLU_TREND_FLAT:
+        graphics_draw_line(ctx, GPoint(cx - 4, cy), GPoint(cx + 3, cy));
+        graphics_draw_line(ctx, GPoint(cx, cy - 3), GPoint(cx + 3, cy));
+        graphics_draw_line(ctx, GPoint(cx, cy + 3), GPoint(cx + 3, cy));
+        break;
+      case GLU_TREND_45_DOWN:
+        graphics_draw_line(ctx, GPoint(cx - 4, cy - 4), GPoint(cx + 3, cy + 3));
+        graphics_draw_line(ctx, GPoint(cx - 1, cy + 3), GPoint(cx + 3, cy + 3));
+        graphics_draw_line(ctx, GPoint(cx + 3, cy + 3), GPoint(cx + 3, cy - 1));
+        break;
+      case GLU_TREND_DOWN:
+        graphics_draw_line(ctx, GPoint(cx, cy - 5), GPoint(cx, cy + 4));
+        graphics_draw_line(ctx, GPoint(cx - 3, cy + 1), GPoint(cx, cy + 4));
+        graphics_draw_line(ctx, GPoint(cx + 3, cy + 1), GPoint(cx, cy + 4));
+        break;
+      case GLU_TREND_DOUBLE_DOWN:
+        graphics_draw_line(ctx, GPoint(cx - 3, cy - 1), GPoint(cx, cy + 3));
+        graphics_draw_line(ctx, GPoint(cx, cy + 3), GPoint(cx + 3, cy - 1));
+        graphics_draw_line(ctx, GPoint(cx - 3, cy - 5), GPoint(cx, cy - 1));
+        graphics_draw_line(ctx, GPoint(cx, cy - 1), GPoint(cx + 3, cy - 5));
+        break;
+      default:
+        break;
+    }
+    graphics_context_set_stroke_width(ctx, 1);
+  }
+  if (kind == CELL_GLUCOSE && glu_alert && s_color_accents) {
+    graphics_context_set_fill_color(ctx, fg_color());
+    graphics_context_set_text_color(ctx, fg_color());
+    graphics_context_set_stroke_color(ctx, fg_color());
   }
   if (is_batt) {
     int bx = x + 4, by = y_center - 6;
@@ -2267,12 +2389,26 @@ static void request_weather(void) {
   }
 }
 
+static void request_glucose(void) {
+  bool want = false;
+  for (int i = 0; i < 3; i++) {
+    if (s_top[i] == CELL_GLUCOSE) want = true;
+  }
+  if (!want) return;
+  DictionaryIterator *iter;
+  if (app_message_outbox_begin(&iter) == APP_MSG_OK) {
+    dict_write_uint8(iter, MESSAGE_KEY_GluRequest, 1);
+    app_message_outbox_send();
+  }
+}
+
 static void tick_handler(struct tm *tick_time, TimeUnits units_changed) {
   if (tick_time->tm_min % 30 == 0) {
     request_weather();
   }
   rtw_update_lying();   // night LYING_VIEW box follows the local clock
   layer_mark_dirty(s_canvas);
+  request_glucose();
 }
 
 static void battery_handler(BatteryChargeState state) {
@@ -2319,7 +2455,7 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
   for (int i = 0; i < 3; i++) {
     if ((tp = dict_find(iter, top_keys[i]))) {
       int v = tuple_int(tp, s_top[i]);
-      if (v >= 0 && v <= CELL_NONE) { s_top[i] = v; persist_write_int(top_persist[i], v); }
+      if (v >= 0 && v <= CELL_GLUCOSE) { s_top[i] = v; persist_write_int(top_persist[i], v); }
     }
   }
   if ((tp = dict_find(iter, MESSAGE_KEY_Mid))) {
@@ -2537,6 +2673,36 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
       persist_write_int(PERSIST_TREND_HOUR, v);
     }
   }
+  if ((tp = dict_find(iter, MESSAGE_KEY_GluUnit))) {
+    int v = tuple_int(tp, s_glu_unit);
+    if (v == GLU_UNIT_MMOL || v == GLU_UNIT_MGDL) {
+      s_glu_unit = v; persist_write_int(PERSIST_GLU_UNIT, v);
+    }
+  }
+  if ((tp = dict_find(iter, MESSAGE_KEY_GluVal))) {
+    int v = tuple_int(tp, s_glu_val);
+    if (v > 0 && v <= 2000) {
+      s_glu_val = v; s_glu_valid = true; persist_write_int(PERSIST_GLU_VAL, v);
+    }
+  }
+  if ((tp = dict_find(iter, MESSAGE_KEY_GluTrend))) {
+    int v = tuple_int(tp, s_glu_trend);
+    if (v >= GLU_TREND_NONE && v <= GLU_TREND_DOUBLE_DOWN) {
+      s_glu_trend = v; persist_write_int(PERSIST_GLU_TREND, v);
+    }
+  }
+  if ((tp = dict_find(iter, MESSAGE_KEY_GluDelta))) {
+    int v = tuple_int(tp, s_glu_delta);
+    if (v >= -1000 && v <= 1000) {
+      s_glu_delta = v; persist_write_int(PERSIST_GLU_DELTA, v);
+    }
+  }
+  if ((tp = dict_find(iter, MESSAGE_KEY_GluTs))) {
+    int v = tuple_int(tp, 0);
+    if (v > 0) {
+      s_glu_ts = (time_t)v; persist_write_int(PERSIST_GLU_TS, v);
+    }
+  }
   if (got_trend) {
     time_t now = time(NULL);
     struct tm *nt = localtime(&now);
@@ -2665,13 +2831,13 @@ static void load_persist_int(int key, int *dst, int min, int max, int dflt) {
 static void init(void) {
   load_persist_int(PERSIST_STYLE, &s_style, 0, 1, 0);
 #ifdef PBL_ROUND
-  load_persist_int(PERSIST_TOP1, &s_top[0], 0, CELL_NONE, CELL_NONE);
-  load_persist_int(PERSIST_TOP2, &s_top[1], 0, CELL_NONE, CELL_BATT);
-  load_persist_int(PERSIST_TOP3, &s_top[2], 0, CELL_NONE, CELL_NONE);
+  load_persist_int(PERSIST_TOP1, &s_top[0], 0, CELL_GLUCOSE, CELL_NONE);
+  load_persist_int(PERSIST_TOP2, &s_top[1], 0, CELL_GLUCOSE, CELL_BATT);
+  load_persist_int(PERSIST_TOP3, &s_top[2], 0, CELL_GLUCOSE, CELL_NONE);
 #else
-  load_persist_int(PERSIST_TOP1, &s_top[0], 0, CELL_NONE, CELL_STEPS);
-  load_persist_int(PERSIST_TOP2, &s_top[1], 0, CELL_NONE, CELL_HR);
-  load_persist_int(PERSIST_TOP3, &s_top[2], 0, CELL_NONE, CELL_BATT);
+  load_persist_int(PERSIST_TOP1, &s_top[0], 0, CELL_GLUCOSE, CELL_STEPS);
+  load_persist_int(PERSIST_TOP2, &s_top[1], 0, CELL_GLUCOSE, CELL_HR);
+  load_persist_int(PERSIST_TOP3, &s_top[2], 0, CELL_GLUCOSE, CELL_BATT);
 #endif
   load_persist_int(PERSIST_MID, &s_mid, MID_TIME, MID_HR, MID_TIME);
   load_persist_int(PERSIST_BMODE, &s_bmode, BMODE_ROTATE, BMODE_AUTO_HOME, BMODE_ROTATE);
@@ -2711,6 +2877,17 @@ static void init(void) {
   load_persist_int(PERSIST_INTRO_ANIM, &s_intro_anim, INTRO_ANIM_OFF, INTRO_ANIM_COUNT - 1, INTRO_ANIM_DOTBYDOT);
   load_persist_int(PERSIST_TIME_FMT, &s_time_fmt, TFMT_24H, TFMT_12H, TFMT_24H);
   load_persist_int(PERSIST_BLINK, &s_blink, 0, 1, 0);
+  load_persist_int(PERSIST_GLU_UNIT, &s_glu_unit, GLU_UNIT_MMOL, GLU_UNIT_MGDL, GLU_UNIT_MMOL);
+  load_persist_int(PERSIST_GLU_TREND, &s_glu_trend, GLU_TREND_NONE, GLU_TREND_DOUBLE_DOWN, GLU_TREND_NONE);
+  load_persist_int(PERSIST_GLU_DELTA, &s_glu_delta, -1000, 1000, 0);
+  if (persist_exists(PERSIST_GLU_VAL)) {
+    int gv = persist_read_int(PERSIST_GLU_VAL);
+    if (gv > 0 && gv <= 2000) { s_glu_val = gv; s_glu_valid = true; }
+  }
+  if (persist_exists(PERSIST_GLU_TS)) {
+    int gt = persist_read_int(PERSIST_GLU_TS);
+    if (gt > 0) s_glu_ts = (time_t)gt;
+  }
   if (persist_exists(PERSIST_TEMP)) {
     s_temp = persist_read_int(PERSIST_TEMP);
     s_temp_valid = true;
@@ -2810,6 +2987,7 @@ static void init(void) {
   app_message_register_inbox_received(inbox_received);
   app_message_open(512, 128);
   request_weather();
+  request_glucose();
 }
 
 static void deinit(void) {
