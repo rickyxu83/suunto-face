@@ -93,8 +93,8 @@ var I18N = {
     },
     IntroAnim: {
       label: '动画效果',
-      description: '仅在从系统菜单返回表盘时播放一次，不影响表盘内切页与走时',
-      options: ['关', '点阵汇聚', '段码点亮', '点阵逐点']
+      description: '从系统菜单返回表盘时播放一次；保存后表盘会立即实播一遍所选动效',
+      options: ['关', '雷达扫描', '棋盘觉醒', '星尘归位', '信号锁定']
     },
     TimeFmt: {
       label: '时间制式',
@@ -196,8 +196,8 @@ var I18N = {
     },
     IntroAnim: {
       label: '動畫效果',
-      description: '僅在從系統選單返回錶面時播放一次，不影響錶面內切頁與走時',
-      options: ['關閉', '點陣匯聚', '段碼點亮', '點陣逐點']
+      description: '從系統選單返回錶盤時播放一次；儲存後錶盤會立即實播一遍所選動效',
+      options: ['關', '雷達掃描', '棋盤覺醒', '星塵歸位', '信號鎖定']
     },
     TimeFmt: {
       label: '時間制式',
@@ -299,8 +299,8 @@ var I18N = {
     },
     IntroAnim: {
       label: 'Animation Style',
-      description: 'Plays once when returning to the watchface from the system menu; does not affect in-face page switches.',
-      options: ['Off', 'Dot Converge', 'Segment Light-Up', 'Dot by Dot']
+      description: 'Plays once when returning from the system menu; saving settings immediately replays the selected animation on the watch',
+      options: ['Off', 'Radar Sweep', 'Checker Ignite', 'Stardust Return', 'Glitch Lock']
     },
     TimeFmt: {
       label: 'Time Format',
@@ -402,8 +402,8 @@ var I18N = {
     },
     IntroAnim: {
       label: 'アニメーション効果',
-      description: 'システムメニューからウォッチフェイスに戻る際に一度だけ再生されます。通常の時刻更新やページ切替には影響しません。',
-      options: ['オフ', 'ドット収束', 'セグメント点灯', 'ドット逐次点灯']
+      description: 'システムメニューから文字盤に戻るときに1回再生。設定を保存すると選択したアニメーションが時計ですぐに再再生されます',
+      options: ['オフ', 'レーダースイープ', 'チェッカー点火', 'スターダスト帰還', 'グリッチロック']
     },
     TimeFmt: {
       label: '時刻形式',
@@ -505,8 +505,8 @@ var I18N = {
     },
     IntroAnim: {
       label: '애니메이션 효과',
-      description: '시스템 메뉴에서 워치페이스로 돌아올 때 한 번만 재생되며 일반 화면 전환에는 영향을 주지 않습니다.',
-      options: ['끄기', '도트 수렴', '세그먼트 점등', '도트 순차 점등']
+      description: '시스템 메뉴에서 워치페이스로 돌아올 때 한 번 재생됩니다. 설정을 저장하면 선택한 애니메이션이 워치에서 즉시 다시 재생됩니다',
+      options: ['끄기', '레이더 스윕', '체커 점화', '스타더스트 귀환', '글리치 락']
     },
     TimeFmt: {
       label: '시간 형식',
@@ -608,8 +608,8 @@ var I18N = {
     },
     IntroAnim: {
       label: 'Animationseffekt',
-      description: 'Wird nur einmal beim Zurückkehren aus dem Systemmenü abgespielt; beeinflusst keine Seitenwechsel im Zifferblatt.',
-      options: ['Aus', 'Punkt-Sweep', 'Segment-Aufbau', 'Punkt für Punkt']
+      description: 'Wird einmal beim Zurückkehren aus dem Systemmenü abgespielt; beim Speichern wird die gewählte Animation sofort auf der Uhr abgespielt',
+      options: ['Aus', 'Radar-Sweep', 'Schachbrett-Erwachen', 'Sternenstaub', 'Signal-Lock']
     },
     TimeFmt: {
       label: 'Zeitformat',
@@ -713,8 +713,8 @@ var I18N = {
     },
     IntroAnim: {
       label: 'Style d’animation',
-      description: 'Joue une seule fois en revenant du menu système ; sans effet sur les changements de page internes.',
-      options: ['Désactivée', 'Balayage de points', 'Segments progressifs', 'Point par point']
+      description: 'Jouée une fois au retour du menu système ; l’enregistrement des réglages rejoue immédiatement l’animation choisie sur la montre',
+      options: ['Arrêt', 'Pluie de pixels', 'Balayage radar', 'Damier', 'Poussière d\'étoiles', 'Verrou signal']
     },
     TimeFmt: {
       label: 'Format de l’heure',
@@ -816,8 +816,8 @@ var I18N = {
     },
     IntroAnim: {
       label: 'Estilo de animación',
-      description: 'Se reproduce una sola vez al volver desde el menú del sistema; no afecta al cambio de páginas.',
-      options: ['Desactivada', 'Barrido de puntos', 'Encendido por segmentos', 'Punto por punto']
+      description: 'Se reproduce una vez al volver del menú del sistema; al guardar, la animación elegida se reproduce de inmediato en el reloj',
+      options: ['Apagado', 'Barrido radar', 'Tablero', 'Polvo estelar', 'Bloqueo de señal']
     },
     TimeFmt: {
       label: 'Formato de hora',
@@ -919,8 +919,8 @@ var I18N = {
     },
     IntroAnim: {
       label: 'Stile animazione',
-      description: 'Riproduce una volta rientrando dal menu di sistema; non influisce sui cambi pagina.',
-      options: ['Disattiva', 'Convergenza punti', 'Accensione segmenti', 'Punto per punto']
+      description: 'Viene riprodotta una volta al ritorno dal menu di sistema; salvando, l’animazione scelta viene riprodotta subito sull’orologio',
+      options: ['Spento', 'Scansione radar', 'Scacchiera', 'Polvere di stelle', 'Blocco segnale']
     },
     TimeFmt: {
       label: 'Formato ora',
@@ -1022,8 +1022,8 @@ var I18N = {
     },
     IntroAnim: {
       label: 'Estilo da animação',
-      description: 'Executa uma vez ao retornar do menu do sistema; não afeta a troca interna de páginas.',
-      options: ['Desativada', 'Varredura de pontos', 'Acendimento por segmentos', 'Ponto a ponto']
+      description: 'Reproduz uma vez ao voltar do menu do sistema; ao salvar, a animação escolhida é reproduzida imediatamente no relógio',
+      options: ['Desligado', 'Varredura radar', 'Tabuleiro', 'Poeira estelar', 'Bloqueio de sinal']
     },
     TimeFmt: {
       label: 'Formato de hora',
@@ -1125,8 +1125,8 @@ var I18N = {
     },
     IntroAnim: {
       label: 'Animatiestijl',
-      description: 'Speelt eenmaal af bij terugkeer uit het systeemmenu; heeft geen invloed op paginawissels.',
-      options: ['Uit', 'Punt-veeg', 'Segment-opbouw', 'Punt voor punt']
+      description: 'Speelt één keer bij terugkeer uit het systeemmenu; bij het opslaan wordt de gekozen animatie direct op het horloge afgespeeld',
+      options: ['Uit', 'Radarsweep', 'Dambord', 'Sterrenstof', 'Signaalvergrendeling']
     },
     TimeFmt: {
       label: 'Tijdnotatie',
@@ -1228,8 +1228,8 @@ var I18N = {
     },
     IntroAnim: {
       label: 'Эффект анимации',
-      description: 'Проигрывается один раз при возврате из системного меню; не влияет на переключение страниц.',
-      options: ['Выкл', 'Сборка точками', 'Зажигание сегментов', 'Точка за точкой']
+      description: 'Проигрывается один раз при возврате из системного меню; после сохранения выбранная анимация сразу проигрывается на часах',
+      options: ['Выкл', 'Радарная развёртка', 'Шахматное пробуждение', 'Звёздная пыль', 'Захват сигнала']
     },
     TimeFmt: {
       label: 'Формат времени',
@@ -1331,8 +1331,8 @@ var I18N = {
     },
     IntroAnim: {
       label: 'Animaatiotyyli',
-      description: 'Toistetaan kerran palattaessa järjestelmävalikosta; ei vaikuta kellotaulun sivunvaihtoihin.',
-      options: ['Pois', 'Pistepyyhkäisy', 'Segmenttisytytys', 'Piste pisteeltä']
+      description: 'Toistuu kerran palattaessa järjestelmävalikosta; tallennus toistaa valitun animaation heti kellossa',
+      options: ['Pois', 'Tutkapyyhkäisy', 'Ruutukuvio', 'Tähtipöly', 'Signaalilukko']
     },
     TimeFmt: {
       label: 'Ajan muoto',
@@ -1434,8 +1434,8 @@ var I18N = {
     },
     IntroAnim: {
       label: 'Styl animacji',
-      description: 'Odtwarzana raz po powrocie z menu systemowego; nie wpływa na przełączanie stron na tarczy.',
-      options: ['Wył.', 'Zamiatanie punktów', 'Zapalanie segmentów', 'Punkt po punkcie']
+      description: 'Odtwarzana raz przy powrocie z menu systemowego; zapis natychmiast odtwarza wybraną animację na zegarku',
+      options: ['Wył.', 'Zamiatanie radarowe', 'Szachownica', 'Gwiezdny pył', 'Blokada sygnału']
     },
     TimeFmt: {
       label: 'Format czasu',

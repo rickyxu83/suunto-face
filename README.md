@@ -37,7 +37,7 @@ Pebble SDK 3 with Clay configuration:
 pebble build
 ```
 
-Published on the RePebble store: [Suunto Core Like](https://apps.repebble.com/suunto-core-like_0f34c68ca21242618b28cc6b) (v0.9.32).
+Published on the RePebble store: [Suunto Core Like](https://apps.repebble.com/suunto-core-like_0f34c68ca21242618b28cc6b) (v0.9.34).
 
 ## Credits
 

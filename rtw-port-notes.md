@@ -252,3 +252,65 @@ Path R 移植自 [lucaboox/pebble-raise-to-wake](https://github.com/lucaboox/peb
 - emery 模拟器：重装 init 行 `init: v0.9.32 smart=1 mode=1 angle=0` ✓（无 diag 字段）；等模旋转抬腕注入 → `raise: light fired (RTW)` ✓；**推送含 RespectQuietTime=1 的全量设置后再次注入抬腕 → 仍正常开火** ✓（设置推送不杀伤引擎，与 9.2 审计互证）；截图 200×228 渲染正常 ✓。
 - `node --check` pkjs ✓；i18n 14 locale 解析通过、无 diag 残留 ✓；rtw_path.c 未动（rev15 逐比特一致）。
 - gabbro：随包构建产物就绪；真表侧载回归由 jian 按 §7.4 协议执行。
+
+## 10. Return-FX 入场动效扩展（v0.9.33 侧载测试版，return-fx 分支）
+
+徐指令：在保留原「点阵汇聚/段码点亮」基础上新增 12 款入场动效，按 Muse/Kimi demo 原样实现、不合并不改名。侧载测试版，不上架，徐真机验收通过才发正式版。
+
+### 10.1 动效清单（15 个 Clay 选项，值与 C enum 一致）
+
+- 0 关 / 1 点阵汇聚 / 2 段码点亮（保留）；3 点阵逐点=旧默认，C 端保留兼容存量用户，Clay 选项隐藏
+- Muse demo：4 CRT 开机线、5 像素雨汇聚、6 背光呼吸、7 上下合拢、8 打字机
+- Kimi demo：9 雷达扫描、10 棋盘觉醒、11 涟漪扩散、12 逐字打点、13 百叶窗、14 星尘归位、15 信号锁定
+
+### 10.2 C 侧架构（main.c）
+
+- 新动效全部走「帧缓冲后处理」：canvas_update 完整绘制当帧后，`intro_postprocess()` 捕获 framebuffer 按动效做 mask（隐点置背景）或位移（逐帧 memcpy 副本重映射），overlay（扫描线/涟漪环/雨点/光标/组闪框/CRT 边缘线）用钴蓝（彩色平台）叠加。
+- 位移类（上下合拢/星尘归位/信号锁定）需要副本：按需 malloc(bpr*h)，teardown 释放；malloc 失败则退化为完整帧。
+- 背光呼吸：emery 8Bit 格式做 RGB222 通道亮度缩放（level 250→1350→1000 呼吸曲线，通道 clamp 3）；1-bit 平台走 Bayer 4x4 有序抖动 reveal。
+- hash/缓动全部整数定点（复用 dotbydot_threshold），保证 Clay JS 预览可 1:1 复刻；时长表 `intro_duration_ms()` 单处维护。
+- 震动：`VibeOnReturn`（messageKey 10042，persist 53，默认开）——intro_start_animation 内 vibes_short_pulse()（返回表盘与保存预览共用此路径）。persist 49-52 预留给 FitSlot WIP（另一分支）。
+- 保存预览：inbox_received 末尾，字典含 IntroAnim（Clay 保存必带全 key）→ `intro_play_preview()` 立即实播所选动效一遍（含震动）。
+
+### 10.3 Clay 侧（index.js / i18n.js）
+
+- IntroAnim 15 选项（显式 value，跳过 3），default '1'，非法值修正为 '1'。
+- VibeOnReturn toggle（默认开）+ 14 语言 i18n（动效名按 demo 原文，不译合并名）。
+- 设置页内嵌预览（custom fn 注入 canvas 200×228，挂震动开关下方）：与 C 同一套点阵字表（digits.h/draw_suunto_glyph 逐格矩形）、同一 hash/缓动/时长，mask 与位移动效逐帧复刻；系统字体（Gothic 14/18 Bold）用近似 sans 度量，预览固定标准四页 DATE 页。选择即播、点画面重播、跟随 Style 深浅底。不支持复刻的效果不假装支持（本次 14 款全部可复刻）。
+
+### 10.4 模拟器冒烟（emery，2026-12-18）
+
+- 12 款新动效逐一 send-app-message 触发（=保存预览路径），QEMU screendump 抓中帧目检通过：雷达（扫描线+尾迹）、CRT（中间亮带展开）、涟漪（半径 reveal）、星尘（像素飞回）、信号锁定（撕裂+反相带）、棋盘（两相抖动）、百叶窗、上下合拢、打字机（光标前沿）、逐字打点（分组弹出）、像素雨（内容延迟+落点粒子）、背光呼吸（黑→亮爬升，定量亮度验证）。
+- 修复：呼吸 level>1000 时通道未 clamp 到 3 会溢出 alpha 位（已修）。
+- 返回表盘重放：emu-button select→back 两次均触发涟漪动画中帧 ✓；旧动效 converge=1 正常 ✓。
+- 双平台（emery+gabbro）构建通过；emery 堆余量 ~92KB（位移副本 45.6KB 够）。
+- 教训：QEMU monitor 绝不可发送 `quit`（会杀掉模拟器实例）。
+
+### 10.5 待验收
+
+- PBW：`v0.9.33fx/suunto-face-v0.9.33-returnfx-sideload.pbw`（侧载测试版，不上架）。徐真机验收通过后才发正式版。
+
+### 10.6 预览挂载修复（94bf3bf，徐真机反馈看不到预览）
+
+根因：Clay 的 `ClayItem.$element` 是 Minified 库包装对象（非原生 HTMLElement），`anchor.parentNode` 为 undefined → 挂载静默 return。修复：取 `$element[0]` 原生节点，并把预览区挪到 IntroAnim 选择项**正下方**（select → 预览 → 震动开关）。FxPreview 引擎经无头 Chromium 独立 harness 验证（雷达扫描线/CRT 中展开带/星尘汇聚/呼吸曲线均正确）。
+
+### 10.7 徐定版（601cd8d）：6 款动效 + 打字机逐点复原 + 预览全黑真根因
+
+- 最终保留：像素雨汇聚(5) 打字机·逐点复原(8) 雷达扫描(9) 棋盘觉醒(10) 星尘归位(14) 信号锁定(15)；删 CRT(4)/背光呼吸(6)/上下合拢(7)/涟漪扩散(11)/逐字打点(12)/百叶窗(13)。枚举值不重排，被删值播放=立即全显（兼容旧 persist）。
+- 打字机重做：废除分段批量，改为按扫描序 (y*w+x) 逐点显现表盘现有像素（C fx_visible case 8: `(uint32_t)(y*w+x) <= p*w*h/1000`），光标钉在扫描点；JS 预览同式。时长 900ms。
+- **预览全黑真根因**（前两次修的不对/不全）：Clay generateUrl 只 tosource 嵌入 custom function 本体，pkjs 顶层 `var FxPreview = (function(){...})()` 不进设置页 → 页面 console `ReferenceError: FxPreview is not defined`，canvas 挂载后从未绘制=圆角黑框。修复：IIFE 整体移入 customClayFn 内。验证法：node vm 跑 pkjs+clay dist 离线 generateUrl → 解码真实设置页 → CDP(chromium --remote-debugging-port + websocket-client) 交互验证：console 零错误、select 9 项、canvas pixelsum 非零、切打字机/像素雨即播、中段帧正确。注意从 emu-app-config 引导页提取页面要 urldecode+HTML 实体反转义两次。
+- 教训：pebble build 的 webpack 不会因顶层未定义符号报错（target node 当运行时全局），JS 结构破坏也能"构建成功"——构建后必须 grep bundle 关键字或跑离线 generateUrl 冒烟。
+
+### 10.8 预览对齐三连修（徐真机反馈）
+
+1. **预览错位/裁切**：renderFace 大时间硬编码 x0=22，C 实际 x0=(200-179)/2=10 → 预览整体右移 12px、最右点列 x=200 被裁（"5 切一半"）。改为按 C 公式 `Math.floor((VW-tw)/2)` 动态算。上屏路径改 DPR 安全：putImageData 只写离屏 canvas，可见 canvas 用 `drawImage(off,0,0,200,228,0,0,W,H)` 合成（老 WebKit DPR≠1 时 putImageData 坐标错乱是错位/裁切高发根因）。
+2. **名字对不上**：值映射（Clay value ↔ FxPreview case ↔ C 枚举）逐环核验无错位（C 端 tuple_int 兼容 CSTRING atoi）；徐所见不匹配=错位+legacy 两款静止共同观感。
+3. **legacy 两款补预览**：点阵汇聚(1)=列扫描 `col < 1+p*(totalCols-1)/1000`（totalCols=30 含 gap 格），段码点亮(2)=逐位段亮（4 位、460ms/位、stagger 180、段序 a,f,b,g,e,c,d，dotSeg 1:1 移植 C glyph_dot_segment）；renderFace 记录 timeDots（每点 x,y,curCol,seg,digit）供 frame() 门控。
+4. 验证法升级：CDP getBoundingClientRect 精确定位 canvas 再截图；Emulation.setDeviceMetricsOverride deviceScaleFactor=3 做高 DPR 裁切回归。9 选项全部中段帧确认 + 模拟器雷达实播对照一致。
+
+### 10.9 i18n 标签错位实锤（徐：选项显示背光呼吸、播雷达）
+
+- **根因**：i18n.js 14 个语种的 `IntroAnim.options` 还是旧 15 项数组；applyLang 按**位置** `opts[j].textContent = entry.options[j]` 覆盖标签 → 新 9 项 select 标签整体偏移 3 位（雨→CRT、打字机→雨、雷达→背光呼吸、棋盘→合拢、星尘→打字机、信号→雷达），与徐截图完全吻合。修复：14 语种全部取旧数组子集 [0,1,2,4,7,8,9,13,14]，zh/zh-TW 打字机改名「·逐点复原/·逐點復原」。
+- **功能条错位**：tabs fillText 漏设 textAlign='center'（默认 start），标签左缘锚在中心点 → 集体右偏半宽：DATE 框错位、FIT 贴边。已设 center + 按 maxW 自适应缩字号（7-11px）防宽字体手机越界。
+- 预览 caption 加构建标 'fx4'，便于真机确认不是陈旧缓存页。
+- 教训：Clay 选项类配置改动必须同步 i18n 数组；按位置应用的本地化数组是最隐蔽的错位源。验证必须走"真实页面点选读 selectedIndex 标签+截图"，不能只看 config 源。

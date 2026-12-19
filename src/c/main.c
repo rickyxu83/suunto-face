@@ -62,6 +62,7 @@
 #define PERSIST_VIEW_ANGLE 45
 #define PERSIST_LOWER_OFF 46
 #define PERSIST_QUIET_TIME 47
+// 49-52 reserved for FitSlot WIP; 53 retired (former VibeOnReturn).
 
 enum { CELL_STEPS, CELL_HR, CELL_BATT, CELL_TEMP, CELL_DATE, CELL_NONE };
 enum { MID_TIME, MID_STEPS, MID_HR };
@@ -121,11 +122,23 @@ enum { PAGE_DATE, PAGE_WEATHER, PAGE_TREND, PAGE_FIT, PAGE_COUNT };
 #define PAGE_NONE PAGE_COUNT
 enum {
   INTRO_ANIM_OFF = 0,
-  INTRO_ANIM_CONVERGE = 1, // Dot Converge
-  INTRO_ANIM_SEGMENT = 2,  // Segment Light-Up
-  INTRO_ANIM_DOTBYDOT = 3, // Dot by Dot (default)
-  INTRO_ANIM_COUNT
+  // Return-FX final lineup (values preserved to keep old persist slots safe;
+  // retired slots 1-4, 6-8, 11-13 stay empty and never play).
+  INTRO_ANIM_RAIN = 5,       // 像素雨汇聚 (Muse demo 2)
+  INTRO_ANIM_RADAR = 9,      // 雷达扫描 (Kimi demo 1)
+  INTRO_ANIM_CHECKER = 10,   // 棋盘觉醒 (Kimi demo 2)
+  INTRO_ANIM_STARDUST = 14,  // 星尘归位 (Kimi demo 6)
+  INTRO_ANIM_GLITCH = 15,    // 信号锁定 (Kimi demo 8)
+  INTRO_ANIM_COUNT = 16
 };
+static bool intro_anim_allowed(int v) {
+  return v == INTRO_ANIM_OFF || v == INTRO_ANIM_RAIN || v == INTRO_ANIM_RADAR ||
+         v == INTRO_ANIM_CHECKER || v == INTRO_ANIM_STARDUST || v == INTRO_ANIM_GLITCH;
+}
+static bool intro_anim_is_fx(int v) {
+  return v == INTRO_ANIM_RAIN || v == INTRO_ANIM_RADAR ||
+         v == INTRO_ANIM_CHECKER || v == INTRO_ANIM_STARDUST || v == INTRO_ANIM_GLITCH;
+}
 enum {
   INTRO_STATE_DONE = 0,
   INTRO_STATE_PENDING = 1,
@@ -204,10 +217,11 @@ static int s_wx_icon = WX_STYLE_SWISS;
 static int s_show_alarm = 0;
 static int s_show_ampm = 1;
 static int s_color_accents = 0;
-static int s_intro_anim = INTRO_ANIM_DOTBYDOT;
+static int s_intro_anim = INTRO_ANIM_RADAR;
 static int s_intro_state = INTRO_STATE_DONE;
 static int s_intro_prog = 1000;
 static AppTimer *s_intro_fallback_timer = NULL;
+static void intro_play_preview(void);
 static bool s_focus_subscribed = false;
 static int s_tap_mode = TAP_SINGLE;
 static bool s_tap_subscribed = false;
@@ -310,66 +324,6 @@ static int dot_string_pixel_width(const char *str, int pitch, int dot, int gap_p
   return w;
 }
 
-// Maps a dot (r, c) inside a big dot glyph to a fixed 7-segment ID:
-//   0 = a (top bar), 1 = f (upper-left), 2 = b (upper-right),
-//   3 = g (middle bar), 4 = e (lower-left), 5 = c (lower-right), 6 = d (bottom bar).
-static int glyph_dot_segment(const DotGlyph *g, int r, int c) {
-  int half = g->width / 2;
-  bool is_left = (c < half);
-  if (r <= 1) {
-    if (g->width == 6 && g->rows[r] != 63) {
-      return is_left ? 1 : 2;
-    }
-    if (g->width == 4 && !is_left) {
-      return 2;
-    }
-    return 0;
-  }
-  if (r <= 5) {
-    return is_left ? 1 : 2;
-  }
-  if (r <= 7) {
-    if ((g->width == 6 && g->rows[r] == 63) || (g->width == 4 && g->rows[r] == 15)) {
-      return 3;
-    }
-    if (r == 6) return is_left ? 1 : 2;
-    return is_left ? 4 : 5;
-  }
-  if (r <= 11) {
-    return is_left ? 4 : 5;
-  }
-  if (g->width == 6 && g->rows[r] == 63) {
-    return 6;
-  }
-  return is_left ? 4 : 5;
-}
-
-static uint8_t glyph_present_segments(const DotGlyph *g) {
-  uint8_t mask = 0;
-  for (int r = 0; r < GLYPH_ROWS; r++) {
-    uint16_t bits = g->rows[r];
-    if (!bits) continue;
-    for (int c = 0; c < g->width; c++) {
-      if (bits & (1 << (g->width - 1 - c))) {
-        mask |= (uint8_t)(1 << glyph_dot_segment(g, r, c));
-      }
-    }
-  }
-  return mask;
-}
-
-static uint8_t first_n_segments_mask(uint8_t present_mask, int n) {
-  uint8_t out = 0;
-  int taken = 0;
-  for (int seg = 0; seg < 7 && taken < n; seg++) {
-    if (present_mask & (1 << seg)) {
-      out |= (uint8_t)(1 << seg);
-      taken++;
-    }
-  }
-  return out;
-}
-
 // Deterministic per-dot pseudo-random threshold in [0, 999] from (global_col, row).
 static int dotbydot_threshold(int gcol, int r) {
   uint32_t h = (uint32_t)(gcol + 1) * 374761393u + (uint32_t)(r + 1) * 668265263u;
@@ -380,98 +334,21 @@ static int dotbydot_threshold(int gcol, int r) {
 
 // Draws a dot string; the `hide` character (e.g. ':' for a blinking
 // colon) still advances the pen but is not drawn, so layout is stable.
-// During return-from-menu intro animations, gates dots strictly inside glyph
-// strokes without changing character coordinates:
-//   - INTRO_ANIM_CONVERGE: sweeps left-to-right column-by-column across total_cols.
-//   - INTRO_ANIM_SEGMENT: lights digits left-to-right, segment-by-segment (colon in place).
-//   - INTRO_ANIM_DOTBYDOT: lights individual dots in deterministic pseudo-random order.
+// Return-FX effects are applied as full-frame post-processing, so the dot
+// string itself is always drawn at full final layout.
 static void draw_dot_string(GContext *ctx, const char *str, int x, int y,
                             int pitch, int dot, int pitch_y, int dot_y,
-                            int gap_px, char hide,
-                            int total_cols) {
+                            int gap_px, char hide) {
   int len = (int)strlen(str);
-  bool intro_active = (s_intro_state != INTRO_STATE_DONE &&
-                       s_intro_anim > INTRO_ANIM_OFF &&
-                       s_intro_anim < INTRO_ANIM_COUNT);
-  if (intro_active && s_intro_anim == INTRO_ANIM_DOTBYDOT &&
-      s_intro_state == INTRO_STATE_PENDING) {
-    return;
-  }
-
-  int col_limit = total_cols;
-  if (intro_active && s_intro_anim == INTRO_ANIM_CONVERGE) {
-    if (s_intro_state == INTRO_STATE_PENDING) {
-      col_limit = 0;
-    } else if (total_cols > 1) {
-      col_limit = 1 + (s_intro_prog * (total_cols - 1)) / 1000;
-    } else {
-      col_limit = total_cols;
-    }
-  }
-
-  int n_digits = 0;
-  if (intro_active && s_intro_anim == INTRO_ANIM_SEGMENT) {
-    for (int i = 0; i < len; i++) {
-      if (str[i] != ':') n_digits++;
-    }
-    if (n_digits < 1) n_digits = 1;
-  }
-  int seg_digit_dur = (n_digits <= 1) ? 1000 : 460;
-  int seg_stagger = (n_digits <= 1) ? 0 : (1000 - seg_digit_dur) / (n_digits - 1);
-
-  int cur_col = 0;
-  int d_idx = 0;
   for (int idx = 0; idx < len; idx++) {
     char ch = str[idx];
     const DotGlyph *g = dot_glyph_for(ch);
-    bool draw_char = (ch != hide);
-    uint8_t seg_mask = 0x7F;
-
-    if (draw_char && intro_active && s_intro_anim == INTRO_ANIM_SEGMENT) {
-      if (ch != ':') {
-        if (s_intro_state == INTRO_STATE_PENDING) {
-          draw_char = false;
-        } else {
-          int start_p = d_idx * seg_stagger;
-          int end_p = (d_idx == n_digits - 1) ? 1000 : (start_p + seg_digit_dur);
-          if (s_intro_prog < start_p || (d_idx > 0 && s_intro_prog == start_p)) {
-            draw_char = false;
-          } else if (s_intro_prog < end_p) {
-            uint8_t present = glyph_present_segments(g);
-            int seg_count = 0;
-            for (int s = 0; s < 7; s++) {
-              if (present & (1 << s)) seg_count++;
-            }
-            if (seg_count > 0) {
-              int local_p = ((s_intro_prog - start_p) * 1000) / (end_p - start_p);
-              int lit_count = 1 + (local_p * seg_count) / 1000;
-              if (lit_count > seg_count) lit_count = seg_count;
-              seg_mask = first_n_segments_mask(present, lit_count);
-            }
-          }
-        }
-      }
-    }
-    if (ch != ':') d_idx++;
-
-    if (draw_char) {
+    if (ch != hide) {
       for (int r = 0; r < GLYPH_ROWS; r++) {
         uint16_t bits = g->rows[r];
         if (!bits) continue;
         for (int c = 0; c < g->width; c++) {
           if (bits & (1 << (g->width - 1 - c))) {
-            if (intro_active && s_intro_anim == INTRO_ANIM_CONVERGE &&
-                (cur_col + c) >= col_limit) {
-              continue;
-            }
-            if (intro_active && s_intro_anim == INTRO_ANIM_DOTBYDOT &&
-                dotbydot_threshold(cur_col + c, r) >= s_intro_prog) {
-              continue;
-            }
-            if (seg_mask != 0x7F &&
-                !(seg_mask & (1 << glyph_dot_segment(g, r, c)))) {
-              continue;
-            }
             graphics_fill_rect(ctx,
               GRect(x + c * pitch, y + r * pitch_y, dot, dot_y), 0, GCornerNone);
           }
@@ -479,7 +356,267 @@ static void draw_dot_string(GContext *ctx, const char *str, int x, int y,
       }
     }
     x += (g->width - 1) * pitch + dot + gap_px;
-    cur_col += g->width + 1;
+  }
+}
+
+/* ========================================================================
+ * Return-FX: full-frame intro effects (RAIN/RADAR/CHECKER/STARDUST/GLITCH).
+ * Post-process the freshly rendered framebuffer once per animation frame:
+ * mask effects clear hidden pixels to background; displacement effects
+ * re-map pixels through a per-frame copy; overlays (scan line, ripple ring,
+ * rain particles, caret, pop flash, glitch tears) are drawn on top with the
+ * accent color. All math is integer/fixed-point on a 0..1000 progress scale
+ * so the Clay canvas preview can replicate it 1:1 in JS.
+ * ======================================================================== */
+typedef struct {
+  uint8_t *data;
+  int w, h, bpr;
+  bool is8;
+  uint8_t bg, fg;
+  GBitmap *bmp;
+} FxFB;
+
+static uint8_t *s_fx_copy = NULL;
+static int s_fx_copy_size = 0;
+
+static bool fx_fb_grab(GContext *ctx, FxFB *f) {
+  GBitmap *fb = graphics_capture_frame_buffer(ctx);
+  if (!fb) return false;
+  GRect b = gbitmap_get_bounds(fb);
+  f->bmp = fb;
+  f->w = b.size.w;
+  f->h = b.size.h;
+  f->bpr = gbitmap_get_bytes_per_row(fb);
+  f->data = gbitmap_get_data(fb);
+  f->is8 = (gbitmap_get_format(fb) == GBitmapFormat8Bit);
+  f->bg = bg_color().argb;
+  f->fg = fg_color().argb;
+  return true;
+}
+
+static inline bool fx_lit(const FxFB *f, int x, int y) {
+  if (f->is8) return f->data[y * f->bpr + x] != f->bg;
+  return (f->data[y * f->bpr + (x >> 3)] >> (x & 7)) & 1;
+}
+static inline void fx_plot(FxFB *f, int x, int y, bool on) {
+  if (f->is8) {
+    f->data[y * f->bpr + x] = on ? f->fg : f->bg;
+  } else {
+    uint8_t *b = &f->data[y * f->bpr + (x >> 3)];
+    if (on) *b |= (uint8_t)(1u << (x & 7));
+    else *b &= (uint8_t)~(1u << (x & 7));
+  }
+}
+static inline bool fx_copy_lit(const FxFB *f, int x, int y) {
+  if (f->is8) return s_fx_copy[y * f->bpr + x] != f->bg;
+  return (s_fx_copy[y * f->bpr + (x >> 3)] >> (x & 7)) & 1;
+}
+static inline void fx_plot_col(FxFB *f, int x, int y, bool on, uint8_t col) {
+  if (f->is8) {
+    f->data[y * f->bpr + x] = on ? (col ? col : f->fg) : f->bg;
+  } else {
+    uint8_t *b = &f->data[y * f->bpr + (x >> 3)];
+    if (on) *b |= (uint8_t)(1u << (x & 7));
+    else *b &= (uint8_t)~(1u << (x & 7));
+  }
+}
+static void fx_fill_col(FxFB *f, int x, int y, int w, int h, uint8_t col) {
+  int x1 = x + w, y1 = y + h;
+  if (x < 0) x = 0;
+  if (y < 0) y = 0;
+  if (x1 > f->w) x1 = f->w;
+  if (y1 > f->h) y1 = f->h;
+  for (int yy = y; yy < y1; yy++) {
+    for (int xx = x; xx < x1; xx++) fx_plot_col(f, xx, yy, true, col);
+  }
+}
+
+static int fx_ease_out(int p) { // cubic-out, 0..1000 -> 0..1000
+  int q = 1000 - p;
+  return 1000 - (int)(((int32_t)q * q * q) / 1000000);
+}
+static int fx_ease_inout(int p) { // cubic in-out
+  if (p < 500) return (int)((4LL * p * p * p) / 1000000);
+  int q = p - 1000;
+  return 1000 + (int)((4LL * q * q * q) / 1000000);
+}
+
+// deterministic per-pixel hash -> [0,999] (same as dotbydot_threshold)
+#define FX_HASH(x, y) dotbydot_threshold((x), (y))
+
+static bool fx_visible(int anim, int p, int x, int y, int w, int h) {
+  switch (anim) {
+    case INTRO_ANIM_RADAR: {
+      int sx = -12 + (int)((int32_t)(w + 24) * fx_ease_inout(p) / 1000);
+      return x <= sx;
+    }
+    case INTRO_ANIM_CHECKER: {
+      int diag = ((x >> 1) + (y >> 1)) * 1000 / ((w >> 1) + (h >> 1)); // 对角距离 0..1000
+      int local = (p * 1400 / 1000 - diag * 7 / 10) * 1000 / 700;
+      if (local <= 0) return false;
+      if (local > 1000) local = 1000;
+      return FX_HASH(x, y) < local;
+    }
+    case INTRO_ANIM_RAIN:
+    case INTRO_ANIM_GLITCH:
+    case INTRO_ANIM_STARDUST:
+      return true; // displacement-only
+    default:
+      return true;
+  }
+}
+
+static void intro_postprocess(GContext *ctx, int anim, int p) {
+  FxFB f;
+  if (!fx_fb_grab(ctx, &f)) return;
+  const int W = f.w, H = f.h;
+
+  if (anim == INTRO_ANIM_STARDUST || anim == INTRO_ANIM_GLITCH || anim == INTRO_ANIM_RAIN) {
+    int need = f.bpr * f.h;
+    if (!s_fx_copy || s_fx_copy_size < need) {
+      free(s_fx_copy);
+      s_fx_copy = malloc(need);
+      s_fx_copy_size = s_fx_copy ? need : 0;
+    }
+    if (s_fx_copy) {
+      memcpy(s_fx_copy, f.data, need);
+      for (int y = 0; y < H; y++) {
+        for (int x = 0; x < W; x++) {
+          bool on;
+          int moving = 0;
+          int rx_glitch = x, ry_glitch = y, off_glitch = 0;
+          if (anim == INTRO_ANIM_GLITCH) {
+            int band = y / 19;
+            int off;
+            bool tear = (p > 120 && p < 200) || (p > 320 && p < 390) || (p > 520 && p < 580) || (p > 700 && p < 745);
+            if (tear) {
+              int amp = 16 * (1000 - p) / 1000 + 4; // 撕裂幅度随锁定衰减
+              off = (FX_HASH(band, p / 40) % (2 * amp + 1)) - amp;
+            } else {
+              int env = (int)((int32_t)(1000 - p) * (1000 - p) / 1000) * 14 / 1000;
+              off = ((FX_HASH(band, 7) % 2001) - 1000) * env / 1000;
+            }
+            int sx = x - off;
+            off_glitch = off;
+            on = (sx >= 0 && sx < W) && fx_copy_lit(&f, sx, y);
+            if (tear && FX_HASH(band, 3) % 5 == 0) { on = !on; moving = on ? 1 : 0; } // 撕裂带随机三色
+            if (tear && f.is8) {
+              int k = 2 + (FX_HASH(band, p / 40 + 99) % 3); // 色散间距 2..4px 随机
+              bool r_on = (sx - k >= 0) && fx_copy_lit(&f, sx - k, y);
+              bool b_on = (sx + k < W) && fx_copy_lit(&f, sx + k, y);
+              if (r_on && !on) moving = 2;       // 左边缘红镶边
+              else if (b_on && !on) moving = 3;  // 右边缘青镶边
+              if (moving >= 2) on = true;
+            }
+          } else if (anim == INTRO_ANIM_RAIN) { // 像素雨汇聚: 每像素自上方同列落下归位
+            int h1 = FX_HASH(x, y), h2 = FX_HASH(x + 7919, y);
+            int dl = h1 % 301;                    // 落雨延迟 0..300
+            int du = 550 + (h2 % 251);            // 下落时长 550..800
+            int local = (p - dl) * 1000 / du;
+            if (local < 0) local = 0;
+            if (local > 1000) local = 1000;
+            int e = (int)((int32_t)local * local / 1000); // ease-in 重力加速
+            int drop = 60 + (h2 / 251) % 91;      // 起始高度 60..150
+            int ry = y - drop + (int)((int32_t)drop * e / 1000);
+            rx_glitch = x; ry_glitch = ry;
+            on = (ry >= 0 && ry < H) && fx_copy_lit(&f, x, ry);
+            moving = (on && (ry != y) && (local < 850)) ? 1 : 0; // 落定前渐隐回白
+          } else { // STARDUST: pixels fly from scattered starts back home
+            int h1 = FX_HASH(x, y), h2 = FX_HASH(x + 7919, y), h3 = FX_HASH(x, y + 313);
+            int dl = h1 % 351;
+            if (p <= dl) { fx_plot(&f, x, y, false); continue; }
+            int du = 400 + (h2 % 251);
+            int local = (p - dl) * 1000 / du;
+            if (local > 1000) local = 1000;
+            int e = fx_ease_out(local);
+            int pos = h3 % 64;               // 64-step direction
+            int dist = 30 + (h2 / 251) % 71;
+            // cheap int trig via 64-step quarter LUT
+            static const int8_t SIN64[17] = { 0, 13, 25, 37, 49, 60, 71, 81, 90, 98, 105, 111, 116, 120, 123, 125, 126 };
+            int q = pos / 16, idx = pos % 16;
+            int sv = SIN64[idx], cv = SIN64[16 - idx];
+            int cs = (q == 0) ? cv : (q == 1) ? -sv : (q == 2) ? -cv : sv;
+            int sn = (q == 0) ? sv : (q == 1) ? cv : (q == 2) ? -sv : -cv;
+            int sx = x + (cs * dist) / 126;
+            int sy = y - 30 + (sn * dist) / 126;
+            int rx = sx + (int)((int32_t)(x - sx) * e / 1000);
+            int ry = sy + (int)((int32_t)(y - sy) * e / 1000);
+            rx_glitch = rx; ry_glitch = ry;
+            on = (rx >= 0 && rx < W && ry >= 0 && ry < H) && fx_copy_lit(&f, rx, ry);
+            moving = (on && (rx != x || ry != y) && (local < 800)) ? 1 : 0; // 归位前渐隐回白
+          }
+#ifdef PBL_COLOR
+          if (anim == INTRO_ANIM_GLITCH && p < 1000 && moving && on && f.is8) {
+            if (moving == 2) f.data[y * f.bpr + x] = GColorRed.argb;
+            else if (moving == 3) f.data[y * f.bpr + x] = GColorCyan.argb;
+            else {
+              int pick = FX_HASH(x / 3, y) % 3; // 带内随机三色同现
+              f.data[y * f.bpr + x] = (pick == 0) ? GColorRed.argb
+                                    : (pick == 1) ? GColorCyan.argb
+                                                  : GColorYellow.argb;
+            }
+          } else if (f.is8) {
+            // 拷贝源像素原色: 趋势蓝/彩色点缀在动效中不被二值化成黑白
+            int srcx = (anim == INTRO_ANIM_GLITCH) ? (x - off_glitch) : rx_glitch;
+            int srcy = (anim == INTRO_ANIM_GLITCH) ? y : ry_glitch;
+            f.data[y * f.bpr + x] = (on && srcx >= 0 && srcx < W && srcy >= 0 && srcy < H)
+                ? s_fx_copy[srcy * f.bpr + srcx] : f.bg;
+          } else
+#endif
+          {
+            (void)moving;
+            fx_plot(&f, x, y, on);
+          }
+        }
+      }
+    }
+    // malloc failed -> leave the fully drawn frame (graceful degrade)
+  } else {
+    // mask effects
+    for (int y = 0; y < H; y++) {
+      for (int x = 0; x < W; x++) {
+        bool vis = fx_visible(anim, p, x, y, W, H);
+        if (!vis) {
+          fx_plot(&f, x, y, false);
+        }
+      }
+    }
+  }
+
+  // ---- overlays (raw framebuffer writes; one restrained accent each, then B&W) ----
+#ifdef PBL_COLOR
+  uint8_t col_blue = GColorCobaltBlue.argb; // 雷达扫描条保留蓝色
+  uint8_t col_white = GColorWhite.argb;
+#else
+  uint8_t col_blue = f.fg, col_white = f.fg;
+#endif
+  if (anim == INTRO_ANIM_GLITCH && p < 1000) {
+    for (int yy = 0; yy < H; yy += 4) fx_fill_col(&f, 0, yy, W, 1, f.bg); // CRT 扫描线
+    if (p > 880) { // 锁定瞬间磷光绿闪(上下边)
+#ifdef PBL_COLOR
+      fx_fill_col(&f, 0, 0, W, 2, GColorWhite.argb);
+      fx_fill_col(&f, 0, H - 2, W, 2, GColorWhite.argb);
+#endif
+    }
+  } else if (anim == INTRO_ANIM_RADAR && p < 1000) {
+    int sx = -12 + (int)((int32_t)(W + 24) * fx_ease_inout(p) / 1000);
+    if (sx > -2 && sx < W + 2) {
+      fx_fill_col(&f, sx - 9, 0, 6, H, col_blue); // 雷达蓝尾迹
+      fx_fill_col(&f, sx - 3, 0, 3, H, col_blue); // 雷达蓝主线 3px
+      fx_fill_col(&f, sx, 0, 1, H, col_white);    // 线芯高光
+    }
+  }
+  graphics_release_frame_buffer(ctx, f.bmp);
+}
+
+static uint32_t intro_duration_ms(int anim) {
+  switch (anim) {
+    case INTRO_ANIM_RAIN: return 1100;
+    case INTRO_ANIM_RADAR: return 750;
+    case INTRO_ANIM_CHECKER: return 950;
+    case INTRO_ANIM_STARDUST: return 1150;
+    case INTRO_ANIM_GLITCH: return 850;
+    default: return 200;
   }
 }
 
@@ -1471,16 +1608,10 @@ static void draw_page_fit(GContext *ctx, time_t now, bool single_page) {
 #define AMPM_W (9 * AMPM_PITCH - 1)
 #define AMPM_H (AMPM_ROWS * AMPM_PITCH - 1)
 
-static void draw_ampm_pixmap(GContext *ctx, const char **map, int x, int y,
-                             int base_col, int col_limit, bool dotbydot) {
+static void draw_ampm_pixmap(GContext *ctx, const char **map, int x, int y) {
   for (int r = 0; r < AMPM_ROWS; r++) {
     for (int c = 0; map[r][c]; c++) {
       if (map[r][c] == 'X') {
-        if ((base_col + c) >= col_limit) continue;
-        if (dotbydot &&
-            dotbydot_threshold(base_col + c, r + (GLYPH_ROWS - AMPM_ROWS)) >= s_intro_prog) {
-          continue;
-        }
         graphics_fill_rect(ctx,
             GRect(x + c * AMPM_PITCH, y + r * AMPM_PITCH, AMPM_DOT, AMPM_DOT),
             0, GCornerNone);
@@ -1489,8 +1620,7 @@ static void draw_ampm_pixmap(GContext *ctx, const char **map, int x, int y,
   }
 }
 
-static void draw_ampm_badge(GContext *ctx, bool is_pm, int x, int y,
-                            int digits_cols, int total_cols) {
+static void draw_ampm_badge(GContext *ctx, bool is_pm, int x, int y) {
   static const char *GLYPH_A[AMPM_ROWS] = {
     "XXX",
     "X.X",
@@ -1515,25 +1645,8 @@ static void draw_ampm_badge(GContext *ctx, bool is_pm, int x, int y,
     "X...X",
     "X...X",
   };
-  int col_limit = total_cols;
-  bool dotbydot = false;
-  if (s_intro_state != INTRO_STATE_DONE &&
-      s_intro_anim > INTRO_ANIM_OFF && s_intro_anim < INTRO_ANIM_COUNT) {
-    if (s_intro_anim == INTRO_ANIM_CONVERGE) {
-      if (s_intro_state == INTRO_STATE_PENDING) return;
-      col_limit = (total_cols > 1)
-          ? (1 + (s_intro_prog * (total_cols - 1)) / 1000)
-          : total_cols;
-    } else if (s_intro_anim == INTRO_ANIM_SEGMENT) {
-      if (s_intro_state == INTRO_STATE_PENDING || s_intro_prog < 1000) return;
-    } else if (s_intro_anim == INTRO_ANIM_DOTBYDOT) {
-      if (s_intro_state == INTRO_STATE_PENDING) return;
-      dotbydot = true;
-    }
-  }
-  int ampm_start_col = digits_cols + 1;
-  draw_ampm_pixmap(ctx, is_pm ? GLYPH_P : GLYPH_A, x, y, ampm_start_col, col_limit, dotbydot);
-  draw_ampm_pixmap(ctx, GLYPH_M, x + 4 * AMPM_PITCH, y, ampm_start_col + 4, col_limit, dotbydot);
+  draw_ampm_pixmap(ctx, is_pm ? GLYPH_P : GLYPH_A, x, y);
+  draw_ampm_pixmap(ctx, GLYPH_M, x + 4 * AMPM_PITCH, y);
 }
 
 static void canvas_update(Layer *layer, GContext *ctx) {
@@ -1549,8 +1662,7 @@ static void canvas_update(Layer *layer, GContext *ctx) {
   struct tm *t = localtime(&now);
 
   bool intro_active = (s_intro_state != INTRO_STATE_DONE &&
-                       s_intro_anim > INTRO_ANIM_OFF &&
-                       s_intro_anim < INTRO_ANIM_COUNT);
+                       intro_anim_is_fx(s_intro_anim));
 
   // --- top row: adaptive 1/2/3-slot layout on round, 3-cell row on rect ---
   int top_active = 0;
@@ -1605,7 +1717,6 @@ static void canvas_update(Layer *layer, GContext *ctx) {
     int pitch_y, dot_y;
     int x0, y0, h, digits_w, total_w;
     bool ampm_below = false;
-    int total_cols = show_ampm ? (cells + 10) : cells;
 
     if (s_active_n == 0) {
       // 0 active pages: vertical-stretch dot-matrix time. x keeps the largest
@@ -1703,20 +1814,22 @@ static void canvas_update(Layer *layer, GContext *ctx) {
     }
 
     char hide = (!intro_active && s_mid == MID_TIME && s_blink && !s_colon_on) ? ':' : 0;
-    draw_dot_string(ctx, mid_str, x0, y0, pitch, dot, pitch_y, dot_y, gap_px, hide, total_cols);
+    draw_dot_string(ctx, mid_str, x0, y0, pitch, dot, pitch_y, dot_y, gap_px, hide);
     if (show_ampm) {
       if (ampm_below) {
-        draw_ampm_badge(ctx, is_pm, (bounds.size.w - AMPM_W) / 2, y0 + h + 10,
-                        cells, total_cols);
+        draw_ampm_badge(ctx, is_pm, (bounds.size.w - AMPM_W) / 2, y0 + h + 10);
       } else {
-        draw_ampm_badge(ctx, is_pm, x0 + digits_w + ampm_gap, y0 + h - AMPM_H,
-                        cells, total_cols);
+        draw_ampm_badge(ctx, is_pm, x0 + digits_w + ampm_gap, y0 + h - AMPM_H);
       }
     }
   }
 
   // --- page band / divider & bottom content deck ---
   if (s_active_n == 0) {
+    if (intro_active) {
+      intro_postprocess(ctx, s_intro_anim,
+                        s_intro_state == INTRO_STATE_RUNNING ? s_intro_prog : 0);
+    }
     return;
   }
 
@@ -1782,6 +1895,11 @@ static void canvas_update(Layer *layer, GContext *ctx) {
     draw_page_trend(ctx, now, t, single_page);
   } else if (s_page == PAGE_FIT) {
     draw_page_fit(ctx, now, single_page);
+  }
+
+  if (intro_active) {
+    intro_postprocess(ctx, s_intro_anim,
+                      s_intro_state == INTRO_STATE_RUNNING ? s_intro_prog : 0);
   }
 }
 
@@ -1871,6 +1989,7 @@ static void apply_bottom_settings(void) {
 }
 
 static void advance_page(void) {
+  if (s_bmode == BMODE_FIXED) return; // 固定单页: 敲击不切页
   if (s_active_n <= 1) {
     int target = (s_active_n == 0) ? PAGE_NONE : s_active_pages[0];
     if (s_page != target) {
@@ -2449,9 +2568,9 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
     persist_write_int(PERSIST_COLOR_ACCENTS, s_color_accents);
   }
   if ((tp = dict_find(iter, MESSAGE_KEY_IntroAnim))) {
-    int v = tuple_int(tp, INTRO_ANIM_DOTBYDOT);
-    if (v < INTRO_ANIM_OFF || v >= INTRO_ANIM_COUNT) {
-      v = INTRO_ANIM_DOTBYDOT;
+    int v = tuple_int(tp, INTRO_ANIM_RADAR);
+    if (!intro_anim_allowed(v) || v == INTRO_ANIM_RAIN) {
+      v = INTRO_ANIM_RADAR;
     }
     s_intro_anim = v;
     persist_write_int(PERSIST_INTRO_ANIM, s_intro_anim);
@@ -2553,6 +2672,10 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
       persist_write_data(PERSIST_TREND_TS, &s_trend_ts, sizeof(s_trend_ts));
     }
   }
+  // 保存设置（Clay submit 会带上全部 key）→ 表盘立即实播所选入场动效一遍。
+  if (dict_find(iter, MESSAGE_KEY_IntroAnim)) {
+    intro_play_preview();
+  }
   layer_mark_dirty(s_canvas);
 }
 
@@ -2573,6 +2696,9 @@ static void intro_anim_teardown(Animation *anim) {
   bool was_active = (s_intro_state != INTRO_STATE_DONE);
   s_intro_state = INTRO_STATE_DONE;
   s_intro_prog = 1000;
+  free(s_fx_copy);
+  s_fx_copy = NULL;
+  s_fx_copy_size = 0;
   if (was_active && s_canvas) layer_mark_dirty(s_canvas);
 }
 
@@ -2588,7 +2714,7 @@ static void intro_start_animation(void) {
     app_timer_cancel(s_intro_fallback_timer);
     s_intro_fallback_timer = NULL;
   }
-  if (s_intro_anim <= INTRO_ANIM_OFF || s_intro_anim >= INTRO_ANIM_COUNT) {
+  if (!intro_anim_is_fx(s_intro_anim)) {
     s_intro_state = INTRO_STATE_DONE;
     s_intro_prog = 1000;
     if (s_canvas) layer_mark_dirty(s_canvas);
@@ -2601,9 +2727,7 @@ static void intro_start_animation(void) {
     if (s_canvas) layer_mark_dirty(s_canvas);
     return;
   }
-  uint32_t duration_ms = 200;
-  if (s_intro_anim == INTRO_ANIM_CONVERGE) duration_ms = 220;
-  else if (s_intro_anim == INTRO_ANIM_SEGMENT) duration_ms = 280;
+  uint32_t duration_ms = intro_duration_ms(s_intro_anim);
   animation_set_duration(anim, duration_ms);
   animation_set_curve(anim, AnimationCurveLinear);
   animation_set_implementation(anim, &s_intro_anim_impl);
@@ -2615,6 +2739,17 @@ static void intro_start_animation(void) {
     s_intro_prog = 1000;
     if (s_canvas) layer_mark_dirty(s_canvas);
   }
+}
+
+// 保存设置后表盘立即实播所选动效一遍——设置页预览的真实渲染。
+static void intro_play_preview(void) {
+  if (!intro_anim_is_fx(s_intro_anim)) return;
+  if (s_intro_state == INTRO_STATE_RUNNING) {
+    animation_unschedule_all();
+    s_intro_state = INTRO_STATE_DONE;
+  }
+  s_intro_state = INTRO_STATE_PENDING;
+  intro_start_animation();
 }
 
 static void intro_fallback_callback(void *context) {
@@ -2708,7 +2843,8 @@ static void init(void) {
   rtw_update_lying();
   load_persist_int(PERSIST_SHOW_ALARM, &s_show_alarm, 0, 1, 0);
   load_persist_int(PERSIST_COLOR_ACCENTS, &s_color_accents, 0, 1, 0);
-  load_persist_int(PERSIST_INTRO_ANIM, &s_intro_anim, INTRO_ANIM_OFF, INTRO_ANIM_COUNT - 1, INTRO_ANIM_DOTBYDOT);
+  load_persist_int(PERSIST_INTRO_ANIM, &s_intro_anim, INTRO_ANIM_OFF, INTRO_ANIM_COUNT - 1, INTRO_ANIM_RAIN);
+  if (!intro_anim_allowed(s_intro_anim)) s_intro_anim = INTRO_ANIM_RAIN;
   load_persist_int(PERSIST_TIME_FMT, &s_time_fmt, TFMT_24H, TFMT_12H, TFMT_24H);
   load_persist_int(PERSIST_BLINK, &s_blink, 0, 1, 0);
   if (persist_exists(PERSIST_TEMP)) {
@@ -2767,7 +2903,7 @@ static void init(void) {
   s_page = (s_active_n == 0) ? PAGE_NONE
            : ((s_bmode == BMODE_ROTATE) ? s_active_pages[0] : effective_home_page());
 
-  if (s_intro_anim != INTRO_ANIM_OFF) {
+  if (intro_anim_is_fx(s_intro_anim)) {
     s_intro_state = INTRO_STATE_PENDING;
     s_intro_prog = 0;
   } else {
@@ -2782,7 +2918,7 @@ static void init(void) {
   });
   window_stack_push(s_window, true);
 
-  if (s_intro_anim != INTRO_ANIM_OFF) {
+  if (intro_anim_is_fx(s_intro_anim)) {
     app_focus_service_subscribe_handlers((AppFocusHandlers){
       .will_focus = focus_will_handler,
       .did_focus = focus_did_handler,

@@ -329,14 +329,16 @@ var clayConfig = [
       {
         type: 'select',
         messageKey: 'IntroAnim',
-        defaultValue: '3',
+        id: 'IntroAnim',
+        defaultValue: '9',
         label: '动画效果',
-        description: '仅在从系统菜单返回表盘时播放一次，不影响表盘内切页与走时',
+        description: '从系统菜单返回表盘时播放一次；保存后表盘会立即实播一遍所选动效',
         options: [
           { label: '关', value: '0' },
-          { label: '点阵汇聚', value: '1' },
-          { label: '段码点亮', value: '2' },
-          { label: '点阵逐点', value: '3' }
+          { label: '雷达扫描', value: '9' },
+          { label: '棋盘觉醒', value: '10' },
+          { label: '星尘归位', value: '14' },
+          { label: '信号锁定', value: '15' }
         ]
       }
     ]
@@ -377,7 +379,685 @@ var clayConfig = [
   }
 ];
 
+/* ========================================================================
+ * Return-FX 设置页预览：与表盘 C 代码同一套点阵逻辑/时序/配色，
+ * 200x228 canvas 逐帧复刻（hash/缓动/时长表全部 1:1，字体布局取 rect
+ * 标准四页 DATE 页；系统字体用近似 sans 度量，点阵字体用同一份字表）。
+ * ======================================================================== */
 function customClayFn() {
+var FxPreview = (function() {
+  var DUR = { 9: 750, 10: 950, 14: 1150, 15: 850 };
+  var ACC = {
+    blue: 'rgb(0,85,170)', cyan: 'rgb(0,255,255)',
+    red: 'rgb(255,0,0)', yellow: 'rgb(255,255,0)'
+  };
+  function hash(x, y) {
+    var h = (Math.imul(x + 1, 374761393) + Math.imul(y + 1, 668265263)) >>> 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+    h = (h ^ (h >>> 16)) >>> 0;
+    return h % 1000;
+  }
+  function tdiv(a, b) { return Math.trunc(a / b); }
+  function easeOut(p) { var q = 1000 - p; return 1000 - tdiv(q * q * q, 1000000); }
+  function easeInOut(p) {
+    if (p < 500) return tdiv(4 * p * p * p, 1000000);
+    var q = p - 1000;
+    return 1000 + tdiv(4 * q * q * q, 1000000);
+  }
+  var GLYPH = {
+    '0': [6, [63,63,51,51,51,51,51,51,51,51,51,51,63,63]],
+    '1': [4, [15,15,3,3,3,3,3,3,3,3,3,3,3,3]],
+    '2': [6, [63,63,3,3,3,3,63,63,48,48,48,48,63,63]],
+    '3': [6, [63,63,3,3,3,3,63,63,3,3,3,3,63,63]],
+    '4': [6, [51,51,51,51,51,51,63,63,3,3,3,3,3,3]],
+    '5': [6, [63,63,48,48,48,48,63,63,3,3,3,3,63,63]],
+    '6': [6, [63,63,48,48,48,48,63,63,51,51,51,51,63,63]],
+    '7': [6, [63,63,3,3,3,3,3,3,3,3,3,3,3,3]],
+    '8': [6, [63,63,51,51,51,51,63,63,51,51,51,51,63,63]],
+    '9': [6, [63,63,51,51,51,51,63,63,3,3,3,3,63,63]],
+    ':': [2, [0,0,0,0,3,3,0,0,3,3,0,0,0,0]],
+    '-': [4, [0,0,0,0,0,0,15,15,0,0,0,0,0,0]]
+  };
+  var SU = {"S": [[0, 0, 3, 1], [0, 1, 1, 2], [0, 3, 3, 1], [2, 4, 1, 2], [0, 6, 3, 1]], "M": [[0, 0, 1, 7], [4, 0, 1, 7], [1, 1, 1, 1], [3, 1, 1, 1], [2, 2, 1, 2]], "T": [[0, 0, 3, 1], [1, 1, 1, 6]], "W": [[0, 0, 1, 7], [4, 0, 1, 7], [1, 5, 1, 1], [3, 5, 1, 1], [2, 3, 1, 2]], "F": [[0, 0, 1, 7], [1, 0, 2, 1], [1, 3, 2, 1]], "a": [[0, 2, 3, 1], [2, 3, 1, 4], [0, 4, 2, 1], [0, 5, 1, 1], [0, 6, 3, 1]], "d": [[2, 0, 1, 7], [0, 2, 2, 1], [0, 3, 1, 3], [0, 6, 2, 1]], "e": [[0, 2, 3, 1], [0, 3, 1, 3], [2, 3, 1, 1], [1, 4, 2, 1], [0, 6, 3, 1]], "h": [[0, 0, 1, 7], [1, 2, 2, 1], [2, 3, 1, 4]], "i": [[0, 0, 1, 1], [0, 2, 1, 5]], "n": [[0, 2, 1, 5], [1, 2, 2, 1], [2, 3, 1, 4]], "o": [[0, 2, 3, 1], [0, 6, 3, 1], [0, 3, 1, 3], [2, 3, 1, 3]], "r": [[0, 2, 1, 5], [1, 2, 2, 1]], "t": [[1, 1, 1, 6], [0, 2, 3, 1], [2, 6, 1, 1]], "u": [[0, 2, 1, 4], [2, 2, 1, 4], [0, 6, 3, 1]], "0": [[0, 0, 3, 1], [0, 6, 3, 1], [0, 1, 1, 5], [2, 1, 1, 5]], "1": [[0, 0, 2, 1], [1, 1, 1, 6]], "2": [[0, 0, 3, 1], [2, 1, 1, 2], [0, 3, 3, 1], [0, 4, 1, 2], [0, 6, 3, 1]], "3": [[0, 0, 3, 1], [0, 3, 3, 1], [0, 6, 3, 1], [2, 1, 1, 5]], "4": [[0, 0, 1, 3], [0, 3, 3, 1], [2, 0, 1, 7]], "5": [[0, 0, 3, 1], [0, 1, 1, 2], [0, 3, 3, 1], [2, 4, 1, 2], [0, 6, 3, 1]], "6": [[0, 0, 3, 1], [0, 1, 1, 5], [0, 3, 3, 1], [2, 4, 1, 2], [0, 6, 3, 1]], "7": [[0, 0, 3, 1], [2, 1, 1, 6]], "8": [[0, 0, 3, 1], [0, 3, 3, 1], [0, 6, 3, 1], [0, 1, 1, 5], [2, 1, 1, 5]], "9": [[0, 0, 3, 1], [0, 1, 1, 2], [0, 3, 3, 1], [2, 1, 1, 5], [0, 6, 3, 1]], ".": [[0, 6, 1, 1]], "-": [[0, 3, 2, 1]], "/": [[0, 5, 1, 2], [1, 2, 1, 3], [2, 0, 1, 2]]};
+  var SU_W = {"M": 5, "W": 5, "S": 3, "T": 3, "F": 3, "a": 3, "d": 3, "e": 3, "h": 3, "n": 3, "o": 3, "u": 3, "r": 3, "t": 3, "i": 1, "0": 3, "2": 3, "3": 3, "4": 3, "5": 3, "6": 3, "7": 3, "8": 3, "9": 3, "1": 2, ".": 1, "-": 2, "/": 3};
+  var HEART = [
+    '..XXX.....XXX..','.XXXXX...XXXXX.','XXXXXXXXXXXXXXX','XXXXXXXXXXXXXXX',
+    'XXXXXXXXXXXXXXX','.XXXXXXXXXXXXX.','..XXXXXXXXXXX..','...XXXXXXXXX...',
+    '....XXXXXXX....','.....XXXXX.....','......XXX......','.......X.......'
+  ];
+  var FOOT = [
+    '..XXX........','.XXXXX.......','.XXXXX.......','.XXXXX...XXX.',
+    '..XXX...XXXXX','........XXXXX','..XXX...XXXXX','..XXX....XXX.',
+    '..XX.........','........XXX..','........XXX..','.........XX..'
+  ];
+  var AMPM_G = {
+    A: ['XXX','X.X','X.X','XXX','X.X','X.X'],
+    P: ['XXX','X.X','X.X','XXX','X..','X..'],
+    M: ['XXXXX','X.X.X','X.X.X','X.X.X','X...X','X...X']
+  };
+  var PAGE_LABELS = ['DATE', 'WEATHER', 'TREND', 'FIT'];
+  // 示例数据（预览专用，与真机无关）
+  var DEMO = { steps: 6842, hr: 72, batt: 85, tempC: 3, tlow: -3, thigh: 9,
+               hum: 62, wind: 4, trend: [3,2,1,0,-1,-2,-3,-2,-1,0,2,4,6],
+               dist: '4.8k', kcal: '312', sleep: '7h12', hrv: '48ms', alarm: '07:30' };
+
+  function renderFace(S) {
+    var VW = S.round ? 260 : 200, VH = S.round ? 260 : 228;
+    var dark = (S.style !== '1');
+    var bg = dark ? [0, 0, 0] : [178, 184, 160];
+    var fg = dark ? [255, 255, 255] : [35, 38, 32];
+    var c = document.createElement('canvas');
+    c.width = VW; c.height = VH;
+    var x = c.getContext('2d');
+    var fgCss = 'rgb(' + fg.join(',') + ')';
+    var bgCss = 'rgb(' + bg.join(',') + ')';
+    x.fillStyle = bgCss;
+    x.fillRect(0, 0, VW, VH);
+    x.fillStyle = fgCss;
+    x.strokeStyle = fgCss;
+    function css(rgb) { return 'rgb(' + rgb.join(',') + ')'; }
+    function pixmap(map, px, py) {
+      for (var r = 0; r < map.length; r++)
+        for (var i = 0; i < map[r].length; i++)
+          if (map[r][i] === 'X') x.fillRect(px + i, py + r, 1, 1);
+    }
+    function text(str, px, py, size, bold, align, color) {
+      x.font = (bold ? 'bold ' : '') + size + 'px sans-serif';
+      x.textBaseline = 'middle';
+      x.textAlign = align || 'left';
+      x.fillStyle = color || fgCss;
+      x.fillText(str, px, py);
+      x.fillStyle = fgCss;
+      x.textAlign = 'left';
+    }
+    function textW(str, size, bold) {
+      x.font = (bold ? 'bold ' : '') + size + 'px sans-serif';
+      return x.measureText(str).width;
+    }
+    function line(x1, y1, x2, y2, w, color) {
+      x.strokeStyle = color || fgCss;
+      x.lineWidth = w || 1;
+      x.beginPath(); x.moveTo(x1 + 0.5, y1 + 0.5); x.lineTo(x2 + 0.5, y2 + 0.5); x.stroke();
+      x.strokeStyle = fgCss; x.lineWidth = 1;
+    }
+    function dispTemp(tc) { return S.tempUnit === '1' ? Math.round(tc * 9 / 5 + 32) : tc; }
+
+    // ---- 顶栏三格 ----
+    function topCell(kind, align, yc) {
+      if (kind === '5') return;
+      var t = '', icon = null, isBatt = false, degree = false, alert = false;
+      if (kind === '0') { t = '' + DEMO.steps; icon = FOOT; }
+      else if (kind === '1') { t = '' + DEMO.hr; icon = HEART; alert = S.accents && DEMO.hr >= 100; }
+      else if (kind === '2') { t = DEMO.batt + '%'; isBatt = true; }
+      else if (kind === '3') { t = '' + dispTemp(DEMO.tempC); degree = true; }
+      else if (kind === '4') {
+        var f = S.dateFmt;
+        if (f === '2' || f === '3') t = '08.12';
+        else if (f === '4') t = '12-08';
+        else if (f === '5') t = '12/08';
+        else t = '12.08';
+      } else return;
+      var iconW = icon ? icon[0].length : (isBatt ? 22 : 0);
+      var tw = textW(t, 15, true);
+      var group = (iconW ? iconW + 4 : 0) + tw + (degree ? 8 : 0);
+      var xl = S.round ? 44 : 2, xm = S.round ? 130 : 100, xr = S.round ? 216 : 198;
+      var px = align === 0 ? xl : align === 2 ? xr - group : xm - group / 2;
+      if (icon) {
+        if (alert) x.fillStyle = dark ? 'rgb(255,85,0)' : 'rgb(170,0,0)';
+        pixmap(icon, Math.round(px), yc - icon.length / 2);
+        x.fillStyle = fgCss;
+        px += iconW + 4;
+      }
+      text(t, px, yc + 0.5, 15, true);
+      px += tw;
+      if (degree) {
+        x.lineWidth = 2;
+        x.beginPath(); x.arc(px + 4, yc - 5, 3, 0, 6.2832); x.stroke();
+        x.lineWidth = 1;
+      }
+      if (isBatt) {
+        var bx = px + 4, by = yc - 6;
+        x.strokeRect(bx + 0.5, by + 0.5, 17, 12);
+        x.fillRect(bx + 18, by + 3, 3, 6);
+        var fw = Math.floor(13 * DEMO.batt / 100);
+        if (S.accents && DEMO.batt <= 30)
+          x.fillStyle = DEMO.batt <= 20 ? (dark ? 'rgb(255,85,0)' : 'rgb(170,0,0)')
+                                        : (dark ? 'rgb(255,170,0)' : 'rgb(170,85,0)');
+        x.fillRect(bx + 2, by + 2, fw, 8);
+        x.fillStyle = fgCss;
+      }
+    }
+    var tops = [S.top1, S.top2, S.top3];
+    var topActive = tops.filter(function(v) { return v !== '5'; }).length;
+    if (S.round) {
+      var idx = [];
+      tops.forEach(function(v, i) { if (v !== '5') idx.push(i); });
+      if (idx.length === 1) topCell(tops[idx[0]], 1, 34);
+      else if (idx.length === 2) { topCell(tops[idx[0]], 0, 48); topCell(tops[idx[1]], 2, 48); }
+      else if (idx.length === 3) { topCell(tops[0], 0, 50); topCell(tops[1], 1, 50); topCell(tops[2], 2, 50); }
+    } else {
+      topCell(tops[0], 0, 14); topCell(tops[1], 1, 14); topCell(tops[2], 2, 14);
+    }
+
+    // ---- 中间大数字 ----
+    var slots = [S.slot1, S.slot2, S.slot3, S.slot4];
+    var active = [];
+    slots.forEach(function(v) { var n = parseInt(v, 10); if (n >= 0 && n < 4 && active.indexOf(n) < 0) active.push(n); });
+    var page = S.page;
+    if (active.indexOf(page) < 0) page = active.length ? active[0] : -1;
+
+    var midStr, showAmpm = false, isPm = true, h12 = 9;
+    if (S.mid === '1') midStr = '' + DEMO.steps;
+    else if (S.mid === '2') midStr = '' + DEMO.hr;
+    else if (S.timeFmt === '1') { midStr = '9:35'; showAmpm = S.showAmpm; }
+    else midStr = '09:35';
+    function dotCells(str) {
+      var n = 0;
+      for (var i = 0; i < str.length; i++) { n += GLYPH[str[i]] ? GLYPH[str[i]][0] : 6; if (i < str.length - 1) n += 1; }
+      return n;
+    }
+    function dotW(str, pitch, dot, gap) {
+      var w = 0;
+      for (var i = 0; i < str.length; i++) {
+        var g = GLYPH[str[i]] || GLYPH['0'];
+        w += (g[0] - 1) * pitch + dot;
+        if (i < str.length - 1) w += gap;
+      }
+      return w;
+    }
+    function drawDots(str, x0, y0, pitch, dot, pitchY, dotY, gap, hideColon) {
+      var cx = x0;
+      for (var i = 0; i < str.length; i++) {
+        var ch = str[i];
+        var g = GLYPH[ch] || GLYPH['0'];
+        if (!(hideColon && ch === ':')) {
+          for (var r = 0; r < 14; r++) {
+            var bits = g[1][r];
+            if (!bits) continue;
+            for (var col = 0; col < g[0]; col++)
+              if (bits & (1 << (g[0] - 1 - col)))
+                x.fillRect(cx + col * pitch, y0 + r * pitchY, dot, dotY);
+          }
+        }
+        cx += (g[0] - 1) * pitch + dot + gap;
+      }
+    }
+    function drawAmpm(px, py) {
+      var maps = [isPm ? AMPM_G.P : AMPM_G.A, AMPM_G.M];
+      var ox = px;
+      maps.forEach(function(map) {
+        for (var r = 0; r < 6; r++)
+          for (var cc = 0; cc < map[r].length; cc++)
+            if (map[r][cc] === 'X') x.fillRect(ox + cc * 4, py + r * 4, 3, 3);
+        ox += 4 * 4;
+      });
+    }
+    var cells = dotCells(midStr);
+    var pitch, dot, gapPx, pitchY, dotY, x0, y0, hh, digitsW, totalW, ampmBelow = false;
+    if (active.length === 0) {
+      ampmBelow = showAmpm;
+      if (S.round) {
+        var topEnd = topActive === 0 ? 26 : topActive === 1 ? 48 : 62;
+        var availBot = topActive === 0 ? 234 : 238;
+        var cyZone = Math.floor((topEnd + availBot) / 2);
+        pitch = 7; dot = 6; gapPx = 4; pitchY = 7; dotY = 6;
+        digitsW = dotW(midStr, pitch, dot, gapPx);
+        hh = 14 * pitchY - 1;
+        var blockH = ampmBelow ? hh + 10 + 23 : hh;
+        y0 = cyZone - Math.floor(blockH / 2);
+        totalW = digitsW;
+        x0 = Math.floor((VW - totalW) / 2);
+      } else {
+        var topEnd2 = topActive === 0 ? 8 : 28;
+        pitch = 7; dot = 6; gapPx = 4; pitchY = 11; dotY = 10;
+        digitsW = dotW(midStr, pitch, dot, gapPx);
+        hh = 14 * pitchY - 1;
+        var blockH2 = ampmBelow ? hh + 10 + 23 : hh;
+        y0 = topEnd2 + Math.floor((VH - topEnd2 - blockH2) / 2);
+        totalW = digitsW;
+        x0 = Math.floor((VW - totalW) / 2);
+      }
+    } else {
+      if (S.round) pitch = showAmpm ? ((cells * 6 - 1 + 6 + 35) <= 216 ? 6 : 5) : (cells * 6 <= 216 ? 6 : 5);
+      else pitch = showAmpm ? ((h12 < 10 && (cells * 6 - 1 + 6 + 35) <= 192) ? 6 : 5) : (cells * 6 <= 192 ? 6 : 5);
+      dot = pitch - 1; gapPx = pitch + 1; pitchY = pitch; dotY = dot;
+      digitsW = cells * pitch - 1;
+      totalW = showAmpm ? digitsW + 6 + 35 : digitsW;
+      hh = 14 * pitch - 1;
+      x0 = Math.floor((VW - totalW) / 2);
+      var midTop = S.round ? (active.length === 1 ? 66 : 64) : (active.length === 1 ? 40 : 36);
+      var midH = S.round ? 84 : 88;
+      y0 = midTop + Math.floor((midH - hh) / 2);
+    }
+    drawDots(midStr, x0, y0, pitch, dot, pitchY, dotY, gapPx, S.blink && !S.colonOn && S.mid === '0');
+    if (showAmpm) {
+      if (ampmBelow) drawAmpm(Math.floor((VW - 35) / 2), y0 + hh + 10);
+      else drawAmpm(x0 + digitsW + 6, y0 + hh - 23);
+    }
+
+    if (active.length === 0) return finish();
+    // ---- 功能条 / 分隔线 ----
+    var single = active.length === 1;
+    if (active.length >= 2) {
+      var centers = S.round ? [54, 110, 170, 212] : [24, 80, 140, 182];
+      var bandY = S.round ? 154 : 131;
+      var usableW = S.round ? 196 : 192;
+      var isDefault = active.length === 4 && active[0] === 0 && active[1] === 1 && active[2] === 2 && active[3] === 3;
+      var bws = active.map(function(p) { return Math.ceil(textW(PAGE_LABELS[p], 11, true)) + 8; });
+      var sumW = bws.reduce(function(a, b) { return a + b; }, 0);
+      var gap = Math.max(2, Math.floor((usableW - sumW) / (active.length - 1)));
+      if (active.length < 4 && gap > 22) gap = 22;
+      var curX = Math.floor((VW - (sumW + gap * (active.length - 1))) / 2);
+      active.forEach(function(p, i) {
+        var bw = bws[i];
+        var bx = isDefault ? centers[i] - bw / 2 : curX;
+        text(PAGE_LABELS[p], bx + bw / 2, bandY + 9.5, 11, true, 'center');
+        if (p === page) {
+          x.lineWidth = 2;
+          x.beginPath();
+          if (x.roundRect) x.roundRect(bx + 1, bandY + 0.5, bw - 2, 19, 3);
+          else x.rect(bx + 1, bandY + 0.5, bw - 2, 19);
+          x.stroke();
+          x.lineWidth = 1;
+        }
+        curX += bw + gap;
+      });
+    } else {
+      if (S.round) line(34, 158, 226, 158); else line(12, 136, 188, 136);
+    }
+
+    // ---- 底部页 ----
+    function suW(s) {
+      var w = 0;
+      for (var i = 0; i < s.length; i++) { w += (SU_W[s[i]] || 3); if (i < s.length - 1) w += 1; }
+      return w * 5 - 1;
+    }
+    function suStr(s, sx, sy) {
+      for (var i = 0; i < s.length; i++) {
+        var rects = SU[s[i]] || [];
+        rects.forEach(function(rc) {
+          for (var r = rc[1]; r < rc[1] + rc[3]; r++)
+            for (var cc = rc[0]; cc < rc[0] + rc[2]; cc++)
+              x.fillRect(sx + cc * 5, sy + r * 5, 4, 4);
+        });
+        sx += ((SU_W[s[i]] || 3) + 1) * 5;
+      }
+    }
+    if (page === 0) { // DATE
+      var wd = 'Tue', ds, wdFirst = true, f2 = S.dateFmt;
+      if (f2 === '0') ds = '12.08';
+      else if (f2 === '1') { ds = '12.08'; wdFirst = false; }
+      else if (f2 === '3') { ds = '08.12.'; wdFirst = false; }
+      else if (f2 === '4') ds = '12-08';
+      else if (f2 === '5') ds = '12/08';
+      else ds = '08.12.';
+      var wdW = suW(wd), dW = suW(ds), tot = wdW + 15 + dW;
+      var sx0 = Math.max(4, Math.floor((VW - tot) / 2));
+      var sy = S.round ? (single ? 182 : 185) : (single ? 165 : 172);
+      suStr(wd, wdFirst ? sx0 : sx0 + dW + 15, sy);
+      suStr(ds, wdFirst ? sx0 + wdW + 15 : sx0, sy);
+    } else if (page === 1) { // WEATHER
+      var wy = single ? (S.round ? -7 : -6) : 0;
+      var eg = single && !S.round ? 4 : 0;
+      // 天气图标：晴（实心=太阳盘+光线 / 线条=圆环+光线）近似
+      var icx = S.round ? 62 : 32, icy = (S.round ? 192 : 173) + wy;
+      var iconCol = S.accents ? (dark ? 'rgb(255,170,0)' : 'rgb(170,85,0)') : fgCss;
+      x.strokeStyle = iconCol; x.fillStyle = iconCol;
+      if (S.wxIcon === '0') { x.beginPath(); x.arc(icx, icy, 9, 0, 6.2832); x.fill(); }
+      else { x.lineWidth = 2; x.beginPath(); x.arc(icx, icy, 9, 0, 6.2832); x.stroke(); x.lineWidth = 1; }
+      for (var a = 0; a < 8; a++) {
+        var ang = a * Math.PI / 4;
+        line(icx + Math.cos(ang) * 13, icy + Math.sin(ang) * 13,
+             icx + Math.cos(ang) * 17, icy + Math.sin(ang) * 17, 2, iconCol);
+      }
+      x.fillStyle = fgCss; x.strokeStyle = fgCss;
+      var tempStr = dispTemp(DEMO.tempC) + '°';
+      var hl = dispTemp(DEMO.tlow) + '°/' + dispTemp(DEMO.thigh) + '°';
+      if (S.round) {
+        text(tempStr, 86 + 34, 175 + wy + 17, 24, true, 'center');
+        text(hl, 226, 182 + wy + 11, 15, true, 'right');
+        line(46, 212 + wy + (single ? 2 : 0), 214, 212 + wy + (single ? 2 : 0));
+        line(130, 217 + wy + (single ? 3 : 0), 130, 232 + wy + (single ? 3 : 0));
+        text('HUM ' + DEMO.hum + '%', 90, 216 + wy + (single ? 3 : 0) + 9, 12, true, 'center');
+        text('WIND ' + DEMO.wind, 170, 216 + wy + (single ? 3 : 0) + 9, 12, true, 'center');
+      } else {
+        text(tempStr, 56 + 34, 154 + wy + 17, 24, true, 'center');
+        text(hl, 196, 161 + wy + 11, 15, true, 'right');
+        line(10, 195 + wy + eg, 190, 195 + wy + eg);
+        line(100, 202 + wy + eg, 100, 220 + wy + eg);
+        text('HUM ' + DEMO.hum + '%', 51, 199 + wy + eg + 11, 15, true, 'center');
+        text('WIND ' + DEMO.wind, 149, 199 + wy + eg + 11, 15, true, 'center');
+      }
+    } else if (page === 2) { // TREND
+      var tr = DEMO.trend, rem = tr.length;
+      var tmin = Math.min.apply(null, tr), tmax = Math.max.apply(null, tr);
+      var maxI = tr.indexOf(tmax), minI = tr.indexOf(tmin);
+      var delta = dispTemp(tr[rem - 1]) - dispTemp(tr[0]);
+      var left = rem + 'H ' + (delta > 0 ? '+' : '') + delta + '°';
+      var right = 'H ' + dispTemp(tmax) + '°  L ' + dispTemp(tmin) + '°';
+      var hdrY, gx0, gx1, gyTop, gyBot, baseX0, baseX1, baseY, tickX, hx, hy;
+      if (S.round) {
+        hdrY = single ? 166 : 175;
+        text(left, 38, hdrY + 8, 12, true);
+        text(right, 222, hdrY + 8, 12, true, 'right');
+        gx0 = 44; gx1 = 216; gyTop = single ? 186 : 195; gyBot = 216;
+        baseX0 = 48; baseX1 = 212; baseY = 220;
+        tickX = [62, 107, 153, 198]; hx = [58, 87, 133, 166]; hy = 221;
+      } else {
+        hdrY = single ? 142 : 153;
+        text(left, 8, hdrY + 8, 12, true);
+        text(right, 192, hdrY + 8, 12, true, 'right');
+        gx0 = 8; gx1 = 192; gyTop = single ? 163 : 175; gyBot = 205;
+        baseX0 = 8; baseX1 = 192; baseY = 211;
+        tickX = [8, 69, 131, 192]; hx = [8, 49, 111, 156]; hy = 212;
+      }
+      var pts = tr.map(function(v, i) {
+        return [gx0 + (gx1 - gx0) * i / (rem - 1),
+                tmax === tmin ? (gyTop + gyBot) / 2 : gyBot - (v - tmin) * (gyBot - gyTop) / (tmax - tmin)];
+      });
+      if (S.accents) {
+        x.fillStyle = ACC.blue;
+        x.beginPath();
+        x.moveTo(pts[0][0], baseY);
+        pts.forEach(function(p) { x.lineTo(p[0], p[1]); });
+        x.lineTo(pts[rem - 1][0], baseY);
+        x.closePath(); x.fill();
+        x.fillStyle = fgCss;
+      }
+      x.strokeStyle = fgCss; x.lineWidth = 3;
+      x.beginPath();
+      pts.forEach(function(p, i) { if (i === 0) x.moveTo(p[0], p[1]); else x.lineTo(p[0], p[1]); });
+      x.stroke(); x.lineWidth = 1;
+      function node(p, col) {
+        x.fillStyle = col;
+        x.beginPath(); x.arc(p[0], p[1], 3, 0, 6.2832); x.fill();
+        x.fillStyle = fgCss;
+      }
+      node(pts[maxI], S.accents ? (dark ? 'rgb(255,85,0)' : 'rgb(170,0,0)') : fgCss);
+      if (minI !== maxI) node(pts[minI], S.accents ? (dark ? 'rgb(0,170,255)' : fgCss) : fgCss);
+      line(baseX0, baseY, baseX1, baseY);
+      var offs = [0, 4, 8, 12], aligns = ['left', 'center', 'center', 'right'], hws = [36, 40, 40, 36];
+      offs.forEach(function(off, i) {
+        line(tickX[i], baseY, tickX[i], baseY + 2);
+        var hr = (9 + off) % 24, hb;
+        if (S.timeFmt === '1') { var h = hr % 12; if (h === 0) h = 12; hb = h + (hr >= 12 ? 'p' : 'a'); }
+        else hb = (hr < 10 ? '0' : '') + hr + 'h';
+        var tx = aligns[i] === 'left' ? hx[i] : aligns[i] === 'right' ? hx[i] + hws[i] : hx[i] + hws[i] / 2;
+        text(hb, tx, hy + 7.5, 12, false, aligns[i]);
+      });
+    } else if (page === 3) { // FIT
+      var goal = S.stepGoal || 10000;
+      var pct = Math.min(100, Math.floor(DEMO.steps * 100 / goal));
+      var gbuf = Math.floor(DEMO.steps * 100 / goal) + '% / ' + Math.floor(goal / 1000) + 'K';
+      var fy = single ? -6 : 0, barH = single ? 8 : 6;
+      function bar(bx, by, bw) {
+        x.fillStyle = 'rgb(85,85,85)';
+        x.fillRect(bx, by, bw, barH);
+        x.fillStyle = S.accents ? (pct >= 100 ? (dark ? 'rgb(0,170,0)' : 'rgb(0,85,0)') : ACC.blue) : fgCss;
+        x.fillRect(bx, by, bw * pct / 100, barH);
+        x.fillStyle = fgCss;
+      }
+      function cols(yLabel, yVal) {
+        var xs = S.round ? [50, 90, 130, 170] : [2, 51, 100, 149];
+        var ws = S.round ? [40, 40, 40, 40] : [49, 49, 49, 49];
+        var labs = ['DIST', 'KCAL', 'SLEEP', 'HRV'];
+        var vals = [DEMO.dist, DEMO.kcal, DEMO.sleep, DEMO.hrv];
+        labs.forEach(function(l, i) {
+          text(l, xs[i] + ws[i] / 2, yLabel + 7.5, 12, false, 'center');
+          text(vals[i], xs[i] + ws[i] / 2, yVal + 8, 12, true, 'center');
+        });
+      }
+      var alarmLine = (S.round ? 'ALM ' : 'NEXT ALM  ') + DEMO.alarm;
+      if (S.round) {
+        if (S.showAlarm) {
+          pixmap(FOOT, 38, 177 + fy);
+          text('' + DEMO.steps, 57, 171 + fy + 11, 15, true);
+          text(gbuf, 222, 174 + fy + 8, 12, true, 'right');
+          bar(42, 194 + fy, 176);
+          line(50, 203 + fy + (barH - 6), 210, 203 + fy + (barH - 6));
+          [90, 130, 170].forEach(function(vx) { line(vx, 206 + fy + (barH - 6), vx, 229 + fy + (barH - 6)); });
+          cols(204 + fy + (barH - 6), 216 + fy + (barH - 6));
+          line(72, 232 + fy + (barH - 6), 188, 232 + fy + (barH - 6));
+          if (S.accents) {
+            x.fillStyle = dark ? 'rgb(255,170,0)' : 'rgb(170,85,0)';
+            x.beginPath(); x.arc(130 - textW(alarmLine, 12, true) / 2 - 7, 242 + fy + (barH - 6), 3, 0, 6.2832); x.fill();
+            x.fillStyle = fgCss;
+          }
+          text(alarmLine, 130, 233 + fy + (barH - 6) + 8, 12, true, 'center');
+        } else {
+          pixmap(FOOT, 38, 178 + fy);
+          text('' + DEMO.steps, 57, 172 + fy + 11, 15, true);
+          text(gbuf, 222, 175 + fy + 8, 12, true, 'right');
+          bar(42, 196 + fy, 176);
+          line(50, 206 + fy + (barH - 6), 210, 206 + fy + (barH - 6));
+          [90, 130, 170].forEach(function(vx) { line(vx, 210 + fy + (barH - 6), vx, 234 + fy + (barH - 6)); });
+          cols(207 + fy + (barH - 6), 220 + fy + (barH - 6));
+        }
+      } else {
+        if (S.showAlarm) {
+          pixmap(FOOT, 6, 155 + fy);
+          text('' + DEMO.steps, 25, 149 + fy + 11, 15, true);
+          text(gbuf, 194, 152 + fy + 8, 12, true, 'right');
+          bar(6, 173 + fy, 188);
+          if (S.accents) {
+            x.fillStyle = dark ? 'rgb(255,170,0)' : 'rgb(170,85,0)';
+            x.beginPath(); x.arc(100 - textW(alarmLine, 12, true) / 2 - 7, 189 + fy + (barH - 6), 3, 0, 6.2832); x.fill();
+            x.fillStyle = fgCss;
+          }
+          text(alarmLine, 100, 180 + fy + (barH - 6) + 8, 12, true, 'center');
+          line(4, 197 + fy + (barH - 6), 196, 197 + fy + (barH - 6));
+          [51, 100, 149].forEach(function(vx) { line(vx, 200 + fy + (barH - 6), vx, 225 + fy + (barH - 6)); });
+          cols(197 + fy + (barH - 6), 210 + fy + (barH - 6));
+        } else {
+          pixmap(FOOT, 6, 158 + fy);
+          text('' + DEMO.steps, 25, 152 + fy + 11, 15, true);
+          text(gbuf, 194, 155 + fy + 8, 12, true, 'right');
+          bar(6, 179 + fy, 188);
+          var eg2 = single ? 2 : 0;
+          line(4, 193 + fy + (barH - 6) + eg2, 196, 193 + fy + (barH - 6) + eg2);
+          [51, 100, 149].forEach(function(vx) { line(vx, 197 + fy + (barH - 6) + eg2, vx, 224 + fy + (barH - 6) + eg2); });
+          cols(194 + fy + (barH - 6) + eg2, 208 + fy + (barH - 6) + eg2);
+        }
+      }
+    }
+    return finish();
+    function finish() {
+      return { px: x.getImageData(0, 0, VW, VH), bg: bg, fg: fg, canvas: c, W: VW, H: VH };
+    }
+  }
+
+  function visible(anim, p, px, py, w, h) {
+    switch (anim) {
+      case 9: return px <= -12 + tdiv((w + 24) * easeInOut(p), 1000);
+      case 10: {
+        var diag = tdiv(((px >> 1) + (py >> 1)) * 1000, (w >> 1) + (h >> 1));
+        var local = tdiv((tdiv(p * 1400, 1000) - tdiv(diag * 7, 10)) * 1000, 700);
+        if (local > 1000) local = 1000;
+        return local > 0 && hash(px, py) < local;
+      }
+      default: return true;
+    }
+  }
+  var SIN64 = [0,13,25,37,49,60,71,81,90,98,105,111,116,120,123,125,126];
+
+  function Preview(canvas, getState) {
+    this.cv = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.getState = getState;
+    this.timer = 0;
+    this.blinkTimer = 0;
+    this.rotateTimer = 0;
+    this.refresh();
+  }
+  Preview.prototype.refresh = function() {
+    this.S = this.getState();
+    if (this.pinPage !== undefined && this.pinPage !== null) this.S.page = this.pinPage;
+    this.face = renderFace(this.S);
+    this.offCv = document.createElement('canvas');
+    this.offCv.width = this.face.W; this.offCv.height = this.face.H;
+    this.offCtx = this.offCv.getContext('2d');
+    this.out = this.offCtx.createImageData(this.face.W, this.face.H);
+    this.frame(0, 1000);
+    this.armTimers();
+  };
+  Preview.prototype.armTimers = function() {
+    var self = this, S = this.S;
+    clearInterval(this.blinkTimer);
+    clearInterval(this.rotateTimer);
+    if (S.blink) {
+      this.blinkTimer = setInterval(function() {
+        self.S.colonOn = !self.S.colonOn;
+        self.face = renderFace(self.S);
+        if (!self.playing) self.frame(0, 1000);
+      }, 1000);
+    }
+    if (S.bottomMode === '0' && S.activeCount > 1) {
+      this.rotateTimer = setInterval(function() {
+        self.S.page = self.S.nextPage(self.S.page);
+        self.face = renderFace(self.S);
+        if (!self.playing) self.frame(0, 1000);
+      }, Math.max(3, S.rotateSec) * 1000);
+    }
+  };
+  Preview.prototype.play = function(anim) {
+    var self = this;
+    clearTimeout(this.timer);
+    anim = parseInt(anim, 10);
+    if (!DUR[anim]) { this.playing = false; this.frame(0, 1000); return; }
+    this.playing = true;
+    var dur = DUR[anim], t0 = Date.now();
+    (function tick() {
+      var p = Math.min(1000, (Date.now() - t0) * 1000 / dur);
+      self.frame(anim, p);
+      if (p < 1000) self.timer = setTimeout(tick, 33);
+      else self.playing = false;
+    })();
+  };
+  Preview.prototype.frame = function(anim, p) {
+    var F = this.face, out = this.out, d = out.data, s = F.px.data;
+    var W = F.W, H = F.H, bg = F.bg;
+    p = Math.floor(p);
+    if (p >= 1000) anim = 0;
+    if (anim === 14 || anim === 15) {
+      for (var y = 0; y < H; y++) {
+        for (var xx = 0; xx < W; xx++) {
+          var rx = xx, ry = y, show = true, slocal = 1000;
+          if (anim === 15) {
+            var bandI = Math.floor(y / 19);
+            var tear = (p > 120 && p < 200) || (p > 320 && p < 390) || (p > 520 && p < 580) || (p > 700 && p < 745);
+            var offG;
+            if (tear) { var amp = Math.floor(16 * (1000 - p) / 1000) + 4; offG = (hash(bandI, Math.floor(p / 40)) % (2 * amp + 1)) - amp; }
+            else {
+              var env = tdiv(tdiv((1000 - p) * (1000 - p), 1000) * 14, 1000);
+              offG = tdiv((hash(bandI, 7) % 2001 - 1000) * env, 1000);
+            }
+            rx = xx - offG;
+            if (tear && hash(bandI, 3) % 5 === 0) show = 'invert';
+            if (tear) {
+              var kk = 2 + (hash(bandI, Math.floor(p / 40) + 99) % 3);
+              function litAt(sx2) {
+                if (sx2 < 0 || sx2 >= W) return false;
+                var si2 = (y * W + sx2) * 4;
+                return s[si2] !== bg[0] || s[si2 + 1] !== bg[1] || s[si2 + 2] !== bg[2];
+              }
+              if (litAt(rx - kk) && !litAt(rx)) show = 'red';
+              else if (litAt(rx + kk) && !litAt(rx)) show = 'cyan';
+            }
+          } else {
+            var h1 = hash(xx, y), h2 = hash(xx + 7919, y), h3 = hash(xx, y + 313);
+            var dl = h1 % 351;
+            if (p <= dl) { rx = -1; }
+            else {
+              var du = 400 + (h2 % 251);
+              var local = tdiv((p - dl) * 1000, du);
+              if (local > 1000) local = 1000;
+              slocal = local;
+              var e = easeOut(local);
+              var pos = h3 % 64, dist = 30 + tdiv(h2, 251) % 71;
+              var q = Math.floor(pos / 16), idx = pos % 16;
+              var sv = SIN64[idx], cv = SIN64[16 - idx];
+              var cs = q === 0 ? cv : q === 1 ? -sv : q === 2 ? -cv : sv;
+              var sn = q === 0 ? sv : q === 1 ? cv : q === 2 ? -sv : -cv;
+              var sx0 = xx + tdiv(cs * dist, 126), sy0 = y - 30 + tdiv(sn * dist, 126);
+              rx = sx0 + tdiv((xx - sx0) * e, 1000);
+              ry = sy0 + tdiv((y - sy0) * e, 1000);
+            }
+          }
+          var di = (y * W + xx) * 4;
+          var lit = false;
+          if (rx >= 0 && rx < W && ry >= 0 && ry < H) {
+            var si = (ry * W + rx) * 4;
+            lit = s[si] !== bg[0] || s[si + 1] !== bg[1] || s[si + 2] !== bg[2];
+            if (lit) { d[di] = s[si]; d[di + 1] = s[si + 1]; d[di + 2] = s[si + 2]; }
+          }
+          if (show === 'invert') lit = !lit;
+          if (show === 'red' || show === 'cyan') lit = true;
+          if (lit) {
+            if (anim === 15 && show === 'red') { d[di] = 255; d[di + 1] = 0; d[di + 2] = 0; }
+            else if (anim === 15 && show === 'cyan') { d[di] = 0; d[di + 1] = 255; d[di + 2] = 255; }
+            else if (anim === 15 && show === 'invert') {
+              var bi = hash(Math.floor(xx / 3), y) % 3;
+              if (bi === 0) { d[di] = 255; d[di + 1] = 0; d[di + 2] = 0; }
+              else if (bi === 1) { d[di] = 0; d[di + 1] = 255; d[di + 2] = 255; }
+              else { d[di] = 255; d[di + 1] = 255; d[di + 2] = 0; }
+            } else if (!lit || rx < 0) {
+              var fg2 = F.fg;
+              d[di] = fg2[0]; d[di + 1] = fg2[1]; d[di + 2] = fg2[2];
+            }
+          } else {
+            d[di] = bg[0]; d[di + 1] = bg[1]; d[di + 2] = bg[2];
+          }
+          d[di + 3] = 255;
+        }
+      }
+    } else {
+      for (var yy = 0; yy < H; yy++) {
+        for (var x2 = 0; x2 < W; x2++) {
+          var di2 = (yy * W + x2) * 4;
+          if (!visible(anim, p, x2, yy, W, H)) {
+            d[di2] = bg[0]; d[di2 + 1] = bg[1]; d[di2 + 2] = bg[2];
+          } else {
+            d[di2] = s[di2]; d[di2 + 1] = s[di2 + 1]; d[di2 + 2] = s[di2 + 2];
+          }
+          d[di2 + 3] = 255;
+        }
+      }
+    }
+    this.offCtx.putImageData(out, 0, 0);
+    var vc = this.ctx;
+    vc.imageSmoothingEnabled = false;
+    vc.clearRect(0, 0, this.cv.width, this.cv.height);
+    if (this.S.round) {
+      vc.save();
+      vc.beginPath();
+      vc.arc(this.cv.width / 2, this.cv.height / 2, this.cv.width / 2, 0, 6.2832);
+      vc.clip();
+      vc.drawImage(this.offCv, 0, 0, W, H, 0, 0, this.cv.width, this.cv.height);
+      vc.restore();
+    } else {
+      vc.drawImage(this.offCv, 0, 0, W, H, 0, 0, this.cv.width, this.cv.height);
+    }
+    var ctx2 = this.ctx;
+    var sc = this.cv.width / W;
+    if (anim === 15) {
+      ctx2.fillStyle = 'rgb(' + bg.join(',') + ')';
+      for (var sy2 = 0; sy2 < H; sy2 += 4) ctx2.fillRect(0, sy2 * sc, this.cv.width, Math.max(1, sc));
+      if (p > 880) { ctx2.fillStyle = '#fff'; ctx2.fillRect(0, 0, this.cv.width, 2 * sc); ctx2.fillRect(0, this.cv.height - 2 * sc, this.cv.width, 2 * sc); }
+    } else if (anim === 9) {
+      var sx = -12 + tdiv((W + 24) * easeInOut(p), 1000);
+      if (sx > -2 && sx < W + 2) {
+        ctx2.fillStyle = ACC.blue;
+        ctx2.fillRect((sx - 9) * sc, 0, 6 * sc, this.cv.height);
+        ctx2.fillRect((sx - 3) * sc, 0, 3 * sc, this.cv.height);
+        ctx2.fillStyle = '#fff';
+        ctx2.fillRect(sx * sc, 0, Math.max(1, sc), this.cv.height);
+      }
+    }
+  };
+  return { create: function(canvas, getState) { return new Preview(canvas, getState); } };
+})();
+
+
   var clayConfig = this;
   var SLOT_KEYS = ['PageSlot1', 'PageSlot2', 'PageSlot3', 'PageSlot4'];
   var SLOT_VALS = ['0', '1', '2', '3', '4'];
@@ -547,12 +1227,303 @@ function customClayFn() {
       if (t3) { t3.set('5'); }
     }
     var introItem = clayConfig.getItemByMessageKey('IntroAnim');
+    var INTRO_VALS = { '0':1, '9':1, '10':1, '14':1, '15':1 };
     if (introItem) {
       var iv = String(introItem.get());
-      if (iv !== '0' && iv !== '1' && iv !== '2' && iv !== '3') {
-        introItem.set('3');
-      }
+      if (!INTRO_VALS[iv]) { introItem.set('9'); }
     }
+    // ---- 实时预览吸顶栏：改任何设置立即刷新，动效选择时实播 ----
+    (function mountLivePreview() {
+      function val(key, fb) {
+        var it = clayConfig.getItemByMessageKey(key);
+        return it ? it.get() : fb;
+      }
+      function getState() {
+        var slots = [val('PageSlot1','0'), val('PageSlot2','1'), val('PageSlot3','2'), val('PageSlot4','3')]
+          .map(function(v) { return String(v); });
+        var active = [];
+        slots.forEach(function(v) { var n = parseInt(v, 10); if (n >= 0 && n < 4 && active.indexOf(n) < 0) active.push(n); });
+        var mode = String(val('BottomMode', '0'));
+        var home = parseInt(val('BottomPage', '0'), 10);
+        if (active.indexOf(home) < 0) home = active.length ? active[0] : -1;
+        var info = (typeof Pebble !== 'undefined' && Pebble.getActiveWatchInfo) ? Pebble.getActiveWatchInfo() : null;
+        var round = !!(info && (info.platform === 'gabbro' || info.platform === 'chalk'));
+        return {
+          round: round,
+          style: String(val('Style', '0')),
+          accents: !!val('ColorAccents', false),
+          timeFmt: String(val('TimeFmt', '0')),
+          showAmpm: !!val('ShowAmPm', true),
+          blink: !!val('Blink', false),
+          colonOn: true,
+          top1: String(val('Top1', '0')), top2: String(val('Top2', '1')), top3: String(val('Top3', '2')),
+          mid: String(val('Mid', '0')),
+          slot1: slots[0], slot2: slots[1], slot3: slots[2], slot4: slots[3],
+          bottomMode: mode,
+          page: home,
+          activeCount: active.length,
+          rotateSec: parseInt(val('RotateSec', '8'), 10) || 8,
+          dateFmt: String(val('DateFmt', '2')),
+          tempUnit: String(val('TempUnit', '0')),
+          wxIcon: String(val('WxIcon', '1')),
+          stepGoal: parseInt(val('StepGoal', '10000'), 10) || 10000,
+          showAlarm: !!val('ShowAlarm', false),
+          nextPage: function(cur) {
+            var i = active.indexOf(cur);
+            return active.length ? active[(i + 1) % active.length] : -1;
+          }
+        };
+      }
+      var bar = document.createElement('div');
+      bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:999;text-align:center;' +
+        'padding:8px 0 6px;background:#14181c;border-bottom:1px solid #333;overflow:hidden';
+      // 等高线点缀：跨越表盘背面，真实等高线制图（计曲线加粗+高程注记）
+      var topo = document.createElement('canvas');
+      topo.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none';
+      bar.appendChild(topo);
+      function drawTopo() {
+        var w = bar.offsetWidth, h = bar.offsetHeight;
+        if (!w || !h) return;
+        topo.width = w * 2; topo.height = h * 2;
+        var g = topo.getContext('2d');
+        g.scale(2, 2);
+        var cx = w / 2, cy = h / 2;
+        // 地形场：主峰（表盘后）+ 西北次峰 + 东南小丘
+        function field(px, py) {
+          var dx = (px - cx) / (w * 0.42), dy = (py - cy) / (h * 0.85);
+          var main = Math.exp(-(dx * dx + dy * dy) * 1.9);
+          var dx2 = (px - w * 0.14) / (w * 0.16), dy2 = (py - h * 0.2) / (h * 0.5);
+          var sub = 0.62 * Math.exp(-(dx2 * dx2 + dy2 * dy2) * 1.6);
+          var dx3 = (px - w * 0.88) / (w * 0.15), dy3 = (py - h * 0.85) / (h * 0.5);
+          var hill = 0.45 * Math.exp(-(dx3 * dx3 + dy3 * dy3) * 1.6);
+          var warp = 0.045 * Math.sin(px * 0.021 + py * 0.013) + 0.03 * Math.sin(py * 0.037 - px * 0.008);
+          return main + sub + hill + warp;
+        }
+        // marching squares 抽等值线
+        var step = 5, nx = Math.ceil(w / step) + 1, ny = Math.ceil(h / step) + 1;
+        var grid = [];
+        for (var gy = 0; gy < ny; gy++) {
+          grid.push([]);
+          for (var gx = 0; gx < nx; gx++) grid[gy].push(field(gx * step, gy * step));
+        }
+        var levels = [0.10, 0.18, 0.26, 0.34, 0.42, 0.50, 0.58, 0.66, 0.74, 0.82, 0.90];
+        var elev = function(lv) { return Math.round(2400 + lv * 1484); }; // 峰顶 3884m
+        levels.forEach(function(lv, li) {
+          var index = (li % 4 === 3); // 每 4 条一条计曲线
+          g.strokeStyle = 'rgba(150,190,210,' + (index ? 0.20 : 0.11) + ')';
+          g.lineWidth = index ? 1.4 : 0.8;
+          var segs = [];
+          for (var yy = 0; yy < ny - 1; yy++) {
+            for (var xx = 0; xx < nx - 1; xx++) {
+              var a = grid[yy][xx], b = grid[yy][xx + 1], c = grid[yy + 1][xx + 1], d = grid[yy + 1][xx];
+              var code = (a > lv ? 8 : 0) | (b > lv ? 4 : 0) | (c > lv ? 2 : 0) | (d > lv ? 1 : 0);
+              if (code === 0 || code === 15) continue;
+              var x0 = xx * step, y0 = yy * step;
+              function ip(v1, v2) { return (lv - v1) / (v2 - v1); }
+              var top = [x0 + step * ip(a, b), y0], right = [x0 + step, y0 + step * ip(b, c)];
+              var bot = [x0 + step * ip(d, c), y0 + step], left = [x0, y0 + step * ip(a, d)];
+              var table = {1:[left,bot],2:[bot,right],3:[left,right],4:[top,right],5:[left,top,bot,right],
+                           6:[top,bot],7:[left,top],8:[left,top],9:[top,bot],10:[top,right,left,bot],
+                           11:[top,right],12:[left,right],13:[bot,right],14:[left,bot]};
+              var pts = table[code];
+              for (var s2 = 0; s2 < pts.length; s2 += 2) segs.push([pts[s2], pts[s2 + 1]]);
+            }
+          }
+          g.beginPath();
+          segs.forEach(function(sg) { g.moveTo(sg[0][0], sg[0][1]); g.lineTo(sg[1][0], sg[1][1]); });
+          g.stroke();
+          // 计曲线高程注记：取离中心较远的一段，沿线方向排字
+          if (index && segs.length) {
+            var best = null, bestD = -1;
+            segs.forEach(function(sg) {
+              var mx = (sg[0][0] + sg[1][0]) / 2, my = (sg[0][1] + sg[1][1]) / 2;
+              var dist = Math.abs(mx - cx) + Math.abs(my - cy);
+              if (mx > 24 && mx < w - 24 && my > 10 && my < h - 10 && dist > bestD) { bestD = dist; best = sg; }
+            });
+            if (best) {
+              var mx2 = (best[0][0] + best[1][0]) / 2, my2 = (best[0][1] + best[1][1]) / 2;
+              var ang = Math.atan2(best[1][1] - best[0][1], best[1][0] - best[0][0]);
+              if (ang > Math.PI / 2) ang -= Math.PI;
+              if (ang < -Math.PI / 2) ang += Math.PI;
+              g.save();
+              g.translate(mx2, my2); g.rotate(ang);
+              g.font = '7px sans-serif';
+              g.textAlign = 'center'; g.textBaseline = 'middle';
+              var label = '' + elev(lv);
+              var tw = g.measureText(label).width;
+              g.fillStyle = '#14181c';
+              g.fillRect(-tw / 2 - 2, -4, tw + 4, 8);
+              g.fillStyle = 'rgba(170,205,225,0.55)';
+              g.fillText(label, 0, 0);
+              g.restore();
+            }
+          }
+        });
+        // 峰顶标记 + 峰名注记（马特洪峰 Matterhorn 4478m 为灵感，注记用真实峰高）
+        g.fillStyle = 'rgba(200,225,240,0.5)';
+        g.font = '8px sans-serif';
+        g.textAlign = 'left';
+        g.fillText('△ 4478', cx + 74, cy - h * 0.32);
+        g.fillText('MATTERHORN', cx + 74, cy - h * 0.32 + 10);
+      }
+      setTimeout(drawTopo, 120);
+      window.addEventListener('resize', drawTopo);
+      var cv = document.createElement('canvas');
+      var st0 = getState();
+      cv.width = st0.round ? 260 : 200;
+      cv.height = st0.round ? 260 : 228;
+      cv.style.cssText = 'position:relative;width:132px;margin:0 auto;display:block;image-rendering:pixelated;background:#000;box-shadow:0 0 0 1px rgba(190,215,230,0.35),0 6px 22px rgba(0,0,0,0.65);border-radius:' +
+        (st0.round ? '50%' : '8px');
+      var cap = document.createElement('div');
+      cap.style.cssText = 'position:relative;font-size:11px;color:#999;padding-top:4px';
+      var CAP = {
+        'zh': '实时预览 · 点画面重播动效 · 保存后同步到手表',
+        'zh-TW': '即時預覽 · 點畫面重播動效 · 儲存後同步到手錶',
+        'en': 'Live preview · tap to replay · applies to watch on save',
+        'ja': 'ライブプレビュー · タップで再生 · 保存で時計に反映',
+        'ko': '실시간 미리보기 · 탭하여 재생 · 저장 시 시계에 적용',
+        'de': 'Live-Vorschau · Tippen zum Wiederholen · gilt nach Speichern',
+        'fr': 'Aperçu en direct · toucher pour rejouer · appliqué à l\'enregistrement',
+        'es': 'Vista previa · toca para repetir · se aplica al guardar',
+        'it': 'Anteprima live · tocca per rivedere · si applica al salvataggio',
+        'pt': 'Pré-visualização · toque para repetir · aplica ao guardar',
+        'nl': 'Live voorbeeld · tik om te herhalen · geldt na opslaan',
+        'ru': 'Живой предпросмотр · нажмите для повтора · применится после сохранения',
+        'fi': 'Esikatselu · napauta toistaaksesi · voimassa tallennuksen jälkeen',
+        'pl': 'Podgląd na żywo · dotknij, aby powtórzyć · działa po zapisaniu'
+      };
+      function syncCap() {
+        cap.textContent = CAP[currentLang] || CAP.en;
+      }
+      syncCap();
+      var langIt2 = clayConfig.getItemByMessageKey('Lang');
+      if (langIt2) langIt2.on('change', function() {
+        currentLang = langIt2.get() || 'zh';
+        syncCap();
+      });
+      bar.appendChild(cv);
+      bar.appendChild(cap);
+      document.body.insertBefore(bar, document.body.firstChild);
+      var spacer = document.createElement('div');
+      document.body.insertBefore(spacer, bar.nextSibling);
+      function fitSpacer() { spacer.style.height = bar.offsetHeight + 'px'; }
+      fitSpacer();
+      setTimeout(fitSpacer, 100);
+      window.addEventListener('resize', fitSpacer);
+      var preview = FxPreview.create(cv, getState);
+      function refresh() { preview.pinPage = null; preview.refresh(); }
+      function replay() { preview.refresh(); preview.play(String(val('IntroAnim', '9'))); }
+      ['Style','ColorAccents','TimeFmt','ShowAmPm','Blink','Top1','Top2','Top3','Mid',
+       'PageSlot1','PageSlot2','PageSlot3','PageSlot4','BottomMode','BottomPage',
+       'RotateSec'].forEach(function(key) {
+        var it = clayConfig.getItemByMessageKey(key);
+        if (it) it.on('change', refresh);
+      });
+      // 24 小时制下 AM/PM 不生效：整行置灰禁用
+      function syncAmPmRow() {
+        var tf = clayConfig.getItemByMessageKey('TimeFmt');
+        var ap = clayConfig.getItemByMessageKey('ShowAmPm');
+        if (!tf || !ap || !ap.$element || !ap.$element[0]) return;
+        var off = String(tf.get()) !== '1' || String(val('Mid', '0')) !== '0';
+        var el = ap.$element[0];
+        el.style.opacity = off ? '0.35' : '';
+        el.style.pointerEvents = off ? 'none' : '';
+      }
+      var tfItem = clayConfig.getItemByMessageKey('TimeFmt');
+      if (tfItem) tfItem.on('change', syncAmPmRow);
+      syncAmPmRow();
+      // 只剩 0/1 个功能页时，轮换/固定/间隔/切页无意义：整组置灰禁用
+      function syncBottomRows() {
+        var seen = {}, n = 0;
+        ['PageSlot1','PageSlot2','PageSlot3','PageSlot4'].forEach(function(k) {
+          var v = parseInt(val(k, '4'), 10);
+          if (v >= 0 && v < 4 && !seen[v]) { seen[v] = 1; n++; }
+        });
+        var off = n <= 1;
+        ['BottomMode','BottomPage','RotateSec','TapMode'].forEach(function(k) {
+          var it = clayConfig.getItemByMessageKey(k);
+          if (!it || !it.$element || !it.$element[0]) return;
+          it.$element[0].style.opacity = off ? '0.35' : '';
+          it.$element[0].style.pointerEvents = off ? 'none' : '';
+        });
+      }
+      ['PageSlot1','PageSlot2','PageSlot3','PageSlot4'].forEach(function(k) {
+        var it = clayConfig.getItemByMessageKey(k);
+        if (it) it.on('change', syncBottomRows);
+      });
+      syncBottomRows();
+      // BottomMode 联动: 轮询(0)→固定页无意义; 固定(1)→间隔无意义; 默认首页(2)→都生效
+      function syncModeRows() {
+        var seen = {}, n = 0;
+        ['PageSlot1','PageSlot2','PageSlot3','PageSlot4'].forEach(function(k) {
+          var v = parseInt(val(k, '4'), 10);
+          if (v >= 0 && v < 4 && !seen[v]) { seen[v] = 1; n++; }
+        });
+        if (n <= 1) return; // syncBottomRows 已整组禁用
+        var mode = String(val('BottomMode', '0'));
+        [['BottomPage', mode === '0'], ['RotateSec', mode === '1']].forEach(function(pair) {
+          var it = clayConfig.getItemByMessageKey(pair[0]);
+          if (!it || !it.$element || !it.$element[0]) return;
+          it.$element[0].style.opacity = pair[1] ? '0.35' : '';
+          it.$element[0].style.pointerEvents = pair[1] ? 'none' : '';
+        });
+      }
+      var bmItem = clayConfig.getItemByMessageKey('BottomMode');
+      if (bmItem) bmItem.on('change', syncModeRows);
+      ['PageSlot1','PageSlot2','PageSlot3','PageSlot4'].forEach(function(k) {
+        var it = clayConfig.getItemByMessageKey(k);
+        if (it) it.on('change', syncModeRows);
+      });
+      syncModeRows();
+      // BottomPage 选项随槽位启用情况过滤(已删页不给选)
+      function syncBottomPageOpts() {
+        var bp = clayConfig.getItemByMessageKey('BottomPage');
+        if (!bp || !bp.$element || !bp.$element[0]) return;
+        var seen = {};
+        ['PageSlot1','PageSlot2','PageSlot3','PageSlot4'].forEach(function(k) {
+          var v = parseInt(val(k, '4'), 10);
+          if (v >= 0 && v < 4) seen[v] = 1;
+        });
+        var opts = bp.$element[0].querySelectorAll('option');
+        for (var i = 0; i < opts.length; i++) {
+          opts[i].disabled = !seen[parseInt(opts[i].value, 10)];
+        }
+        if (!seen[parseInt(bp.get(), 10)]) {
+          for (var p = 0; p < 4; p++) if (seen[p]) { bp.set(String(p)); break; }
+        }
+      }
+      ['PageSlot1','PageSlot2','PageSlot3','PageSlot4'].forEach(function(k) {
+        var it = clayConfig.getItemByMessageKey(k);
+        if (it) it.on('change', syncBottomPageOpts);
+      });
+      syncBottomPageOpts();
+      // Mid 非时间时, 时间制式/AMPM/冒号闪烁无画面: 置灰
+      function syncMidRows() {
+        var off = String(val('Mid', '0')) !== '0';
+        ['TimeFmt','ShowAmPm','Blink'].forEach(function(k) {
+          var it = clayConfig.getItemByMessageKey(k);
+          if (!it || !it.$element || !it.$element[0]) return;
+          it.$element[0].style.opacity = off ? '0.35' : '';
+          it.$element[0].style.pointerEvents = off ? 'none' : '';
+        });
+        if (!off) syncAmPmRow();
+      }
+      var midItem = clayConfig.getItemByMessageKey('Mid');
+      if (midItem) midItem.on('change', syncMidRows);
+      syncMidRows();
+      // 只在某一页可见的设置：改动时预览临时跳该页展示（不改用户设置）
+      [['WxIcon', 1], ['TempUnit', 1], ['DateFmt', 0], ['StepGoal', 3], ['ShowAlarm', 3]]
+      .forEach(function(pair) {
+        var it = clayConfig.getItemByMessageKey(pair[0]);
+        if (it) it.on('change', function() {
+          preview.pinPage = pair[1];
+          preview.refresh();
+        });
+      });
+      if (introItem) introItem.on('change', replay);
+      cv.addEventListener('click', replay);
+      setTimeout(replay, 300);
+    })();
     for (var i = 0; i < SLOT_KEYS.length; i++) {
       var slotItem = clayConfig.getItemByMessageKey(SLOT_KEYS[i]);
       if (slotItem) {
@@ -603,6 +1574,7 @@ Pebble.addEventListener('webviewclosed', function(e) {
   var raw = clay.getSettings(e.response, false);
   delete raw.Lang;
   delete raw.TrendFill;
+  delete raw.VibeOnReturn;
   var dict = Clay.prepareSettingsForAppMessage(raw);
   sendWatchMessage(dict);
 });
