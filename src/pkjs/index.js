@@ -232,7 +232,6 @@ var clayConfig = [
         label: '底部功能区模式',
         options: [
           { label: '自动轮询切换', value: '0' },
-          { label: '固定显示单页', value: '1' },
           { label: '默认首页（切页后自动返回）', value: '2' }
         ]
       },
@@ -240,7 +239,7 @@ var clayConfig = [
         type: 'select',
         messageKey: 'BottomPage',
         defaultValue: '0',
-        label: '默认 / 固定显示页',
+        label: '默认首页',
         options: [
           { label: '日期 (DATE)', value: '0' },
           { label: '天气详情 (WEATHER)', value: '1' },
@@ -1226,6 +1225,8 @@ var FxPreview = (function() {
       if (t2) { t2.set('2'); }
       if (t3) { t3.set('5'); }
     }
+    var bmMigrate = clayConfig.getItemByMessageKey('BottomMode');
+    if (bmMigrate && String(bmMigrate.get()) === '1') { bmMigrate.set('2'); }
     var introItem = clayConfig.getItemByMessageKey('IntroAnim');
     var INTRO_VALS = { '0':1, '9':1, '10':1, '14':1, '15':1 };
     if (introItem) {
@@ -1432,7 +1433,7 @@ var FxPreview = (function() {
       var tfItem = clayConfig.getItemByMessageKey('TimeFmt');
       if (tfItem) tfItem.on('change', syncAmPmRow);
       syncAmPmRow();
-      // 只剩 0/1 个功能页时，轮换/固定/间隔/切页无意义：整组置灰禁用
+      // 只剩 0/1 个功能页时，轮换/间隔/切页无意义：整组置灰禁用
       function syncBottomRows() {
         var seen = {}, n = 0;
         ['PageSlot1','PageSlot2','PageSlot3','PageSlot4'].forEach(function(k) {
@@ -1452,7 +1453,7 @@ var FxPreview = (function() {
         if (it) it.on('change', syncBottomRows);
       });
       syncBottomRows();
-      // BottomMode 联动: 轮询(0)→固定页无意义; 固定(1)→间隔无意义; 默认首页(2)→都生效
+      // BottomMode 联动: 轮询(0)→默认首页无意义; 默认首页(2)→都生效
       function syncModeRows() {
         var seen = {}, n = 0;
         ['PageSlot1','PageSlot2','PageSlot3','PageSlot4'].forEach(function(k) {
@@ -1461,7 +1462,7 @@ var FxPreview = (function() {
         });
         if (n <= 1) return; // syncBottomRows 已整组禁用
         var mode = String(val('BottomMode', '0'));
-        [['BottomPage', mode === '0'], ['RotateSec', mode === '1']].forEach(function(pair) {
+        [['BottomPage', mode === '0'], ['RotateSec', false]].forEach(function(pair) {
           var it = clayConfig.getItemByMessageKey(pair[0]);
           if (!it || !it.$element || !it.$element[0]) return;
           it.$element[0].style.opacity = pair[1] ? '0.35' : '';

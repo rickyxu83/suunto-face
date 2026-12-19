@@ -125,7 +125,7 @@ var I18N = {
     },
     BottomMode: {
       label: '底部功能区模式',
-      options: ['自动轮询切换', '固定显示单页', '默认首页（切页后自动返回）']
+      options: ['自动轮询切换', '默认首页（切页后自动返回）']
     },
     TapMode: {
       label: '甩腕 / 轻敲切页',
@@ -137,7 +137,7 @@ var I18N = {
       options: ['5 秒', '8 秒', '15 秒', '30 秒', '60 秒']
     },
     BottomPage: {
-      label: '默认 / 固定显示页',
+      label: '默认首页',
       options: ['日期 (DATE)', '天气详情 (WEATHER)', '12小时温度趋势 (TREND)', '运动健康 (FIT)']
     },
     pageSlots: ['第 1 页', '第 2 页', '第 3 页', '第 4 页'],
@@ -228,7 +228,7 @@ var I18N = {
     },
     BottomMode: {
       label: '底部功能區模式',
-      options: ['自動輪換切換', '固定顯示單頁', '預設首頁（切頁後自動返回）']
+      options: ['自動輪換切換', '預設首頁（切頁後自動返回）']
     },
     TapMode: {
       label: '甩腕 / 輕敲切頁',
@@ -240,7 +240,7 @@ var I18N = {
       options: ['5 秒', '8 秒', '15 秒', '30 秒', '60 秒']
     },
     BottomPage: {
-      label: '預設 / 固定顯示頁',
+      label: '預設首頁',
       options: ['日期 (DATE)', '天氣詳情 (WEATHER)', '12小時溫度趨勢 (TREND)', '運動健康 (FIT)']
     },
     pageSlots: ['第 1 頁', '第 2 頁', '第 3 頁', '第 4 頁'],
@@ -331,7 +331,7 @@ var I18N = {
     },
     BottomMode: {
       label: 'Bottom Deck Mode',
-      options: ['Auto Rotate', 'Fixed Page', 'Home Page (Auto Return)']
+      options: ['Auto Rotate', 'Home Page (Auto Return)']
     },
     TapMode: {
       label: 'Wrist Flick / Tap',
@@ -343,7 +343,7 @@ var I18N = {
       options: ['5 sec', '8 sec', '15 sec', '30 sec', '60 sec']
     },
     BottomPage: {
-      label: 'Default / Fixed Page',
+      label: 'Home Page',
       options: ['Date (DATE)', 'Weather (WEATHER)', '12h Temp Trend (TREND)', 'Fitness (FIT)']
     },
     pageSlots: ['Page 1', 'Page 2', 'Page 3', 'Page 4'],
@@ -434,7 +434,7 @@ var I18N = {
     },
     BottomMode: {
       label: '下部パネルモード',
-      options: ['自動切替', '単一ページ固定', 'ホーム固定（切替後に自動復帰）']
+      options: ['自動切替', 'ホーム固定（切替後に自動復帰）']
     },
     TapMode: {
       label: '手首フリック / タップ切替',
@@ -446,7 +446,7 @@ var I18N = {
       options: ['5秒', '8秒', '15秒', '30秒', '60秒']
     },
     BottomPage: {
-      label: '標準 / 固定表示ページ',
+      label: 'ホームページ',
       options: ['日付 (DATE)', '天気 (WEATHER)', '12時間気温推移 (TREND)', 'フィットネス (FIT)']
     },
     pageSlots: ['1 ページ目', '2 ページ目', '3 ページ目', '4 ページ目'],
@@ -537,7 +537,7 @@ var I18N = {
     },
     BottomMode: {
       label: '하단 패널 모드',
-      options: ['자동 순환', '단일 페이지 고정', '홈 페이지 (전환 후 자동 복귀)']
+      options: ['자동 순환', '홈 페이지 (전환 후 자동 복귀)']
     },
     TapMode: {
       label: '손목 흔들기 / 탭 전환',
@@ -549,7 +549,7 @@ var I18N = {
       options: ['5초', '8초', '15초', '30초', '60초']
     },
     BottomPage: {
-      label: '기본 / 고정 표시 페이지',
+      label: '홈 페이지',
       options: ['날짜 (DATE)', '날씨 (WEATHER)', '12시간 기온 추세 (TREND)', '피트니스 (FIT)']
     },
     pageSlots: ['1번째 페이지', '2번째 페이지', '3번째 페이지', '4번째 페이지'],
@@ -640,7 +640,7 @@ var I18N = {
     },
     BottomMode: {
       label: 'Modus der unteren Anzeige',
-      options: ['Automatischer Wechsel', 'Feste Seite', 'Startseite (automatisch zurück)']
+      options: ['Automatischer Wechsel', 'Startseite (automatisch zurück)']
     },
     TapMode: {
       label: 'Handgelenksdreh / Tippen',
@@ -652,7 +652,7 @@ var I18N = {
       options: ['5 Sek.', '8 Sek.', '15 Sek.', '30 Sek.', '60 Sek.']
     },
     BottomPage: {
-      label: 'Standard- / Feste Seite',
+      label: 'Startseite',
       options: ['Datum (DATE)', 'Wetter (WEATHER)', '12h-Temperaturtrend (TREND)', 'Fitness (FIT)']
     },
     pageSlots: ['Seite 1', 'Seite 2', 'Seite 3', 'Seite 4'],
@@ -745,7 +745,7 @@ var I18N = {
     },
     BottomMode: {
       label: 'Mode de la zone inférieure',
-      options: ['Rotation automatique', 'Page fixe', 'Page d’accueil (retour auto)']
+      options: ['Rotation automatique', 'Page d’accueil (retour auto)']
     },
     TapMode: {
       label: 'Poignet / Tapotement',
@@ -757,7 +757,7 @@ var I18N = {
       options: ['5 s', '8 s', '15 s', '30 s', '60 s']
     },
     BottomPage: {
-      label: 'Page par défaut / fixe',
+      label: 'Page d’accueil',
       options: ['Date (DATE)', 'Météo (WEATHER)', 'Tendance 12h (TREND)', 'Forme (FIT)']
     },
     pageSlots: ['Page 1', 'Page 2', 'Page 3', 'Page 4'],
@@ -848,7 +848,7 @@ var I18N = {
     },
     BottomMode: {
       label: 'Modo del panel inferior',
-      options: ['Rotación automática', 'Página fija', 'Página inicial (retorno auto)']
+      options: ['Rotación automática', 'Página inicial (retorno auto)']
     },
     TapMode: {
       label: 'Giro de muñeca / Toque',
@@ -860,7 +860,7 @@ var I18N = {
       options: ['5 s', '8 s', '15 s', '30 s', '60 s']
     },
     BottomPage: {
-      label: 'Página predeterminada / fija',
+      label: 'Página inicial',
       options: ['Fecha (DATE)', 'Clima (WEATHER)', 'Tendencia 12h (TREND)', 'Actividad (FIT)']
     },
     pageSlots: ['Página 1', 'Página 2', 'Página 3', 'Página 4'],
@@ -951,7 +951,7 @@ var I18N = {
     },
     BottomMode: {
       label: 'Modalità pannello inferiore',
-      options: ['Rotazione automatica', 'Pagina fissa', 'Pagina home (ritorno auto)']
+      options: ['Rotazione automatica', 'Pagina home (ritorno auto)']
     },
     TapMode: {
       label: 'Rotazione polso / Tocco',
@@ -963,7 +963,7 @@ var I18N = {
       options: ['5 sec', '8 sec', '15 sec', '30 sec', '60 sec']
     },
     BottomPage: {
-      label: 'Pagina predefinita / fissa',
+      label: 'Pagina home',
       options: ['Data (DATE)', 'Meteo (WEATHER)', 'Trend 12h (TREND)', 'Fitness (FIT)']
     },
     pageSlots: ['Pagina 1', 'Pagina 2', 'Pagina 3', 'Pagina 4'],
@@ -1054,7 +1054,7 @@ var I18N = {
     },
     BottomMode: {
       label: 'Modo do painel inferior',
-      options: ['Rotação automática', 'Página fixa', 'Página inicial (retorno auto)']
+      options: ['Rotação automática', 'Página inicial (retorno auto)']
     },
     TapMode: {
       label: 'Giro de pulso / Toque',
@@ -1066,7 +1066,7 @@ var I18N = {
       options: ['5 seg', '8 seg', '15 seg', '30 seg', '60 seg']
     },
     BottomPage: {
-      label: 'Página padrão / fixa',
+      label: 'Página inicial',
       options: ['Data (DATE)', 'Clima (WEATHER)', 'Tendência 12h (TREND)', 'Atividade (FIT)']
     },
     pageSlots: ['Página 1', 'Página 2', 'Página 3', 'Página 4'],
@@ -1157,7 +1157,7 @@ var I18N = {
     },
     BottomMode: {
       label: 'Onderste paneelmodus',
-      options: ['Automatisch wisselen', 'Vaste pagina', 'Startpagina (auto terug)']
+      options: ['Automatisch wisselen', 'Startpagina (auto terug)']
     },
     TapMode: {
       label: 'Polsbeweging / Tikken',
@@ -1169,7 +1169,7 @@ var I18N = {
       options: ['5 sec', '8 sec', '15 sec', '30 sec', '60 sec']
     },
     BottomPage: {
-      label: 'Standaard / vaste pagina',
+      label: 'Startpagina',
       options: ['Datum (DATE)', 'Weer (WEATHER)', '12u-temperatuurtrend (TREND)', 'Fitness (FIT)']
     },
     pageSlots: ['Pagina 1', 'Pagina 2', 'Pagina 3', 'Pagina 4'],
@@ -1260,7 +1260,7 @@ var I18N = {
     },
     BottomMode: {
       label: 'Режим нижней панели',
-      options: ['Автопереключение', 'Фиксированная страница', 'Главная (автовозврат)']
+      options: ['Автопереключение', 'Главная (автовозврат)']
     },
     TapMode: {
       label: 'Взмах / постукивание',
@@ -1272,7 +1272,7 @@ var I18N = {
       options: ['5 сек', '8 сек', '15 сек', '30 сек', '60 сек']
     },
     BottomPage: {
-      label: 'Основная / фиксированная страница',
+      label: 'Главная страница',
       options: ['Дата (DATE)', 'Погода (WEATHER)', 'Тренд темп. 12ч (TREND)', 'Фитнес (FIT)']
     },
     pageSlots: ['Страница 1', 'Страница 2', 'Страница 3', 'Страница 4'],
@@ -1363,7 +1363,7 @@ var I18N = {
     },
     BottomMode: {
       label: 'Alapaneelin tila',
-      options: ['Automaattinen kierto', 'Kiinteä sivu', 'Kotisivu (automaattinen paluu)']
+      options: ['Automaattinen kierto', 'Kotisivu (automaattinen paluu)']
     },
     TapMode: {
       label: 'Ranneliike / Napautus',
@@ -1375,7 +1375,7 @@ var I18N = {
       options: ['5 s', '8 s', '15 s', '30 s', '60 s']
     },
     BottomPage: {
-      label: 'Oletus- / kiinteä sivu',
+      label: 'Kotisivu',
       options: ['Päivämäärä (DATE)', 'Sää (WEATHER)', '12 h lämpötilatrendi (TREND)', 'Aktiivisuus (FIT)']
     },
     pageSlots: ['Sivu 1', 'Sivu 2', 'Sivu 3', 'Sivu 4'],
@@ -1466,7 +1466,7 @@ var I18N = {
     },
     BottomMode: {
       label: 'Tryb dolnego panelu',
-      options: ['Automatyczna zmiana', 'Stała strona', 'Strona główna (auto powrót)']
+      options: ['Automatyczna zmiana', 'Strona główna (auto powrót)']
     },
     TapMode: {
       label: 'Ruch nadgarstka / Stuknięcie',
@@ -1478,7 +1478,7 @@ var I18N = {
       options: ['5 s', '8 s', '15 s', '30 s', '60 s']
     },
     BottomPage: {
-      label: 'Domyślna / stała strona',
+      label: 'Strona główna',
       options: ['Data (DATE)', 'Pogoda (WEATHER)', 'Trend temp. 12h (TREND)', 'Aktywność (FIT)']
     },
     pageSlots: ['Strona 1', 'Strona 2', 'Strona 3', 'Strona 4'],

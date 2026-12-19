@@ -68,7 +68,7 @@ enum { CELL_STEPS, CELL_HR, CELL_BATT, CELL_TEMP, CELL_DATE, CELL_NONE };
 enum { MID_TIME, MID_STEPS, MID_HR };
 enum { TFMT_24H, TFMT_12H };
 enum { TEMP_UNIT_C = 0, TEMP_UNIT_F = 1 };
-enum { BMODE_ROTATE, BMODE_FIXED, BMODE_AUTO_HOME };
+enum { BMODE_ROTATE, BMODE_AUTO_HOME = 2 }; // 1 was Fixed Page, removed v0.9.35; stored 1 migrates to AUTO_HOME
 enum { TAP_OFF, TAP_SINGLE };
 
 // v0.9.22: bezel-tap waveform discriminator (ported from Solunar Cove v0.1.6,
@@ -1989,7 +1989,6 @@ static void apply_bottom_settings(void) {
 }
 
 static void advance_page(void) {
-  if (s_bmode == BMODE_FIXED) return; // 固定单页: 敲击不切页
   if (s_active_n <= 1) {
     int target = (s_active_n == 0) ? PAGE_NONE : s_active_pages[0];
     if (s_page != target) {
@@ -2456,7 +2455,8 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
   }
   if ((tp = dict_find(iter, MESSAGE_KEY_BottomMode))) {
     int v = tuple_int(tp, s_bmode);
-    if (v >= BMODE_ROTATE && v <= BMODE_AUTO_HOME) {
+    if (v == 1) v = BMODE_AUTO_HOME; // legacy Fixed Page -> Auto Home
+    if (v == BMODE_ROTATE || v == BMODE_AUTO_HOME) {
       s_bmode = v; persist_write_int(PERSIST_BMODE, v); bottom_changed = true;
     }
   }
@@ -2810,6 +2810,7 @@ static void init(void) {
 #endif
   load_persist_int(PERSIST_MID, &s_mid, MID_TIME, MID_HR, MID_TIME);
   load_persist_int(PERSIST_BMODE, &s_bmode, BMODE_ROTATE, BMODE_AUTO_HOME, BMODE_ROTATE);
+  if (s_bmode == 1) { s_bmode = BMODE_AUTO_HOME; persist_write_int(PERSIST_BMODE, s_bmode); }
   load_persist_int(PERSIST_TAP_MODE, &s_tap_mode, TAP_OFF, TAP_SINGLE, TAP_SINGLE);
   load_persist_int(PERSIST_BPAGE, &s_bpage, 0, PAGE_COUNT - 1, PAGE_DATE);
   load_persist_int(PERSIST_PAGE_SLOT1, &s_page_slots[0], 0, PAGE_NONE, PAGE_DATE);
