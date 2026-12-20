@@ -380,7 +380,13 @@ static uint8_t *s_fx_copy = NULL;
 static int s_fx_copy_size = 0;
 
 static bool fx_fb_grab(GContext *ctx, FxFB *f) {
+  // 圆表(gabbro/chalk)原生帧缓冲是 GBitmapFormat8BitCircular,不是 8Bit;
+  // 指定捕获 8Bit 格式,圆表才能走彩色动效分支(信号锁定撕裂三色等)。
+#ifdef PBL_COLOR
+  GBitmap *fb = graphics_capture_frame_buffer_format(ctx, GBitmapFormat8Bit);
+#else
   GBitmap *fb = graphics_capture_frame_buffer(ctx);
+#endif
   if (!fb) return false;
   GRect b = gbitmap_get_bounds(fb);
   f->bmp = fb;
