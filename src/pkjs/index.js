@@ -1631,13 +1631,18 @@ function pluginConditionToWmo(code) {
   }
 }
 
-function readNumProp(props, key) {
+// The official weather plugin serves readings in the
+// user's unit (numericValue.unit is '°C' or '°F'). The watch assumes °C and
+// converts for display, so always normalize to °C here.
+function readTempPropC(props, key) {
   var p = props && props[key];
   if (!p) return null;
-  if (p.numericValue && typeof p.numericValue.value === 'number' && !isNaN(p.numericValue.value)) {
-    return p.numericValue.value;
+  var nv = p.numericValue;
+  if (!nv || typeof nv.value !== 'number' || isNaN(nv.value)) return null;
+  if (nv.unit === '°F' || nv.unit === 'F') {
+    return (nv.value - 32) * 5 / 9;
   }
-  return null;
+  return nv.value;
 }
 
 function readTextProp(props, key) {
@@ -1753,7 +1758,7 @@ function subscribeWeatherHour() {
         var firstHour = null;
         for (var i = 0; i < Math.min(12, instances.length); i++) {
           var props = instances[i].properties;
-          var t = readNumProp(props, 'temperature');
+          var t = readTempPropC(props, 'temperature');
           if (t !== null) {
             if (firstHour === null) {
               firstHour = readInstanceHour(props);
@@ -1813,7 +1818,7 @@ function subscribeOfficialWeather() {
         var instances = envelope && envelope.instances;
         if (!instances || !instances.length) return;
         var props = instances[0].properties || {};
-        var temp = readNumProp(props, 'temperature');
+        var temp = readTempPropC(props, 'temperature');
         if (temp === null) return;
         s_pluginWeatherActive = true;
         s_lastLocationAt = Date.now();
@@ -1825,9 +1830,9 @@ function subscribeOfficialWeather() {
           'Temp': Math.round(temp),
           'WCode': pluginConditionToWmo(readTextProp(props, 'condition_code'))
         };
-        var hi = readNumProp(props, 'high');
-        var lo = readNumProp(props, 'low');
-        var feels = readNumProp(props, 'feels_like');
+        var hi = readTempPropC(props, 'high');
+        var lo = readTempPropC(props, 'low');
+        var feels = readTempPropC(props, 'feels_like');
         if (hi !== null) msg.THigh = Math.round(hi);
         if (lo !== null) msg.TLow = Math.round(lo);
         if (feels !== null) msg.Feels = Math.round(feels);

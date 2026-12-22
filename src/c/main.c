@@ -777,7 +777,7 @@ static void draw_top_cell_at(GContext *ctx, int kind, int align, int y_center,
   }
   GFont f = fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD);
   int tw = text_width(text, f);
-  int extra = degree ? 8 : 0;
+  int extra = degree ? 20 : 0; // degree circle (8) + unit letter (12)
   int group = (icon_w ? icon_w + 4 : 0) + tw + extra;
   int x;
 #ifdef PBL_ROUND
@@ -807,6 +807,10 @@ static void draw_top_cell_at(GContext *ctx, int kind, int align, int y_center,
     graphics_context_set_stroke_width(ctx, 2);
     graphics_draw_circle(ctx, GPoint(x + 4, y_center - 5), 3);
     graphics_context_set_stroke_width(ctx, 1);
+    GFont fu = fonts_get_system_font(FONT_KEY_GOTHIC_14_BOLD);
+    graphics_draw_text(ctx, s_temp_unit == TEMP_UNIT_F ? "F" : "C", fu,
+                       GRect(x + 10, y_center - 11, 12, 14),
+                       GTextOverflowModeFill, GTextAlignmentLeft, NULL);
   }
   if (is_batt) {
     int bx = x + 4, by = y_center - 6;
@@ -1199,18 +1203,23 @@ static void draw_page_weather(GContext *ctx, bool single_page) {
   }
   GFont f28b = fonts_get_system_font(FONT_KEY_GOTHIC_28_BOLD);
   GFont f18b = fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD);
+  GFont f14b = fonts_get_system_font(FONT_KEY_GOTHIC_14_BOLD);
+  const char *unit_ch = s_temp_unit == TEMP_UNIT_F ? "F" : "C";
+  const int temp_tw = text_width(temp_str, f28b);
 #ifdef PBL_ROUND
   const int wy = single_page ? -7 : 0;
   draw_wx_icon(ctx, s_wcode, 62, 192 + wy);
   graphics_draw_text(ctx, temp_str, f28b, GRect(86, 175 + wy, 68, 34),
                      GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+  graphics_draw_text(ctx, unit_ch, f14b,
+                     GRect(86 + (68 + temp_tw) / 2 + 2, 179 + wy, 14, 16),
+                     GTextOverflowModeFill, GTextAlignmentLeft, NULL);
   graphics_draw_text(ctx, hl, f18b, GRect(152, 182 + wy, 74, 22),
                      GTextOverflowModeFill, GTextAlignmentRight, NULL);
   graphics_draw_line(ctx, GPoint(46, 212 + wy + (single_page ? 2 : 0)),
                      GPoint(214, 212 + wy + (single_page ? 2 : 0)));
   graphics_draw_line(ctx, GPoint(130, 217 + wy + (single_page ? 3 : 0)),
                      GPoint(130, 232 + wy + (single_page ? 3 : 0)));
-  GFont f14b = fonts_get_system_font(FONT_KEY_GOTHIC_14_BOLD);
   graphics_draw_text(ctx, left, f14b, GRect(52, 216 + wy + (single_page ? 3 : 0), 76, 18),
                      GTextOverflowModeFill, GTextAlignmentCenter, NULL);
   graphics_draw_text(ctx, right, f14b, GRect(132, 216 + wy + (single_page ? 3 : 0), 76, 18),
@@ -1221,6 +1230,9 @@ static void draw_page_weather(GContext *ctx, bool single_page) {
   draw_wx_icon(ctx, s_wcode, 32, 173 + wy);
   graphics_draw_text(ctx, temp_str, f28b, GRect(56, 154 + wy, 68, 34),
                      GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+  graphics_draw_text(ctx, unit_ch, f14b,
+                     GRect(56 + (68 + temp_tw) / 2 + 2, 158 + wy, 14, 16),
+                     GTextOverflowModeFill, GTextAlignmentLeft, NULL);
   graphics_draw_text(ctx, hl, f18b, GRect(122, 161 + wy, 74, 22),
                      GTextOverflowModeFill, GTextAlignmentRight, NULL);
   graphics_draw_line(ctx, GPoint(10, 195 + wy + extra_gap), GPoint(190, 195 + wy + extra_gap));
