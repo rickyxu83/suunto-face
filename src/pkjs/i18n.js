@@ -105,7 +105,8 @@ var I18N = {
       description: '仅 12 小时制下生效；关闭后大时间按无徽章宽度居中'
     },
     SmartRaiseLight: {
-      label: '智能抬腕亮屏'
+      label: '智能抬腕亮屏',
+      description: '高耗电：需常开加速度计。静止 1 分钟自动休眠，敲击即唤醒；夜间 23:00–07:00 自动暂停'
     },
     RaiseSensitivity: { label: '抬腕模式', options: ['站坐', '站坐+躺姿'] },
     ViewAngle: { label: '观看角度', options: ['标准', '偏低', '平放'] },
@@ -129,6 +130,7 @@ var I18N = {
     },
     TapMode: {
       label: '甩腕 / 轻敲切页',
+      description: '中耗电：与抬腕亮屏共用加速度计数据流；夜间 23:00–07:00 自动暂停',
       options: ['关闭', '单次甩腕 / 轻敲']
     },
     RotateSec: {
@@ -208,7 +210,8 @@ var I18N = {
       description: '僅 12 小時制下生效；關閉後大時間依無徽章寬度置中'
     },
     SmartRaiseLight: {
-      label: '智慧抬腕亮屏'
+      label: '智慧抬腕亮屏',
+      description: '高耗電：需常開加速度計。靜止 1 分鐘自動休眠，輕敲即喚醒；夜間 23:00–07:00 自動暫停'
     },
     RaiseSensitivity: { label: '抬腕模式', options: ['站坐', '站坐+躺姿'] },
     ViewAngle: { label: '觀看角度', options: ['標準', '偏低', '平放'] },
@@ -232,6 +235,7 @@ var I18N = {
     },
     TapMode: {
       label: '甩腕 / 輕敲切頁',
+      description: '中耗電：與抬腕亮屏共用加速度計資料流；夜間 23:00–07:00 自動暫停',
       options: ['關閉', '單次甩腕 / 輕敲']
     },
     RotateSec: {
@@ -311,7 +315,8 @@ var I18N = {
       description: 'Only applies in 12-hour mode; when off, the time is centered without the badge'
     },
     SmartRaiseLight: {
-      label: 'Smart Raise Light'
+      label: 'Smart Raise Light',
+      description: 'Highest battery cost: keeps the accelerometer running. Sleeps after 1 min idle (tap to wake); auto-pauses 23:00–07:00'
     },
     RaiseSensitivity: { label: 'Raise Mode', options: ['Stand & Sit', 'Stand, Sit & Lying'] },
     ViewAngle: { label: 'View Angle', options: ['Standard', 'Lower', 'Flat'] },
@@ -335,6 +340,7 @@ var I18N = {
     },
     TapMode: {
       label: 'Wrist Flick / Tap',
+      description: 'Medium battery cost: shares the accelerometer stream with Raise Light; auto-pauses 23:00–07:00',
       options: ['Off', 'Single Flick / Tap']
     },
     RotateSec: {
@@ -414,7 +420,8 @@ var I18N = {
       description: '12時間制の場合のみ有効。オフ時はバッジなしの幅で中央配置'
     },
     SmartRaiseLight: {
-      label: 'スマート手首上げライト'
+      label: 'スマート手首上げライト',
+      description: '最も電池を消耗：加速度センサー常時稼働。静止1分で自動スリープ（タップで復帰）。23:00–07:00は自動停止'
     },
     RaiseSensitivity: { label: '点灯モード', options: ['立ち・座り', '立ち・座り・寝姿'] },
     ViewAngle: { label: '視認角度', options: ['標準', '低め', '平置き'] },
@@ -438,6 +445,7 @@ var I18N = {
     },
     TapMode: {
       label: '手首フリック / タップ切替',
+      description: '中程度の消費：加速度ストリームを点灯検出と共用。23:00–07:00は自動停止',
       options: ['オフ', '1回フリック / タップ']
     },
     RotateSec: {
@@ -517,7 +525,8 @@ var I18N = {
       description: '12시간제에서만 적용. 끄면 배지 없는 너비로 가운데 정렬'
     },
     SmartRaiseLight: {
-      label: '스마트 손목 들기 라이트'
+      label: '스마트 손목 들기 라이트',
+      description: '배터리 소모 최대: 가속도계 상시 작동. 1분 정지 시 자동 절전(탭으로 깨움). 23:00–07:00 자동 일시 중지'
     },
     RaiseSensitivity: { label: '점등 모드', options: ['서기·앉기', '서기·앉기·눕기'] },
     ViewAngle: { label: '보기 각도', options: ['표준', '낮음', '평평'] },
@@ -541,6 +550,7 @@ var I18N = {
     },
     TapMode: {
       label: '손목 흔들기 / 탭 전환',
+      description: '중간 소모: 가속도 스트림을 점등 감지와 공유. 23:00–07:00 자동 일시 중지',
       options: ['끄기', '1회 흔들기 / 탭']
     },
     RotateSec: {
@@ -620,7 +630,8 @@ var I18N = {
       description: 'Nur im 12-Stunden-Format wirksam; bei Aus wird ohne Abzeichen zentriert'
     },
     SmartRaiseLight: {
-      label: 'Smart Raise Light'
+      label: 'Smart Raise Light',
+      description: 'Höchster Akkuverbrauch: Beschleunigungssensor dauerhaft aktiv. Ruht nach 1 Min. Stillstand (Tippen weckt); 23:00–07:00 pausiert'
     },
     RaiseSensitivity: { label: 'Hebemodus', options: ['Stehen & Sitzen', 'Stehen, Sitzen & Liegen'] },
     ViewAngle: { label: 'Blickwinkel', options: ['Standard', 'Niedriger', 'Flach'] },
@@ -644,6 +655,7 @@ var I18N = {
     },
     TapMode: {
       label: 'Handgelenksdreh / Tippen',
+      description: 'Mittlerer Verbrauch: teilt den Sensorstrom mit der Anhebe-Erkennung; 23:00–07:00 pausiert',
       options: ['Aus', 'Einfach drehen / tippen']
     },
     RotateSec: {
@@ -725,7 +737,8 @@ var I18N = {
       description: 'Actif uniquement au format 12 h ; sinon l’heure est centrée sans badge'
     },
     SmartRaiseLight: {
-      label: 'Éclairage intelligent au poignet'
+      label: 'Éclairage intelligent au poignet',
+      description: 'Coût batterie le plus élevé : accéléromètre actif en permanence. Veille après 1 min d’immobilité (tapoter pour réveiller) ; pause 23 h–7 h'
     },
     RaiseSensitivity: { label: 'Mode de lever', options: ['Debout & assis', 'Debout, assis & allongé'] },
     ViewAngle: { label: 'Angle de vue', options: ['Standard', 'Bas', 'Plat'] },
@@ -749,6 +762,7 @@ var I18N = {
     },
     TapMode: {
       label: 'Poignet / Tapotement',
+      description: 'Coût moyen : partage le flux accéléromètre avec l’éclairage ; pause 23 h–7 h',
       options: ['Désactivé', 'Un geste / tapotement']
     },
     RotateSec: {
@@ -828,7 +842,8 @@ var I18N = {
       description: 'Solo en formato de 12 horas; al desactivar, la hora se centra sin insignia'
     },
     SmartRaiseLight: {
-      label: 'Luz inteligente al girar la muñeca'
+      label: 'Luz inteligente al girar la muñeca',
+      description: 'Mayor consumo de batería: acelerómetro siempre activo. Duerme tras 1 min inmóvil (toca para despertar); pausa 23:00–07:00'
     },
     RaiseSensitivity: { label: 'Modo de elevación', options: ['De pie y sentado', 'De pie, sentado y tumbado'] },
     ViewAngle: { label: 'Ángulo de vista', options: ['Estándar', 'Bajo', 'Plano'] },
@@ -852,6 +867,7 @@ var I18N = {
     },
     TapMode: {
       label: 'Giro de muñeca / Toque',
+      description: 'Consumo medio: comparte el flujo del acelerómetro; pausa 23:00–07:00',
       options: ['Desactivado', 'Un giro / toque']
     },
     RotateSec: {
@@ -931,7 +947,8 @@ var I18N = {
       description: 'Solo nel formato 12 ore; se disattivato, l’ora è centrata senza badge'
     },
     SmartRaiseLight: {
-      label: 'Luce intelligente al polso'
+      label: 'Luce intelligente al polso',
+      description: 'Massimo consumo batteria: accelerometro sempre attivo. Sospende dopo 1 min fermo (tocca per riattivare); in pausa 23:00–07:00'
     },
     RaiseSensitivity: { label: 'Modalità di sollevamento', options: ['In piedi e seduti', 'In piedi, seduti e sdraiati'] },
     ViewAngle: { label: 'Angolo di vista', options: ['Standard', 'Basso', 'Piatto'] },
@@ -955,6 +972,7 @@ var I18N = {
     },
     TapMode: {
       label: 'Rotazione polso / Tocco',
+      description: 'Consumo medio: condivide il flusso accelerometro; in pausa 23:00–07:00',
       options: ['Disattivo', 'Singolo gesto / tocco']
     },
     RotateSec: {
@@ -1034,7 +1052,8 @@ var I18N = {
       description: 'Apenas no formato de 12 horas; ao desativar, a hora é centrada sem o distintivo'
     },
     SmartRaiseLight: {
-      label: 'Luz inteligente ao levantar o pulso'
+      label: 'Luz inteligente ao levantar o pulso',
+      description: 'Maior consumo de bateria: acelerômetro sempre ativo. Hiberna após 1 min parado (toque para acordar); pausa 23:00–07:00'
     },
     RaiseSensitivity: { label: 'Modo de levantar', options: ['Em pé e sentado', 'Em pé, sentado e deitado'] },
     ViewAngle: { label: 'Ângulo de visão', options: ['Padrão', 'Baixo', 'Plano'] },
@@ -1058,6 +1077,7 @@ var I18N = {
     },
     TapMode: {
       label: 'Giro de pulso / Toque',
+      description: 'Consumo médio: compartilha o fluxo do acelerômetro; pausa 23:00–07:00',
       options: ['Desativado', 'Um giro / toque']
     },
     RotateSec: {
@@ -1137,7 +1157,8 @@ var I18N = {
       description: 'Alleen bij 12-uursweergave; bij uit wordt de tijd zonder badge gecentreerd'
     },
     SmartRaiseLight: {
-      label: 'Slimme polslicht'
+      label: 'Slimme polslicht',
+      description: 'Hoogste batterijverbruik: versnellingsmeter continu actief. Slaapt na 1 min stilte (tik om te wekken); gepauzeerd 23:00–07:00'
     },
     RaiseSensitivity: { label: 'Hefmodus', options: ['Staan & zitten', 'Staan, zitten & liggen'] },
     ViewAngle: { label: 'Kijkhoek', options: ['Standaard', 'Lager', 'Vlak'] },
@@ -1161,6 +1182,7 @@ var I18N = {
     },
     TapMode: {
       label: 'Polsbeweging / Tikken',
+      description: 'Gemiddeld verbruik: deelt de sensorstroom met polslicht; gepauzeerd 23:00–07:00',
       options: ['Uit', 'Eenmaal draaien / tikken']
     },
     RotateSec: {
@@ -1240,7 +1262,8 @@ var I18N = {
       description: 'Действует только в 12-часовом формате; при отключении время центрируется без значка'
     },
     SmartRaiseLight: {
-      label: 'Умная подсветка при взгляде'
+      label: 'Умная подсветка при взгляде',
+      description: 'Максимальный расход: акселерометр работает постоянно. Сон через 1 мин неподвижности (пробуждение касанием); пауза 23:00–07:00'
     },
     RaiseSensitivity: { label: 'Режим подъёма', options: ['Стоя и сидя', 'Стоя, сидя и лёжа'] },
     ViewAngle: { label: 'Угол обзора', options: ['Стандартный', 'Ниже', 'Плоско'] },
@@ -1264,6 +1287,7 @@ var I18N = {
     },
     TapMode: {
       label: 'Взмах / постукивание',
+      description: 'Средний расход: делит поток акселерометра с подсветкой; пауза 23:00–07:00',
       options: ['Выкл', 'Одиночный взмах / касание']
     },
     RotateSec: {
@@ -1343,7 +1367,8 @@ var I18N = {
       description: 'Vain 12 tunnin muodossa; pois päältä kello keskitetään ilman merkkiä'
     },
     SmartRaiseLight: {
-      label: 'Älykäs ranteen kääntövalo'
+      label: 'Älykäs ranteen kääntövalo',
+      description: 'Suurin virrankulutus: kiihtyvyysanturi jatkuvasti päällä. Lepää 1 min paikallaan (napautus herättää); tauko 23:00–07:00'
     },
     RaiseSensitivity: { label: 'Nostotila', options: ['Seisten & istuen', 'Seisten, istuen & maaten'] },
     ViewAngle: { label: 'Katselukulma', options: ['Vakio', 'Matala', 'Litteä'] },
@@ -1367,6 +1392,7 @@ var I18N = {
     },
     TapMode: {
       label: 'Ranneliike / Napautus',
+      description: 'Keskitason kulutus: jakaa anturivirran valon kanssa; tauko 23:00–07:00',
       options: ['Pois', 'Yksi heilautus / napautus']
     },
     RotateSec: {
@@ -1446,7 +1472,8 @@ var I18N = {
       description: 'Tylko w formacie 12-godzinnym; po wyłączeniu godzina jest wyśrodkowana bez oznaczenia'
     },
     SmartRaiseLight: {
-      label: 'Inteligentne podświetlenie nadgarstka'
+      label: 'Inteligentne podświetlenie nadgarstka',
+      description: 'Największy pobór energii: akcelerometr stale aktywny. Usypia po 1 min bezruchu (stuknij, aby obudzić); pauza 23:00–07:00'
     },
     RaiseSensitivity: { label: 'Tryb uniesienia', options: ['Stojąc i siedząc', 'Stojąc, siedząc i leżąc'] },
     ViewAngle: { label: 'Kąt widzenia', options: ['Standardowy', 'Niski', 'Płaski'] },
@@ -1470,6 +1497,7 @@ var I18N = {
     },
     TapMode: {
       label: 'Ruch nadgarstka / Stuknięcie',
+      description: 'Średni pobór: dzieli strumień akcelerometru z podświetleniem; pauza 23:00–07:00',
       options: ['Wył.', 'Pojedynczy ruch / stuknięcie']
     },
     RotateSec: {

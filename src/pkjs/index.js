@@ -103,7 +103,8 @@ var clayConfig = [
         type: 'toggle',
         messageKey: 'SmartRaiseLight',
         defaultValue: true,
-        label: '智能抬腕亮屏'
+        label: '智能抬腕亮屏',
+        description: '高耗电：需常开加速度计。静止 1 分钟自动休眠，敲击即唤醒；夜间 23:00–07:00 自动暂停'
       },
       {
         type: 'select',
@@ -250,7 +251,7 @@ var clayConfig = [
       {
         type: 'select',
         messageKey: 'RotateSec',
-        defaultValue: '8',
+        defaultValue: '30',  // v0.9.38 battery: was 8 s
         label: '轮询 / 自动返回间隔',
         description: '间隔越短，屏幕刷新越频繁，耗电越高；30 秒及以上影响很小',
         options: [
@@ -266,6 +267,7 @@ var clayConfig = [
         messageKey: 'TapMode',
         defaultValue: '1',
         label: '甩腕 / 轻敲切页',
+        description: '中耗电：与抬腕亮屏共用加速度计数据流；夜间 23:00–07:00 自动暂停',
         options: [
           { label: '关闭', value: '0' },
           { label: '单次甩腕 / 轻敲', value: '1' }
@@ -1263,7 +1265,7 @@ var FxPreview = (function() {
           bottomMode: mode,
           page: home,
           activeCount: active.length,
-          rotateSec: parseInt(val('RotateSec', '8'), 10) || 8,
+          rotateSec: parseInt(val('RotateSec', '30'), 10) || 30,  // v0.9.38 battery
           dateFmt: String(val('DateFmt', '2')),
           tempUnit: String(val('TempUnit', '0')),
           wxIcon: String(val('WxIcon', '1')),
@@ -1994,6 +1996,6 @@ Pebble.addEventListener('appmessage', function(e) {
   }
 });
 
-setInterval(function() {
-  refreshWeatherIfNeeded();
-}, 30 * 60 * 1000);
+// v0.9.38 battery: no phone-side poll timer — the watch is the sole weather
+// driver (hourly TempRequest at :00); refreshWeatherIfNeeded() also runs on
+// every TempRequest and on plugin subscription errors/timeouts.

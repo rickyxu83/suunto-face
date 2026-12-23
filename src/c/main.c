@@ -73,10 +73,16 @@ enum { TAP_OFF, TAP_SINGLE };
 
 // v0.9.22: bezel-tap waveform discriminator (ported from Solunar Cove v0.1.6,
 // jian-validated on hardware: wrist raises rejected, 240mg light taps kept).
-// 50 Hz sampling; onset 260mg L1 / 200mg single-axis / 360mg 40ms peak;
+// v0.9.38 battery: stream at 25 Hz x 25-sample batches (1 wakeup/s, the
+// Pebble battery-guide target; detector tick stays at the rev15-native 40 ms
+// so no RTW retuning was needed). Tap tuning constants below were validated
+// at 50 Hz and are kept unchanged; per-sample jerk roughly doubles at 25 Hz,
+// making tap onset slightly more sensitive (verifier still rejects raises).
+// 50 Hz tuning: onset 260mg L1 / 200mg single-axis / 360mg 40ms peak;
 // candidates verified over 100ms: pulse width <= 3 samples (<=60ms) at 130mg
 // deviation, tail jerk <= 160mg at +80..100ms, gravity rotation <= 18 deg.
-#define BEZEL_ACCEL_BATCH_SIZE   5
+#define BEZEL_ACCEL_BATCH_SIZE   25
+#define ACCEL_SAMPLE_INTERVAL_MS 40ULL
 #define BEZEL_JERK1_THRESH       260
 #define BEZEL_AXIS_THRESH        200
 #define BEZEL_JERK2_THRESH       360
@@ -106,8 +112,16 @@ static int s_lower_off_delay = 1;   // 0 Off / 1 Now (default) / 2 3s / 3 5s / 4
 static bool s_quiet_time = false;   // Respect Quiet Time (default OFF)
 // Path R detector + unified VIEWING latch / ownership / lower-off state
 static RtwDetector s_rtw;
-static uint64_t s_rtw_clock_ms = 0;  // monotonic sample clock (+=40 @25Hz decimated)
-static uint8_t s_rtw_decim = 0;
+static uint64_t s_rtw_clock_ms = 0;  // monotonic sample clock (+=40 @25Hz native)
+// v0.9.38 battery: night suspend (23:00-07:00) + static suspend (no motion 60s)
+#define RTW_NIGHT_START_HOUR 23
+#define RTW_NIGHT_END_HOUR   7
+#define STATIC_SUSPEND_MS    60000ULL
+#define MOTION_JERK_THRESH   60   // mg L1 per 40ms step; below tap onset, above rest noise
+static bool s_night_suspended = false;
+static bool s_static_suspended = false;
+static bool s_static_suspend_pending = false;
+static uint32_t s_last_motion_ms = 0;
 static bool s_light_owned = false;
 static uint64_t s_light_owned_ms = 0;
 static bool s_has_interact = false;
@@ -116,6 +130,8 @@ static AppTimer *s_lower_off_timer = NULL;
 #define LOWER_OFF_INTERACT_GUARD_MS 2000ULL
 static void mark_user_interaction(void);
 static void rtw_update_lying(void);
+static void apply_tap_settings(void);
+static void static_suspend_cb(void *ctx);
 
 enum { WX_STYLE_SOLID = 0, WX_STYLE_SWISS = 1, WX_STYLE_COUNT };
 enum { PAGE_DATE, PAGE_WEATHER, PAGE_TREND, PAGE_FIT, PAGE_COUNT };
@@ -154,7 +170,7 @@ enum {
   DFMT_COUNT
 };
 static const char *PAGE_LABELS[PAGE_COUNT] = {"DATE", "WEATHER", "TREND", "FIT"};
-#define DEFAULT_ROTATE_SEC 8
+#define DEFAULT_ROTATE_SEC 30  // v0.9.38 battery: was 8 (10,800 full redraws/day)
 #define DEFAULT_STEP_GOAL 10000
 #define TREND_MAX 12
 
@@ -2260,7 +2276,7 @@ static void accel_data_handler(AccelData *data, uint32_t num_samples) {
     int16_t x = data[i].x;
     int16_t y = data[i].y;
     int16_t z = data[i].z;
-    uint64_t offset_ms = (uint64_t)(num_samples - 1 - i) * 20ULL;
+    uint64_t offset_ms = (uint64_t)(num_samples - 1 - i) * ACCEL_SAMPLE_INTERVAL_MS;
     uint64_t sample64 = (batch_end_ms > offset_ms) ? batch_end_ms - offset_ms : batch_end_ms;
     uint32_t sample_ms = (uint32_t)sample64;
 
@@ -2270,6 +2286,9 @@ static void accel_data_handler(AccelData *data, uint32_t num_samples) {
       int dz = abs((int)z - (int)s_prev_z);
       int jerk = dx + dy + dz;
 
+      if (jerk >= MOTION_JERK_THRESH) {
+        s_last_motion_ms = sample_ms;
+      }
       if (s_cand.active) {
         step_bezel_candidate(x, y, z, jerk, sample_ms);
       } else {
@@ -2288,10 +2307,9 @@ static void accel_data_handler(AccelData *data, uint32_t num_samples) {
     }
 
     // v0.9.30 Smart Raise Light: Path R is the SOLE engine (RTW rev 15
-    // state machine @ 25 Hz via 2:1 decimation of the 50 Hz stream).
+    // state machine @ 25 Hz; v0.9.38: native 25 Hz stream, no decimation).
     if (s_smart_light) {
-      s_rtw_decim ^= 1;
-      if (s_rtw_decim == 0) {
+      {
         s_rtw_clock_ms += RTW_SAMPLE_INTERVAL_MS;
         if (!s_lower_off_timer && s_light_owned &&
             s_rtw_clock_ms > s_light_owned_ms + (uint64_t)RTW_INTERACTION_RELEASE_MS) {
@@ -2350,49 +2368,100 @@ static void accel_data_handler(AccelData *data, uint32_t num_samples) {
     s_prev_z = z;
     s_accel_has_prev = true;
   }
+  // v0.9.38 battery: static suspend — no meaningful motion for 60 s while
+  // nobody is looking -> drop the stream; HW tap interrupt wakes us.
+  if (!s_static_suspended && s_last_motion_ms != 0 && !s_static_suspend_pending) {
+    uint64_t now64 = bezel_now_ms();
+    uint64_t last = s_last_motion_ms;
+    if (now64 > last + STATIC_SUSPEND_MS &&
+        !s_light_owned && !rtw_detector_in_view(&s_rtw)) {
+      // Defer: never unsubscribe the data service from inside its own callback.
+      s_static_suspend_pending = true;
+      app_timer_register(10, static_suspend_cb, NULL);
+    }
+  }
+}
+
+static void static_suspend_cb(void *ctx) {
+  (void)ctx;
+  s_static_suspend_pending = false;
+  if (s_static_suspended) return;  // already suspended (e.g. by wake race)
+  s_static_suspended = true;
+  APP_LOG(APP_LOG_LEVEL_INFO, "battery: static suspend (no motion 60s)");
+  apply_tap_settings();
 }
 
 // Hardware tap interrupt: catches ultra-brief (<20 ms) knocks, but arms the
 // same waveform/angle verifier so wrist-raise HW interrupts can't sneak in.
 static void tap_handler(AccelAxisType axis, int32_t direction) {
-  if (s_tap_mode == TAP_OFF) return;
   (void)axis;
   (void)direction;
+  if (s_static_suspended) {
+    // Wake-only tap while static-suspended: resume the stream, never switch page.
+    s_static_suspended = false;
+    apply_tap_settings();
+    return;
+  }
+  if (s_tap_mode == TAP_OFF || s_night_suspended) return;
   arm_bezel_candidate(true);
 }
 
+// v0.9.38 battery: single re-entry point for accel stream + HW tap state.
+// Data stream wanted = any accel feature on AND not night-suspended AND not
+// static-suspended. HW tap stays on for bezel-tap page switching (not at
+// night) and doubles as the zero-stream wake source while static-suspended.
 static void apply_tap_settings(void) {
   s_has_tap = false;
-  bool want_data = (s_tap_mode != TAP_OFF) || s_smart_light;
+  bool features_on = (s_tap_mode != TAP_OFF) || s_smart_light;
+  if (!features_on) s_static_suspended = false;
+  bool want_data = features_on && !s_night_suspended && !s_static_suspended;
   if (!want_data) {
     if (s_tap_subscribed) {
-      accel_tap_service_unsubscribe();
       accel_data_service_unsubscribe();
       s_tap_subscribed = false;
-      s_hw_tap_subscribed = false;
     }
-    return;
-  }
-  if (!s_tap_subscribed) {
+    if (s_light_owned) execute_lower_off();
+    cancel_lower_off_timer();
+  } else if (!s_tap_subscribed) {
     bezel_reset_state();
     s_accel_has_prev = false;
     s_accel_has_prev2 = false;
     cancel_lower_off_timer();
     s_light_owned = false;
-    s_rtw_decim = 1;
+    s_last_motion_ms = (uint32_t)bezel_now_ms();
     rtw_detector_resume(&s_rtw);
-    accel_service_set_sampling_rate(ACCEL_SAMPLING_50HZ);
+    accel_service_set_sampling_rate(ACCEL_SAMPLING_25HZ);
     accel_data_service_subscribe(BEZEL_ACCEL_BATCH_SIZE, accel_data_handler);
     s_tap_subscribed = true;
   }
-  // HW tap interrupt only needed for bezel-tap page switching.
-  if (s_tap_mode != TAP_OFF && !s_hw_tap_subscribed) {
+  // HW tap interrupt: bezel-tap page switching (paused at night) + wake tap.
+  bool want_hw_tap = (s_tap_mode != TAP_OFF && !s_night_suspended) ||
+                     (s_static_suspended && features_on);
+  if (want_hw_tap && !s_hw_tap_subscribed) {
     accel_tap_service_subscribe(tap_handler);
     s_hw_tap_subscribed = true;
-  } else if (s_tap_mode == TAP_OFF && s_hw_tap_subscribed) {
+  } else if (!want_hw_tap && s_hw_tap_subscribed) {
     accel_tap_service_unsubscribe();
     s_hw_tap_subscribed = false;
   }
+}
+
+// v0.9.38 battery: night gate (23:00-07:00 local) — fully drops the accel
+// stream and bezel-tap at night, restores everything in the morning.
+static bool night_window_now(void) {
+  time_t now = time(NULL);
+  struct tm *tmv = localtime(&now);
+  return tmv && (tmv->tm_hour >= RTW_NIGHT_START_HOUR ||
+                 tmv->tm_hour < RTW_NIGHT_END_HOUR);
+}
+
+static void apply_night_gate(void) {
+  bool night = night_window_now();
+  if (night == s_night_suspended) return;
+  s_night_suspended = night;
+  if (!night) s_static_suspended = false;  // fresh start in the morning
+  APP_LOG(APP_LOG_LEVEL_INFO, "battery: night gate -> %s", night ? "suspended" : "resumed");
+  apply_tap_settings();
 }
 
 static void request_weather(void) {
@@ -2404,9 +2473,10 @@ static void request_weather(void) {
 }
 
 static void tick_handler(struct tm *tick_time, TimeUnits units_changed) {
-  if (tick_time->tm_min % 30 == 0) {
+  if (tick_time->tm_min == 0) {  // v0.9.38 battery: hourly, watch is the sole driver
     request_weather();
   }
+  apply_night_gate();  // v0.9.38 battery: 23:00-07:00 accel suspend
   rtw_update_lying();   // night LYING_VIEW box follows the local clock
   layer_mark_dirty(s_canvas);
 }
@@ -2482,6 +2552,7 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
     int v = tuple_int(tp, s_tap_mode);
     s_tap_mode = (v == TAP_OFF) ? TAP_OFF : TAP_SINGLE;
     persist_write_int(PERSIST_TAP_MODE, s_tap_mode);
+    s_static_suspended = false;  // user change takes effect immediately
     apply_tap_settings();
   }
   if ((tp = dict_find(iter, MESSAGE_KEY_BottomPage))) {
@@ -2546,6 +2617,7 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
   if ((tp = dict_find(iter, MESSAGE_KEY_SmartRaiseLight))) {
     s_smart_light = tuple_int(tp, s_smart_light) ? 1 : 0;
     persist_write_int(PERSIST_SMART_LIGHT, s_smart_light);
+    s_static_suspended = false;  // user change takes effect immediately
     apply_tap_settings();
   }
   if ((tp = dict_find(iter, MESSAGE_KEY_RaiseSensitivity))) {
@@ -2953,8 +3025,9 @@ static void init(void) {
     s_health_subscribed = true;
     health_service_set_hrv_sample_period(60);
   }
+  apply_night_gate();
   apply_tap_settings();
-  APP_LOG(APP_LOG_LEVEL_INFO, "init: v0.9.32 smart=%d mode=%d angle=%d", (int)s_smart_light, raise_mode(), s_view_angle);
+  APP_LOG(APP_LOG_LEVEL_INFO, "init: v0.9.38 smart=%d mode=%d angle=%d", (int)s_smart_light, raise_mode(), s_view_angle);
   if (s_bmode == BMODE_ROTATE && s_active_n > 1) {
     s_rot_timer = app_timer_register(rotate_interval_ms(), rotate_callback, NULL);
   }
