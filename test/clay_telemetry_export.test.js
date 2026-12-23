@@ -61,16 +61,39 @@ assert(html.includes('mountBatteryTelemetryExport'));
 const exportJson = storage[tel._exportKey];
 assert(exportJson && JSON.parse(exportJson).records.length === 1);
 const inject = '<script>localStorage.setItem(' + JSON.stringify(tel._exportKey) + ',' +
-               JSON.stringify(exportJson) + ');</script>';
+               JSON.stringify(exportJson) + ');' +
+               // Simulate Pebble WebView storage isolation: the full-history
+               // key is inaccessible even though a test value was injected.
+               'var originalGetItem=Storage.prototype.getItem;Storage.prototype.getItem=function(key){' +
+               'if(key===' + JSON.stringify(tel._exportKey) + '){throw new Error("WebView storage isolated");}' +
+               'return originalGetItem.call(this,key);};</script>';
 html = html.replace('</head>', inject + '</head>');
 const autoTest = '<script>window.addEventListener("load",function(){setTimeout(function(){' +
   'var created=null;URL.createObjectURL=function(blob){created=blob;return "blob:telemetry-test";};' +
   'URL.revokeObjectURL=function(){};HTMLAnchorElement.prototype.click=function(){};' +
-  'var buttons=document.querySelectorAll("button");for(var i=0;i<buttons.length;i++){' +
-  'if(buttons[i].textContent==="Download JSON"){buttons[i].click();break;}}' +
+  'var buttons=document.querySelectorAll("button");function clickButton(label){' +
+  'for(var i=0;i<buttons.length;i++){if(buttons[i].textContent===label){buttons[i].click();return;}}}' +
+  'clickButton("Download JSON");' +
   'if(!created){document.body.setAttribute("data-telemetry-download","no-blob");return;}' +
   'created.text().then(function(text){var parsed=JSON.parse(text);' +
   'document.body.setAttribute("data-telemetry-download",parsed.records.length===1?"ok":"bad");' +
+  // Simulate Pebble WebView: no Blob/objectURL, clipboard API or Web Share.
+  'window.Blob=null;URL.createObjectURL=null;clickButton("Download JSON");' +
+  'var ta=document.getElementById("batteryTelemetryJsonText");var fallback=false;' +
+  'var embedded=false;try{var fallbackJson=JSON.parse(ta.value);' +
+  'fallback=ta.style.display==="block"&&fallbackJson.records.length===1;' +
+  'embedded=fallbackJson.receiver.embedded_records===1;}catch(e){}' +
+  'document.body.setAttribute("data-telemetry-webview-fallback",fallback?"ok":"bad");' +
+  'document.body.setAttribute("data-telemetry-embedded",embedded?"ok":"bad");' +
+  'document.execCommand=function(){return false;};' +
+  'try{Object.defineProperty(navigator,"clipboard",{value:undefined,configurable:true});}catch(e){}' +
+  'clickButton("Copy JSON");' +
+  'document.body.setAttribute("data-telemetry-copy-fallback",' +
+  '(ta.selectionStart===0&&ta.selectionEnd===ta.value.length&&ta.value.length>0)?"ok":"bad");' +
+  'try{Object.defineProperty(navigator,"share",{value:undefined,configurable:true});}catch(e){}' +
+  'clickButton("Share JSON");' +
+  'document.body.setAttribute("data-telemetry-share-fallback",' +
+  '(ta.selectionStart===0&&ta.selectionEnd===ta.value.length&&ta.value.length>0)?"ok":"bad");' +
   '}).catch(function(e){document.body.setAttribute("data-telemetry-download","error");});' +
   '},1200);});</script>';
 html = html.replace('</body>', autoTest + '</body>');

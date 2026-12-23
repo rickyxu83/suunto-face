@@ -13,8 +13,10 @@
 2. 天气整点 AppMessage 收到 ACK 后，再发 4 个遥测块。打开设置页也会主动请求最新快照；没有新增手机侧轮询 timer。
 3. 每块含 `export_seq / chunk_index / CRC32 / 16 个 uint32`；4 块共 64 个字段。PKJS 收齐且 CRC 正确才入库，乱序可组包，重复快照去重，不完整/坏块不会变成 0。
 4. 手机 `localStorage` 保存最多 500 条原始快照；超出时 `dropped_records` 和 `history_truncated` 明示。手表累计计数不因手机历史裁剪而清零。
-5. 在表盘设置页底部 `Battery Telemetry · SIDELOAD ONLY` 选择 **Download JSON** 或 **Copy JSON**。设置页最多等待 2 秒新快照，超时则导出手机已有历史。
-6. `TelReset=1` 才开始新 generation；旧手机历史保留。`TelReset=0` 的常规 Clay 保存不会清零。
+5. 在表盘设置页底部 `Battery Telemetry · SIDELOAD ONLY` 选择 **Download JSON / Copy JSON / Share JSON / Show / Select JSON**。设置页最多等待 2 秒新快照，超时则导出已有历史。
+6. Pebble WebView 若拦截 Blob 下载，会立即显示并全选原始 JSON；复制使用可见 textarea 同步 fallback，分享不可用/取消也保留选区，可改用系统 Select All / Copy / Share。
+7. PKJS 与 WebView 的 localStorage 可能不共享：Clay meta 内嵌最近 24 条完整快照作 bootstrap。能读取同源完整历史时优先导出完整历史，否则导出内嵌最近 24 条，并以 `embedded_truncated/source_records` 明示。
+8. `TelReset=1` 才开始新 generation；旧手机历史保留。`TelReset=0` 的常规 Clay 保存不会清零。
 
 导出的 JSON 不含 `accountToken`、`watchToken`，也不含位置或天气内容。
 

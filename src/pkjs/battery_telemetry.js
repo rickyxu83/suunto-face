@@ -4,6 +4,7 @@
 var STORAGE_KEY = 'suunto-battery-telemetry-history-v1';
 var EXPORT_KEY = 'suunto-battery-telemetry-json-v1';
 var MAX_RECORDS = 500;
+var EMBEDDED_RECORD_LIMIT = 24;
 var RX_MAX_AGE_MS = 60000;
 
 var COUNTER_NAMES = [
@@ -315,6 +316,19 @@ function prepareExport(watchInfo) {
   return json;
 }
 
+function prepareEmbeddedExport(watchInfo) {
+  var embedded = buildExport(watchInfo);
+  var total = embedded.records.length;
+  if (total > EMBEDDED_RECORD_LIMIT) {
+    embedded.records = embedded.records.slice(total - EMBEDDED_RECORD_LIMIT);
+  }
+  embedded.receiver.source_records = total;
+  embedded.receiver.embedded_records = embedded.records.length;
+  embedded.receiver.embedded_record_limit = EMBEDDED_RECORD_LIMIT;
+  embedded.receiver.embedded_truncated = total > embedded.records.length;
+  return JSON.stringify(embedded);
+}
+
 function getStatus() {
   var last = state.records.length ? state.records[state.records.length - 1] : null;
   return {
@@ -335,6 +349,7 @@ module.exports = {
   COUNTER_NAMES: COUNTER_NAMES,
   handleAppMessage: handleAppMessage,
   prepareExport: prepareExport,
+  prepareEmbeddedExport: prepareEmbeddedExport,
   buildExport: buildExport,
   getStatus: getStatus,
   noteTempRequest: noteTempRequest,

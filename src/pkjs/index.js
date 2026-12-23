@@ -1279,15 +1279,33 @@ var FxPreview = (function() {
       var status = document.createElement('div');
       status.style.cssText = 'font:12px monospace;white-space:pre-wrap;margin:6px 0';
       function getJson() {
-        return localStorage.getItem('suunto-battery-telemetry-json-v1') ||
-          JSON.stringify({ schema: 'suunto-battery-telemetry/v1', sideload_only: true, records: [] });
+        var fallback = JSON.stringify({ schema: 'suunto-battery-telemetry/v1', sideload_only: true, records: [] });
+        var embedded = clayConfig.meta && clayConfig.meta.userData &&
+          clayConfig.meta.userData.telemetryJson || '';
+        var stored = '';
+        // PKJS and the configuration WebView are not guaranteed to share an
+        // origin. Prefer full same-origin history, but never export an empty
+        // file when the embedded recent-history bootstrap is available.
+        try { stored = localStorage.getItem('suunto-battery-telemetry-json-v1') || ''; } catch (e) {}
+        function countRecords(text) {
+          if (!text) return -1;
+          try {
+            var parsed = JSON.parse(text);
+            return parsed && Array.isArray(parsed.records) ? parsed.records.length : -1;
+          } catch (e) { return -1; }
+        }
+        var storedCount = countRecords(stored);
+        var embeddedCount = countRecords(embedded);
+        if (storedCount >= 0 && storedCount >= embeddedCount) return stored;
+        if (embeddedCount >= 0) return embedded;
+        return stored || fallback;
       }
       var recordCount = 0;
       try { recordCount = (JSON.parse(getJson()).records || []).length; } catch (e) {}
       status.textContent = 'raw_json snapshots=' + recordCount + '\nunknown=null; no fake precision';
       root.appendChild(status);
       var row = document.createElement('div');
-      row.style.cssText = 'display:flex;gap:8px;margin:8px 0';
+      row.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin:8px 0';
       function button(label) {
         var b = document.createElement('button');
         b.type = 'button'; b.textContent = label;
@@ -1296,30 +1314,106 @@ var FxPreview = (function() {
       }
       var download = button('Download JSON');
       var copy = button('Copy JSON');
+      var share = button('Share JSON');
+      var show = button('Show / Select JSON');
       root.appendChild(row);
+      var help = document.createElement('div');
+      help.style.cssText = 'display:none;font:12px monospace;margin:6px 0';
+      help.textContent = 'WebView fallback: use system Select All / Copy / Share on the visible JSON.';
+      root.appendChild(help);
+      var textArea = document.createElement('textarea');
+      textArea.id = 'batteryTelemetryJsonText';
+      textArea.readOnly = true;
+      textArea.setAttribute('readonly', 'readonly');
+      textArea.setAttribute('spellcheck', 'false');
+      textArea.wrap = 'off';
+      textArea.style.cssText = 'display:none;width:100%;height:260px;max-height:45vh;' +
+        'font:11px monospace;background:#111;color:#eee;border:1px solid #666;padding:6px;box-sizing:border-box';
+      root.appendChild(textArea);
+
+      function showJson(selectAll) {
+        var text = getJson();
+        textArea.value = text;
+        textArea.style.display = 'block';
+        help.style.display = 'block';
+        if (selectAll) {
+          try { textArea.focus(); } catch (e0) {}
+          try { textArea.select(); } catch (e1) {}
+          try { textArea.setSelectionRange(0, text.length); } catch (e2) {}
+        }
+        try { textArea.scrollIntoView(false); } catch (e3) {}
+        return text;
+      }
+      function manualFallback(message) {
+        showJson(true);
+        status.textContent = message + ' JSON is visible and selected (' + textArea.value.length + ' bytes).';
+      }
+
       download.addEventListener('click', function() {
-        var blob = new Blob([getJson()], { type: 'application/json' });
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement('a');
-        a.href = url;
-        a.download = 'suunto-battery-telemetry-' + Date.now() + '.json';
-        document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+        var text = getJson();
+        if (window.Blob && window.URL && URL.createObjectURL) {
+          try {
+            var blob = new Blob([text], { type: 'application/json' });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = url;
+            a.download = 'suunto-battery-telemetry-' + Date.now() + '.json';
+            document.body.appendChild(a);
+            a.click();
+            if (a.parentNode) a.parentNode.removeChild(a);
+            if (URL.revokeObjectURL) setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+            status.textContent = 'Download requested. If WebView blocked it, JSON is also shown below.';
+            showJson(false);
+            return;
+          } catch (e) {}
+        }
+        manualFallback('Blob download unavailable/blocked.');
       });
       copy.addEventListener('click', function() {
-        var text = getJson();
-        function fallback() {
-          var ta = document.createElement('textarea');
-          ta.value = text; ta.style.cssText = 'position:fixed;left:-10000px;top:0';
-          document.body.appendChild(ta); ta.select();
-          try { document.execCommand('copy'); } catch (e) {}
-          ta.remove();
+        var text = showJson(true);
+        var copied = false;
+        // Keep a visible selected textarea throughout the synchronous user
+        // gesture. Hidden/off-screen nodes are unreliable in Pebble WebViews.
+        try { copied = !!document.execCommand('copy'); } catch (e) {}
+        if (copied) {
+          status.textContent = 'JSON copied (' + text.length + ' bytes)';
+          return;
         }
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(function() {
-            status.textContent = 'JSON copied (' + text.length + ' bytes)';
-          }, fallback);
-        } else fallback();
+          try {
+            var pending = navigator.clipboard.writeText(text);
+            if (pending && pending.then) {
+              pending.then(function() {
+                status.textContent = 'JSON copied (' + text.length + ' bytes)';
+              }, function() {
+                manualFallback('Clipboard blocked; use system Copy/Share.');
+              });
+            } else {
+              status.textContent = 'JSON copied (' + text.length + ' bytes)';
+            }
+            return;
+          } catch (e2) {}
+        }
+        manualFallback('Clipboard unavailable; use system Copy/Share.');
+      });
+      share.addEventListener('click', function() {
+        var text = getJson();
+        if (navigator.share) {
+          try {
+            var pending = navigator.share({ title: 'Suunto battery telemetry', text: text });
+            status.textContent = 'System share requested.';
+            if (pending && pending.then) {
+              pending.then(function() {}, function() {
+                manualFallback('Share cancelled/unavailable; use system Copy/Share.');
+              });
+            }
+            return;
+          } catch (e) {}
+        }
+        manualFallback('Web Share unavailable; use system Copy/Share.');
+      });
+      show.addEventListener('click', function() {
+        manualFallback('Ready for system Select All / Copy / Share.');
       });
     })();
     if (clayConfig.meta && clayConfig.meta.userData && clayConfig.meta.userData.isNewRound) {
@@ -1749,12 +1843,14 @@ Pebble.addEventListener('showConfiguration', function() {
     opened = true;
     BatteryTelemetry.onSnapshot = null;
     BatteryTelemetry.prepareExport(info);
+    var embeddedTelemetry = BatteryTelemetry.prepareEmbeddedExport(info);
     clay.meta = {
       activeWatchInfo: info,
       accountToken: Pebble.getAccountToken ? Pebble.getAccountToken() : '',
       watchToken: Pebble.getWatchToken ? Pebble.getWatchToken() : '',
       userData: {
         i18n: I18N,
+        telemetryJson: embeddedTelemetry,
         isNewRound: Boolean(isRound && typeof saved.Top1 === 'undefined' && typeof saved.Top2 === 'undefined' && typeof saved.Top3 === 'undefined')
       }
     };

@@ -120,4 +120,17 @@ delete require.cache[modulePath];
 const reloaded = require('../src/pkjs/battery_telemetry');
 assert.strictEqual(reloaded.getStatus().records, 3);
 
-console.log('battery_telemetry JS tests: OK (CRC/order/duplicate/gap/saturation/export/reload)');
+// Embedded bootstrap is capped but keeps the newest complete records.
+for (let seq = 4; seq <= 30; seq++) {
+  const v = valuesFor(seq);
+  chunksFor(v).forEach(p => reloaded.handleAppMessage(p));
+}
+const embedded = JSON.parse(reloaded.prepareEmbeddedExport({ platform: 'emery' }));
+assert.strictEqual(embedded.receiver.source_records, 30);
+assert.strictEqual(embedded.receiver.embedded_records, 24);
+assert.strictEqual(embedded.receiver.embedded_truncated, true);
+assert.strictEqual(embedded.records.length, 24);
+assert.strictEqual(embedded.records[0].export_seq, 7);
+assert.strictEqual(embedded.records[23].export_seq, 30);
+
+console.log('battery_telemetry JS tests: OK (CRC/order/duplicate/gap/saturation/export/reload/embedded-cap)');
