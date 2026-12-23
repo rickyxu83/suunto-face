@@ -349,6 +349,36 @@ var clayConfig = [
     items: [
       {
         type: 'heading',
+        id: 'SecChime',
+        defaultValue: '整点报时'
+      },
+      {
+        type: 'toggle',
+        messageKey: 'HourlyChime',
+        defaultValue: false,
+        label: '整点报时',
+        description: '默认关闭。开启后每逢整点提醒一次；23:00–07:00 夜间时段不提醒，天气更新不受影响'
+      },
+      {
+        type: 'select',
+        messageKey: 'ChimeSound',
+        defaultValue: '0',
+        label: '报时音效',
+        description: '选音效时由手机试听声音；手表端扬声器播放（只震动项由手机震动代替试听，以真机为准）',
+        options: [
+          { label: '复古双响（2kHz 方波哔-哔）', value: '0' },
+          { label: '清亮长鸣（单响渐弱）', value: '1' },
+          { label: '机械滴答（短促双击）', value: '2' },
+          { label: '只震动（静音提醒）', value: '3' }
+        ]
+      }
+    ]
+  },
+  {
+    type: 'section',
+    items: [
+      {
+        type: 'heading',
         id: 'SecOther',
         defaultValue: '健康与其他'
       },
@@ -1526,6 +1556,63 @@ var FxPreview = (function() {
       if (introItem) introItem.on('change', replay);
       cv.addEventListener('click', replay);
       setTimeout(replay, 300);
+    })();
+    // Hourly chime sound preview in the settings page (phone WebAudio).
+    // Runs on a user-initiated select change so WebView audio unlock rules apply.
+    (function setupChimePreview() {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      var ctx = null, liveOscs = [];
+      function stopLive() {
+        for (var i = 0; i < liveOscs.length; i++) {
+          try { liveOscs[i].stop(); } catch (e) {}
+        }
+        liveOscs = [];
+      }
+      function tone(freq, type, start, dur, peak) {
+        var osc = ctx.createOscillator();
+        var g = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, start);
+        g.gain.setValueAtTime(0.0001, start);
+        g.gain.linearRampToValueAtTime(peak, start + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + dur + 0.01);
+        liveOscs.push(osc);
+      }
+      function playPhonePreview(mode) {
+        if (mode === '3') {
+          try { if (navigator.vibrate) navigator.vibrate([70, 90, 140]); } catch (e) {}
+          return;
+        }
+        if (!AC) return;
+        try {
+          if (!ctx) ctx = new AC();
+          if (ctx.resume) ctx.resume();
+          stopLive();
+          var t = ctx.currentTime + 0.03;
+          if (mode === '0') {
+            tone(2048, 'square', t, 0.096, 0.2);
+            tone(2048, 'square', t + 0.16, 0.096, 0.2);
+          } else if (mode === '1') {
+            tone(1760, 'sine', t, 0.8, 0.25);
+            tone(3520, 'sine', t, 0.5, 0.06);
+          } else {
+            tone(3200, 'square', t, 0.015, 0.14);
+            tone(820, 'sine', t, 0.035, 0.2);
+            tone(3200, 'square', t + 0.14, 0.015, 0.14);
+            tone(820, 'sine', t + 0.14, 0.035, 0.2);
+          }
+        } catch (e) {}
+      }
+      var csItem = clayConfig.getItemByMessageKey('ChimeSound');
+      if (csItem) {
+        csItem.on('change', function() {
+          playPhonePreview(String(csItem.get()));
+        });
+      }
     })();
     for (var i = 0; i < SLOT_KEYS.length; i++) {
       var slotItem = clayConfig.getItemByMessageKey(SLOT_KEYS[i]);

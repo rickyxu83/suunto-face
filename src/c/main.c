@@ -63,6 +63,13 @@
 #define PERSIST_LOWER_OFF 46
 #define PERSIST_QUIET_TIME 47
 // 49-52 reserved for FitSlot WIP; 53 retired (former VibeOnReturn).
+#define PERSIST_HOURLY_CHIME 54
+#define PERSIST_CHIME_SOUND 55
+
+// Hourly chime sound styles (no brand names in UI):
+// 0 = retro 2 kHz square double beep, 1 = bright long single chime,
+// 2 = mechanical tick-tock, 3 = vibration only.
+enum { CHIME_DOUBLE = 0, CHIME_LONG = 1, CHIME_TICK = 2, CHIME_VIBE = 3, CHIME_COUNT = 4 };
 
 enum { CELL_STEPS, CELL_HR, CELL_BATT, CELL_TEMP, CELL_DATE, CELL_NONE };
 enum { MID_TIME, MID_STEPS, MID_HR };
@@ -250,6 +257,8 @@ static bool s_hw_tap_subscribed = false;
 static bool s_has_tap = false;
 static uint32_t s_last_tap_ms = 0;
 static int s_smart_light = 1;   // cold-boot iron rule: fresh default = ON
+static bool s_hourly_chime = false;  // default OFF
+static int s_chime_sound = CHIME_DOUBLE;
 
 // v0.9.22 bezel-tap discriminator state
 static int16_t s_bh_x[BEZEL_HIST_LEN];
@@ -2477,6 +2486,158 @@ static void apply_night_gate(void) {
   apply_tap_settings();
 }
 
+// ---------------- Hourly chime (speaker PCM @ 8 kHz 8-bit mono) ----------------
+// Non-blocking streamer: a 15 ms pump feeds 32 ms stages into the speaker
+// FIFO and handles partial writes. Total chime length <= 0.8 s (6400 bytes).
+#define CHIME_SR 8000
+static int8_t s_pcm_stage[256];
+static uint32_t s_pcm_stage_len = 0, s_pcm_stage_off = 0;
+static uint32_t s_pcm_total = 0, s_pcm_done = 0;
+static int s_pcm_sound = CHIME_DOUBLE;
+static bool s_pcm_streaming = false;
+static AppTimer *s_pcm_timer = NULL;
+
+static const int8_t CHIME_SIN64[64] = {
+     0,  10,  20,  29,  38,  47,  55,  63,  70,  76,  82,  88,  92,  96,  98, 100,
+   100,  98,  96,  92,  88,  82,  76,  70,  63,  55,  47,  38,  29,  20,  10,   0,
+   -10, -20, -29, -38, -47, -55, -63, -70, -76, -82, -88, -92, -96, -98,-100,-100,
+   -98, -96, -92, -88, -82, -76, -70, -63, -55, -47, -38, -29, -20, -10
+};
+
+static uint16_t chime_phase(uint32_t freq_hz, uint32_t sample_idx) {
+  return (uint16_t)(((uint64_t)freq_hz * sample_idx * 65536ULL) / CHIME_SR) & 0xFFFFU;
+}
+
+// 1 ms = 8 samples at 8 kHz.
+static int chime_sample_at(int sound, uint32_t i, uint32_t total) {
+  int32_t v = 0;
+  if (sound == CHIME_DOUBLE) {
+    // 2048 Hz square: 96 ms beep, 64 ms gap, 96 ms beep (total 256 ms).
+    uint32_t local;
+    if (i < 768) local = i;
+    else if (i >= 1280 && i < 2048) local = i - 1280;
+    else return 0;
+    int32_t amp = 80;
+    if (local < 32) amp = amp * (int32_t)local / 32;
+    if (768 - local < 48) amp = amp * (int32_t)(768 - local) / 48;
+    uint16_t ph = chime_phase(2048, local);
+    v = (ph & 0x8000) ? -amp : amp;
+  } else if (sound == CHIME_LONG) {
+    // 1760 Hz bell-like chime + octave harmonic, smooth attack + tail decay (800 ms).
+    int32_t env;
+    if (i < 40) env = (int32_t)i * 1000 / 40;
+    else {
+      uint32_t r = total - i;
+      env = (int32_t)(((uint64_t)r * r * 1000ULL) / ((uint64_t)total * total));
+    }
+    int32_t s1 = CHIME_SIN64[chime_phase(1760, i) >> 10];
+    int32_t s2 = CHIME_SIN64[chime_phase(3520, i) >> 10];
+    v = (s1 * env * 85) / 100000 + (s2 * env * 20) / 100000;
+  } else {
+    // Mechanical tick-tock: two short metallic clicks + low body (0 ms, 140 ms).
+    uint32_t k;
+    if (i < 320) k = i;
+    else if (i >= 1120 && i < 1440) k = i - 1120;
+    else return 0;
+    if (k < 96) {
+      int32_t ec = (int32_t)(96 - k) * 70 / 96;
+      uint16_t phc = chime_phase(3200, k);
+      v += (phc & 0x8000) ? -ec : ec;
+    }
+    if (k < 240) {
+      int32_t eb = (int32_t)(240 - k) * 35 / 240;
+      v += (CHIME_SIN64[chime_phase(820, k) >> 10] * eb) / 100;
+    }
+  }
+  if (v > 120) v = 120;
+  if (v < -120) v = -120;
+  return (int)v;
+}
+
+static void chime_pump_cb(void *ctx) {
+  (void)ctx;
+  s_pcm_timer = NULL;
+  if (!s_pcm_streaming) return;
+  while (s_pcm_done < s_pcm_total) {
+    if (s_pcm_stage_off >= s_pcm_stage_len) {
+      uint32_t n = s_pcm_total - s_pcm_done;
+      if (n > 256) n = 256;
+      for (uint32_t j = 0; j < n; j++) {
+        s_pcm_stage[j] = (int8_t)chime_sample_at(s_pcm_sound, s_pcm_done + j, s_pcm_total);
+      }
+      s_pcm_stage_len = n;
+      s_pcm_stage_off = 0;
+    }
+    uint32_t remain = s_pcm_stage_len - s_pcm_stage_off;
+    uint32_t w = speaker_stream_write(s_pcm_stage + s_pcm_stage_off, remain);
+    s_pcm_stage_off += w;
+    s_pcm_done += w;
+    if (w == 0) break;  // hardware FIFO full; retry shortly
+  }
+  if (s_pcm_done >= s_pcm_total) {
+    speaker_stream_close();  // buffered tail finishes naturally
+    s_pcm_streaming = false;
+    APP_LOG(APP_LOG_LEVEL_INFO, "chime: pcm sent %lu samples", (unsigned long)s_pcm_done);
+  } else {
+    s_pcm_timer = app_timer_register(15, chime_pump_cb, NULL);
+  }
+}
+
+static void chime_stop_now(void) {
+  if (s_pcm_timer) { app_timer_cancel(s_pcm_timer); s_pcm_timer = NULL; }
+  if (s_pcm_streaming) {
+    speaker_stop();
+    s_pcm_streaming = false;
+  }
+}
+
+static bool chime_play_sound(int sound) {
+  chime_stop_now();
+  if (sound < CHIME_DOUBLE || sound >= CHIME_COUNT) sound = CHIME_DOUBLE;
+  if (sound == CHIME_VIBE) {
+    vibes_double_pulse();
+    APP_LOG(APP_LOG_LEVEL_INFO, "chime: vibe pulse");
+    return true;
+  }
+  if (speaker_is_muted()) {
+    APP_LOG(APP_LOG_LEVEL_INFO, "chime: speaker muted by system/QT, skip");
+    return false;
+  }
+  s_pcm_sound = sound;  // snapshot: setting edits mid-play must not alter timbre
+  s_pcm_total = (sound == CHIME_DOUBLE) ? 2048 : (sound == CHIME_LONG) ? 6400 : 1920;
+  s_pcm_done = 0;
+  s_pcm_stage_len = 0;
+  s_pcm_stage_off = 0;
+  if (!speaker_stream_open(SpeakerPcmFormat_8kHz_8bit, 75)) {
+    APP_LOG(APP_LOG_LEVEL_WARNING, "chime: PCM open failed, tone fallback");
+    if (sound == CHIME_DOUBLE) {
+      speaker_play_tone(2048, 96, 70, SpeakerWaveformSquare);
+    } else if (sound == CHIME_LONG) {
+      speaker_play_tone(1760, 700, 65, SpeakerWaveformSine);
+    } else {
+      speaker_play_tone(3200, 30, 60, SpeakerWaveformSquare);
+    }
+    return false;
+  }
+  s_pcm_streaming = true;
+  chime_pump_cb(NULL);  // prime first chunk synchronously, schedule the rest
+  return true;
+}
+
+static void maybe_hourly_chime(void) {
+  if (!s_hourly_chime) return;
+  if (night_window_now()) {
+    APP_LOG(APP_LOG_LEVEL_INFO, "chime: skipped (night 23:00-07:00)");
+    return;
+  }
+  if (s_chime_sound == CHIME_VIBE && quiet_time_is_active()) {
+    APP_LOG(APP_LOG_LEVEL_INFO, "chime: vibe skipped (Quiet Time)");
+    return;
+  }
+  APP_LOG(APP_LOG_LEVEL_INFO, "chime: hourly fire sound=%d", s_chime_sound);
+  chime_play_sound(s_chime_sound);
+}
+
 static void request_weather(void) {
   DictionaryIterator *iter;
   if (app_message_outbox_begin(&iter) == APP_MSG_OK) {
@@ -2493,6 +2654,9 @@ static void tick_handler(struct tm *tick_time, TimeUnits units_changed) {
     request_weather();
   }
   apply_night_gate();  // v0.9.38 battery: 23:00-07:00 accel suspend (sensors only)
+  if (tick_time->tm_min == 0) {
+    maybe_hourly_chime();  // chime shares the night window; weather never stops
+  }
   rtw_update_lying();   // night LYING_VIEW box follows the local clock
   layer_mark_dirty(s_canvas);
 }
@@ -2555,6 +2719,18 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
       s_blink = v;
       persist_write_int(PERSIST_BLINK, v);
       apply_blink_settings();
+    }
+  }
+  if ((tp = dict_find(iter, MESSAGE_KEY_HourlyChime))) {
+    int v = tuple_int(tp, s_hourly_chime ? 1 : 0);
+    s_hourly_chime = (v == 1);
+    persist_write_int(PERSIST_HOURLY_CHIME, v ? 1 : 0);
+  }
+  if ((tp = dict_find(iter, MESSAGE_KEY_ChimeSound))) {
+    int v = tuple_int(tp, s_chime_sound);
+    if (v >= CHIME_DOUBLE && v < CHIME_COUNT) {
+      s_chime_sound = v;
+      persist_write_int(PERSIST_CHIME_SOUND, v);
     }
   }
   if ((tp = dict_find(iter, MESSAGE_KEY_BottomMode))) {
@@ -2952,6 +3128,12 @@ static void init(void) {
   if (!intro_anim_allowed(s_intro_anim)) s_intro_anim = INTRO_ANIM_RAIN;
   load_persist_int(PERSIST_TIME_FMT, &s_time_fmt, TFMT_24H, TFMT_12H, TFMT_24H);
   load_persist_int(PERSIST_BLINK, &s_blink, 0, 1, 0);
+  {
+    int hc = 0;
+    load_persist_int(PERSIST_HOURLY_CHIME, &hc, 0, 1, 0);
+    s_hourly_chime = (hc == 1);
+  }
+  load_persist_int(PERSIST_CHIME_SOUND, &s_chime_sound, CHIME_DOUBLE, CHIME_COUNT - 1, CHIME_DOUBLE);
   if (persist_exists(PERSIST_TEMP)) {
     s_temp = persist_read_int(PERSIST_TEMP);
     s_temp_valid = true;
@@ -3065,6 +3247,7 @@ static void deinit(void) {
   }
   if (s_rot_timer) { app_timer_cancel(s_rot_timer); s_rot_timer = NULL; }
   if (s_blink_timer) { app_timer_cancel(s_blink_timer); s_blink_timer = NULL; }
+  chime_stop_now();
   cancel_lower_off_timer();
   battery_state_service_unsubscribe();
   tick_timer_service_unsubscribe();

@@ -45,7 +45,9 @@ function makeLocale(cfg) {
     StepGoal: cfg.StepGoal,
     WxIcon: cfg.WxIcon,
     TempUnit: cfg.TempUnit,
-    ShowAlarm: cfg.ShowAlarm
+    ShowAlarm: cfg.ShowAlarm,
+    HourlyChime: cfg.HourlyChime,
+    ChimeSound: cfg.ChimeSound
   };
 }
 
@@ -71,6 +73,7 @@ var I18N = {
     heading: '颂拓 Core Like 表盘设置',
     submit: '保存',
     sections: {
+      SecChime: '整点报时',
       SecRaise: '抬腕亮屏',
       SecAppearance: '外观',
       SecTopMid: '顶栏与主显示',
@@ -115,6 +118,15 @@ var I18N = {
     Blink: {
       label: '冒号闪烁',
       description: '开启后屏幕每秒刷新一次，耗电明显增加'
+    },
+    HourlyChime: {
+      label: '整点报时',
+      description: '默认关闭。开启后每逢整点提醒一次；23:00–07:00 夜间时段不提醒，天气更新不受影响'
+    },
+    ChimeSound: {
+      label: '报时音效',
+      description: '选音效时由手机试听声音；只震动项以手机震动代替试听，手表效果以真机为准',
+      options: ['复古双响（2kHz 方波哔-哔）', '清亮长鸣（单响渐弱）', '机械滴答（短促双击）', '只震动（静音提醒）']
     },
     top1: '顶部左格',
     top2: '顶部中格',
@@ -176,6 +188,7 @@ var I18N = {
     heading: 'Suunto Core Like 錶面設定',
     submit: '儲存',
     sections: {
+      SecChime: '整點報時',
       SecRaise: '抬腕亮屏',
       SecAppearance: '外觀',
       SecTopMid: '頂欄與主顯示',
@@ -220,6 +233,15 @@ var I18N = {
     Blink: {
       label: '冒號閃爍',
       description: '開啟後螢幕每秒更新一次，耗電明顯增加'
+    },
+    HourlyChime: {
+      label: '整點報時',
+      description: '預設關閉。開啟後每逢整點提醒一次；23:00–07:00 夜間時段不提醒，天氣更新不受影響'
+    },
+    ChimeSound: {
+      label: '報時音效',
+      description: '選音效時由手機試聽聲音；只震動項以手機震動代替試聽，手錶效果以真機為準',
+      options: ['復古雙響（2kHz 方波嗶-嗶）', '清亮長鳴（單響漸弱）', '機械滴答（短促雙擊）', '只震動（靜音提醒）']
     },
     top1: '頂部左格',
     top2: '頂部中格',
@@ -281,6 +303,7 @@ var I18N = {
     heading: 'Suunto Core Like Settings',
     submit: 'Save',
     sections: {
+      SecChime: 'Hourly Chime',
       SecRaise: 'Raise to Wake',
       SecAppearance: 'Appearance',
       SecTopMid: 'Top Bar & Main Display',
@@ -325,6 +348,15 @@ var I18N = {
     Blink: {
       label: 'Blinking Colon',
       description: 'When on, the screen refreshes every second — battery use increases noticeably.'
+    },
+    HourlyChime: {
+      label: 'Hourly Chime',
+      description: 'Off by default. Chimes once on the hour; silent 23:00–07:00. Weather updates are unaffected'
+    },
+    ChimeSound: {
+      label: 'Chime Sound',
+      description: 'Tap a sound option to preview on your phone. Vibration-only previews with a phone buzz; check real watch playback',
+      options: ['Retro Double (2 kHz square beep-beep)', 'Bright Long Chime (single decaying tone)', 'Mechanical Ticks (double click)', 'Vibration Only (silent)']
     },
     top1: 'Top Left',
     top2: 'Top Center',
@@ -386,6 +418,7 @@ var I18N = {
     heading: 'Suunto Core Like 設定',
     submit: '保存',
     sections: {
+      SecChime: '時報',
       SecRaise: '手首を上げて点灯',
       SecAppearance: '外観',
       SecTopMid: '上部バー・メイン表示',
@@ -430,6 +463,15 @@ var I18N = {
     Blink: {
       label: 'コロンの点滅',
       description: 'オンにすると毎秒画面を更新するため、バッテリー消費が大幅に増えます。'
+    },
+    HourlyChime: {
+      label: '時報',
+      description: '初期設定はオフ。毎時00分に1回鳴ります。23:00–07:00は鳴らず、天気更新は継続します'
+    },
+    ChimeSound: {
+      label: '時報音',
+      description: '選択時にスマホで試聴します。バイブのみはスマホ振動で代替（実際の感覚は腕時計で確認）',
+      options: ['レトロ2連音（2kHz 矩形波 ピピ）', 'クリアな長音（減衰ベル）', '機械式カチッ（2連クリック）', 'バイブのみ（無音）']
     },
     top1: '上部（左）',
     top2: '上部（中央）',
@@ -491,6 +533,7 @@ var I18N = {
     heading: 'Suunto Core Like 설정',
     submit: '저장',
     sections: {
+      SecChime: '정시 알림',
       SecRaise: '손목 들어 켜기',
       SecAppearance: '외관',
       SecTopMid: '상단 바 및 메인 표시',
@@ -535,6 +578,15 @@ var I18N = {
     Blink: {
       label: '콜론 깜박임',
       description: '켜면 매초 화면을 새로 고치므로 배터리 소모가 눈에 띄게 증가합니다.'
+    },
+    HourlyChime: {
+      label: '정시 알림',
+      description: '기본 꺼짐. 매시 정각에 한 번 울립니다. 23:00–07:00에는 울리지 않으며 날씨 업데이트는 계속됩니다'
+    },
+    ChimeSound: {
+      label: '알림음',
+      description: '항목 선택 시 휴폰에서 미리 들을 수 있습니다. 진동 전용은 휴폰 진동으로 대체하며 실제 느낌은 시계에서 확인',
+      options: ['레트로 두 번 신호(2kHz 구형파 삐-삐)', '맑은 장음(단일 잔향)', '기계식 틱(짧은 두 타격)', '진동만(무음)']
     },
     top1: '상단 왼쪽',
     top2: '상단 가운데',
@@ -596,6 +648,7 @@ var I18N = {
     heading: 'Suunto Core Like Einstellungen',
     submit: 'Speichern',
     sections: {
+      SecChime: 'Stündliches Zeichen',
       SecRaise: 'Handgelenk anheben',
       SecAppearance: 'Darstellung',
       SecTopMid: 'Obere Leiste & Hauptanzeige',
@@ -640,6 +693,15 @@ var I18N = {
     Blink: {
       label: 'Blinkender Doppelpunkt',
       description: 'Aktualisiert das Display jede Sekunde — erhöht den Akkuverbrauch spürbar.'
+    },
+    HourlyChime: {
+      label: 'Stündliches Zeichen',
+      description: 'Standardmäßig aus. Erklingt einmal zur vollen Stunde; 23:00–07:00 still, Wetter bleibt aktiv'
+    },
+    ChimeSound: {
+      label: 'Tonart',
+      description: 'Option antippen für Vorschau auf dem Telefon. Nur Vibration nutzt Telefonvibration; am Gerät prüfen',
+      options: ['Retro-Doppelsignal (2-kHz-Rechteck)', 'Heller Langton (ein Ton klingt aus)', 'Mechanisches Ticken (Doppelklick)', 'Nur Vibration (still)']
     },
     top1: 'Oben links',
     top2: 'Oben Mitte',
@@ -703,6 +765,7 @@ var I18N = {
     raiseSensInfo0: 'Prudente : idéale debout et assis ; ne s\'allume pas allongé, quasi aucun déclenchement intempestif.',
     raiseSensInfo2: 'Agressive : s\'allume au moindre lever de poignet ; les mouvements de bras peuvent aussi la déclencher.',
     sections: {
+      SecChime: 'Carillon horaire',
       SecRaise: 'Lever du poignet',
       SecAppearance: 'Apparence',
       SecTopMid: 'Barre supérieure & Affichage principal',
@@ -747,6 +810,15 @@ var I18N = {
     Blink: {
       label: 'Deux-points clignotants',
       description: 'Rafraîchit l’écran chaque seconde — augmente sensiblement la consommation de batterie.'
+    },
+    HourlyChime: {
+      label: 'Carillon horaire',
+      description: 'Désactivé par défaut. Un carillon à l’heure pile ; muet de 23h à 7h, météo non affectée'
+    },
+    ChimeSound: {
+      label: 'Son du carillon',
+      description: 'Choisissez une option pour un aperçu sur le téléphone. Le mode vibration utilise la vibration du téléphone',
+      options: ['Double bip rétro (onde carrée 2 kHz)', 'Longue note claire (décroissance)', 'Tic-tac mécanique (double clic)', 'Vibration seule (silencieux)']
     },
     top1: 'Haut gauche',
     top2: 'Haut centre',
@@ -808,6 +880,7 @@ var I18N = {
     heading: 'Ajustes de Suunto Core Like',
     submit: 'Guardar',
     sections: {
+      SecChime: 'Aviso de hora',
       SecRaise: 'Levantar la muñeca',
       SecAppearance: 'Apariencia',
       SecTopMid: 'Barra superior y pantalla principal',
@@ -852,6 +925,15 @@ var I18N = {
     Blink: {
       label: 'Dos puntos parpadeantes',
       description: 'Actualiza la pantalla cada segundo; aumenta notablemente el consumo de batería.'
+    },
+    HourlyChime: {
+      label: 'Aviso de hora',
+      description: 'Desactivado por defecto. Suena una vez en punto; sin aviso de 23:00 a 07:00. El tiempo meteorológico no cambia'
+    },
+    ChimeSound: {
+      label: 'Sonido del aviso',
+      description: 'Elige una opción para escuchar la vista previa en el teléfono. Solo vibración usa la del teléfono',
+      options: ['Doble bip retro (onda cuadrada 2 kHz)', 'Nota larga clara (cola suave)', 'Tic mecánico (doble clic)', 'Solo vibración (silencioso)']
     },
     top1: 'Superior izquierda',
     top2: 'Superior centro',
@@ -913,6 +995,7 @@ var I18N = {
     heading: 'Impostazioni Suunto Core Like',
     submit: 'Salva',
     sections: {
+      SecChime: 'Segnalazione oraria',
       SecRaise: 'Solleva il polso',
       SecAppearance: 'Aspetto',
       SecTopMid: 'Barra superiore e display principale',
@@ -957,6 +1040,15 @@ var I18N = {
     Blink: {
       label: 'Due punti lampeggianti',
       description: 'Aggiorna lo schermo ogni secondo — aumenta sensibilmente il consumo della batteria.'
+    },
+    HourlyChime: {
+      label: 'Segnalazione oraria',
+      description: 'Disattivata di default. Suona una volta ogni ora; niente suono 23:00–07:00. Meteo invariato'
+    },
+    ChimeSound: {
+      label: 'Suono',
+      description: 'Scegli una voce per l’anteprima sul telefono. Solo vibrazione usa la vibrazione del telefono',
+      options: ['Doppio bip retrò (onda quadra 2 kHz)', 'Nota lunga brillante (dissolvenza)', 'Tic meccanico (doppio clic)', 'Solo vibrazione (silenzioso)']
     },
     top1: 'In alto a sinistra',
     top2: 'In alto al centro',
@@ -1018,6 +1110,7 @@ var I18N = {
     heading: 'Configurações Suunto Core Like',
     submit: 'Salvar',
     sections: {
+      SecChime: 'Aviso de hora cheia',
       SecRaise: 'Levantar o pulso',
       SecAppearance: 'Aparência',
       SecTopMid: 'Barra superior e tela principal',
@@ -1062,6 +1155,15 @@ var I18N = {
     Blink: {
       label: 'Dois-pontos piscando',
       description: 'Atualiza a tela a cada segundo — aumenta visivelmente o consumo de bateria.'
+    },
+    HourlyChime: {
+      label: 'Aviso de hora cheia',
+      description: 'Desativado por padrão. Toca uma vez na hora exata; silêncio das 23:00 às 07:00. Meteorologia continua normal'
+    },
+    ChimeSound: {
+      label: 'Som do aviso',
+      description: 'Escolha uma opção para pré-ouvir no telefone. Vibração apenas usa a vibração do telefone',
+      options: ['Bipe duplo retrô (onda quadrada 2 kHz)', 'Nota longa brilhante (decaimento)', 'Tique mecânico (duplo clique)', 'Só vibração (silencioso)']
     },
     top1: 'Topo esquerda',
     top2: 'Topo centro',
@@ -1123,6 +1225,7 @@ var I18N = {
     heading: 'Suunto Core Like Instellingen',
     submit: 'Opslaan',
     sections: {
+      SecChime: 'Uurlijkse melding',
       SecRaise: 'Pols omhoog',
       SecAppearance: 'Weergave',
       SecTopMid: 'Bovenbalk & Hoofddisplay',
@@ -1167,6 +1270,15 @@ var I18N = {
     Blink: {
       label: 'Knipperende dubbele punt',
       description: 'Ververst het scherm elke seconde — verhoogt het batterijverbruik merkbaar.'
+    },
+    HourlyChime: {
+      label: 'Uurlijkse melding',
+      description: 'Standaard uit. Klinkt één keer per heel uur; stil van 23:00–07:00. Weerupdates gaan door'
+    },
+    ChimeSound: {
+      label: 'Meldingstoon',
+      description: 'Kies een optie voor een voorproefje op je telefoon. Alleen trillen gebruikt telefoontrilling',
+      options: ['Retro dubbelpiep (2 kHz blokgolf)', 'Heldere lange toon (uitsterf)', 'Mechanische tik (dubbele klik)', 'Alleen trillen (stil)']
     },
     top1: 'Linksboven',
     top2: 'Middenboven',
@@ -1228,6 +1340,7 @@ var I18N = {
     heading: 'Настройки Suunto Core Like',
     submit: 'Сохранить',
     sections: {
+      SecChime: 'Сигнал каждый час',
       SecRaise: 'Подъём запястья',
       SecAppearance: 'Внешний вид',
       SecTopMid: 'Верхняя строка и главный экран',
@@ -1272,6 +1385,15 @@ var I18N = {
     Blink: {
       label: 'Мигающее двоеточие',
       description: 'Обновляет экран каждую секунду — заметно увеличивает расход батареи.'
+    },
+    HourlyChime: {
+      label: 'Сигнал каждый час',
+      description: 'По умолчанию выкл. Один сигнал в начале часа; тихо с 23:00 до 07:00. Погода обновляется как обычно'
+    },
+    ChimeSound: {
+      label: 'Звук сигнала',
+      description: 'Выберите вариант для прослушивания на телефоне. Для вибрации используется вибрация телефона',
+      options: ['Ретро двойной бип (меандр 2 кГц)', 'Ясный длинный тон (затухание)', 'Механический тик (двойной щелчок)', 'Только вибрация (бесшумно)']
     },
     top1: 'Верх слева',
     top2: 'Верх по центру',
@@ -1333,6 +1455,7 @@ var I18N = {
     heading: 'Suunto Core Like -asetukset',
     submit: 'Tallenna',
     sections: {
+      SecChime: 'Tuntimerkki',
       SecRaise: 'Ranne ylös',
       SecAppearance: 'Ulkoasu',
       SecTopMid: 'Ylärivi ja päänäyttö',
@@ -1377,6 +1500,15 @@ var I18N = {
     Blink: {
       label: 'Vilkkuva kaksoispiste',
       description: 'Päivittää näytön joka sekunti — lisää akun kulutusta huomattavasti.'
+    },
+    HourlyChime: {
+      label: 'Tuntimerkki',
+      description: 'Oletus pois. Soittaa kerran tunnin alussa; hiljaa 23:00–07:00. Sääpäivitykset jatkuvat normaalisti'
+    },
+    ChimeSound: {
+      label: 'Merkin ääni',
+      description: 'Valitse vaihtoehto kuullaksesi esikatselun puhelimesta. Pelkkä värinä käyttää puhelimen värinää',
+      options: ['Retro-kaksoisääni (2 kHz neliöaalto)', 'Kirkas pitkä sävel (haipuu)', 'Mekaaninen tiksi (kaksoisnapaus)', 'Vain värinä (äänitön)']
     },
     top1: 'Ylhäällä vasen',
     top2: 'Ylhäällä keski',
@@ -1438,6 +1570,7 @@ var I18N = {
     heading: 'Ustawienia Suunto Core Like',
     submit: 'Zapisz',
     sections: {
+      SecChime: 'Sygnał pełnej godziny',
       SecRaise: 'Uniesienie nadgarstka',
       SecAppearance: 'Wygląd',
       SecTopMid: 'Górny pasek i główny ekran',
@@ -1482,6 +1615,15 @@ var I18N = {
     Blink: {
       label: 'Migający dwukropek',
       description: 'Odświeża ekran co sekundę — wyraźnie zwiększa zużycie baterii.'
+    },
+    HourlyChime: {
+      label: 'Sygnał pełnej godziny',
+      description: 'Domyślnie wyłączony. Jednorazowy sygnał o pełnej godzinie; cisza 23:00–07:00. Pogoda aktualizuje się nadal'
+    },
+    ChimeSound: {
+      label: 'Dźwięk sygnału',
+      description: 'Wybierz opcję, aby odsłuchać podgląd w telefonie. Opcja tylko wibracji używa wibracji telefonu',
+      options: ['Retro podwójny pik (fala prostokątna 2 kHz)', 'Czysty długi ton (zanikający)', 'Mechaniczne tyknięcie (podwójny klik)', 'Tylko wibracja (cicho)']
     },
     top1: 'Góra lewa',
     top2: 'Góra środek',
