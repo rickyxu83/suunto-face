@@ -1571,16 +1571,19 @@ var FxPreview = (function() {
       var WAVES = ['square', 'sine', 'triangle'];
       var GAIN_SCALE = CHIME_PRESETS.previewGain || 0.28;
       function envAt(seg, ms) {
-        if (seg.atk > 0 && ms < seg.atk) return ms / seg.atk;
-        if (seg.dec) {
-          var r = 1 - (ms - seg.atk) / (seg.ms - seg.atk);
-          return r > 0 ? r * r : 0;
+        var out;
+        if (seg.atk > 0 && ms < seg.atk) out = ms / seg.atk;
+        else if (seg.dec === 2 && seg.tau > 0) out = Math.exp(-ms / seg.tau);
+        else if (seg.dec === 1) {
+          var den = seg.ms - seg.atk;
+          var r = den > 0 ? Math.max(0, (seg.ms - ms) / den) : 0;
+          out = r * r;
+        } else out = 1;
+        if (seg.rel > 0 && seg.ms > seg.rel && ms > seg.ms - seg.rel) {
+          var cut = (seg.ms - ms) / seg.rel;
+          if (cut < out) out = cut;
         }
-        if (seg.rel > 0 && ms > seg.ms - seg.rel) {
-          var r2 = (seg.ms - ms) / seg.rel;
-          return r2 > 0 ? r2 : 0;
-        }
-        return 1;
+        return out;
       }
       function stopLive() {
         for (var i = 0; i < liveOscs.length; i++) {
@@ -1588,17 +1591,14 @@ var FxPreview = (function() {
         }
         liveOscs = [];
       }
-      function playSeg(seg, startSec, scale) {
+      function addComp(freq, wtype, seg, weight, wsum, startSec) {
         var osc = ctx.createOscillator();
         var g = ctx.createGain();
         var N = 64, curve = new Float32Array(N);
-        // Browser 'square' is band-limited like PolyBLEP square on watch — crisp and alias-free.
-        osc.type = (seg.w === 0) ? 'square' : (seg.w === 1 ? 'sine' : 'triangle');
-        osc.frequency.setValueAtTime(seg.f, startSec);
-        var peak = (seg.vol / 100) * GAIN_SCALE * scale;
-        for (var i = 0; i < N; i++) {
-          curve[i] = peak * envAt(seg, seg.ms * i / (N - 1));
-        }
+        osc.type = wtype === 0 ? 'square' : (wtype === 1 ? 'sine' : 'triangle');
+        osc.frequency.setValueAtTime(freq, startSec);
+        var peak = (seg.vol / 100) * GAIN_SCALE * (weight / wsum);
+        for (var i = 0; i < N; i++) curve[i] = peak * envAt(seg, seg.ms * i / (N - 1));
         g.gain.setValueCurveAtTime(curve, startSec, seg.ms / 1000);
         osc.connect(g);
         g.connect(ctx.destination);
@@ -1621,10 +1621,12 @@ var FxPreview = (function() {
           var t = ctx.currentTime + 0.03;
           for (var i = 0; i < preset.segs.length; i++) {
             var seg = preset.segs[i];
-            playSeg(seg, t, 1);
-            if (seg.h > 0) {
-              playSeg({ f: seg.f * 2, w: seg.w, ms: seg.ms, vol: seg.vol, atk: seg.atk, rel: seg.rel, dec: seg.dec }, t, seg.h / 100);
-            }
+            var hAbs = seg.h < 0 ? -seg.h : (seg.h || 0);
+            var f2g = seg.f2Gain || 0;
+            var wsum = 100 + hAbs + f2g;
+            addComp(seg.f, seg.w, seg, 100, wsum, t);
+            if (hAbs > 0) addComp(seg.h < 0 ? seg.f / 2 : seg.f * 2, 1, seg, hAbs, wsum, t);
+            if (seg.f2 > 0 && f2g > 0) addComp(seg.f2, 1, seg, f2g, wsum, t);
             t += (seg.ms + seg.gap) / 1000;
           }
         } catch (e) {}

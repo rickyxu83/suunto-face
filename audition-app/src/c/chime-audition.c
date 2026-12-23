@@ -1,4 +1,5 @@
 #include <pebble.h>
+#include <math.h>
 #include "chime_presets_gen.h"
 
 // Standalone Chime Audition watchapp (emery + gabbro).
@@ -27,12 +28,18 @@ static uint32_t s_seg_idx = 0, s_seg_pos = 0, s_nsegs = 0;
 static int s_pcm_sound = 0;
 static bool s_pcm_active = false;
 
-static const int8_t CHIME_SIN64[64] = {
-     0,  10,  20,  29,  38,  47,  55,  63,  70,  76,  82,  88,  92,  96,  98, 100,
-   100,  98,  96,  92,  88,  82,  76,  70,  63,  55,  47,  38,  29,  20,  10,   0,
-   -10, -20, -29, -38, -47, -55, -63, -70, -76, -82, -88, -92, -96, -98,-100,-100,
-   -98, -96, -92, -88, -82, -76, -70, -63, -55, -47, -38, -29, -20, -10
-};
+#include "chime_sin512.h"
+
+// High-precision interpolated sine (Q15 output, quantization spur < -55 dB).
+// O(1) integer ops — fast on Cortex-M without per-sample floating point.
+static inline int32_t chime_sin_q15(uint16_t ph) {
+  uint32_t idx_fp = (uint32_t)ph << 9; // ph * 512 in 16.16 fixed-point
+  uint32_t idx = idx_fp >> 16;         // 0..511
+  uint32_t rem = (idx_fp & 0xFFFFU);   // fraction in 1/65536
+  int32_t s0 = CHIME_SIN512[idx];
+  int32_t s1 = CHIME_SIN512[idx + 1];
+  return s0 + (int32_t)(((int64_t)(s1 - s0) * rem) >> 16);
+}
 
 static uint16_t chime_phase(uint32_t freq_hz, uint32_t sample_idx) {
   return (uint16_t)(((uint64_t)freq_hz * sample_idx * 65536ULL) / CHIME_PCM_SR) & 0xFFFFU;
@@ -64,45 +71,62 @@ static int32_t chime_next_sample(void) {
   int32_t v = 0;
   if (pos < tone_s) {
     int32_t env;
-    uint32_t atk_s = (uint32_t)seg->atk * (CHIME_PCM_SR / 1000U);
-    uint32_t rel_s = (uint32_t)seg->rel * (CHIME_PCM_SR / 1000U);
+    uint32_t spm = CHIME_PCM_SR / 1000U;
+    uint32_t atk_s = (uint32_t)seg->atk * spm;
+    uint32_t rel_s = (uint32_t)seg->rel * spm;
+    double t_ms = (double)pos / (double)spm;
     if (atk_s > 0 && pos < atk_s) {
       env = (int32_t)(pos * 1024U / atk_s);
-    } else if (seg->dec) {
-      uint32_t denom = tone_s > atk_s ? (tone_s - atk_s) : 1;
-      int32_t rem = (int32_t)(((tone_s > pos ? tone_s - pos : 0) * 1024ULL) / denom);
-      env = (rem * rem) / 1024;
-    } else if (rel_s > 0 && tone_s > rel_s && pos > tone_s - rel_s) {
-      env = (int32_t)((tone_s - pos) * 1024U / rel_s);
+    } else if (seg->dec == 2 && seg->tau > 0) {
+      env = (int32_t)(exp(-t_ms / (double)seg->tau) * 1024.0 + 0.5);
+    } else if (seg->dec == 1) {
+      double denom = (tone_s > atk_s) ? (double)(tone_s - atk_s) : 1.0;
+      double r = (double)((tone_s > pos) ? (tone_s - pos) : 0) / denom;
+      env = (int32_t)(r * r * 1024.0 + 0.5);
     } else {
       env = 1024;
     }
+    // Final linear release over rel_ms so both sustain and exponential tails end cleanly at 0.
+    if (rel_s > 0 && tone_s > rel_s && pos > tone_s - rel_s) {
+      int32_t cut = (int32_t)((tone_s - pos) * 1024ULL / rel_s);
+      if (cut < env) env = cut;
+    }
+    int32_t amp_base = 0;
     uint16_t ph1 = chime_phase(seg->f, pos);
-    int32_t amp_q15 = 0;
     if (seg->w == 1) {
-      amp_q15 = (int32_t)CHIME_SIN64[ph1 >> 10] * 327;
+      amp_base = chime_sin_q15(ph1 );
     } else if (seg->w == 0) {
-      // PolyBLEP square (identical math to PebbleOS native SpeakerWaveformSquare)
+      // PolyBLEP square (PebbleOS note_synth_sample algorithm; used for f < 3.8 kHz)
       uint32_t t = (uint32_t)(((uint64_t)seg->f * pos * 65536ULL) / CHIME_PCM_SR) & 0xFFFFU;
       uint32_t dt = (uint32_t)(((uint64_t)seg->f * 65536ULL) / CHIME_PCM_SR);
-      int32_t s = (t < 32768U) ? 32767 : -32767;
+      int32_t sq = (t < 32768U) ? 32767 : -32767;
       if (dt > 0 && dt < 32768U) {
-        s += chime_polyblep(t, dt);
-        s -= chime_polyblep(t ^ 0x8000U, dt);
+        sq += chime_polyblep(t, dt);
+        sq -= chime_polyblep(t ^ 0x8000U, dt);
       }
-      if (s > 32767) s = 32767;
-      if (s < -32768) s = -32768;
-      amp_q15 = s;
+      if (sq > 32767) sq = 32767;
+      if (sq < -32768) sq = -32768;
+      amp_base = sq;
     } else {
-      amp_q15 = (ph1 < 32768) ? ((int32_t)ph1 * 2 - 32768) : (98303 - (int32_t)ph1 * 2);
+      amp_base = (ph1 < 32768) ? ((int32_t)ph1 * 2 - 32768) : (98303 - (int32_t)ph1 * 2);
     }
-    // vol (0..100) maps to full-scale PCM peak: 100 -> +/-120 out of 127 (94.5% FS).
-    v = (int32_t)(((int64_t)amp_q15 * env * (seg->vol * 120)) / (32768LL * 1024LL * 100LL));
-    if (seg->h > 0 && seg->w == 1) {
-      uint16_t ph2 = (uint16_t)(ph1 * 2U);
-      int32_t s2_q15 = (int32_t)CHIME_SIN64[ph2 >> 10] * 327;
-      v += (int32_t)(((int64_t)s2_q15 * env * (seg->vol * 120 * seg->h)) / (32768LL * 1024LL * 10000LL));
+    // Weighted harmonic components sharing the SAME envelope, normalized by sum of weights.
+    int32_t w_base = 100;
+    int32_t h_abs = seg->h < 0 ? -(int32_t)seg->h : (int32_t)seg->h;
+    int32_t f2g = (int32_t)seg->f2Gain;
+    int64_t wsum = w_base + h_abs + f2g;
+    int64_t acc = (int64_t)amp_base * w_base;
+    if (h_abs > 0) {
+      uint32_t hfreq = (seg->h < 0) ? (seg->f / 2U) : (seg->f * 2U);
+      int32_t hq = chime_sin_q15(chime_phase(hfreq, pos) );
+      acc += (int64_t)hq * h_abs;
     }
+    if (seg->f2 > 0 && f2g > 0) {
+      int32_t f2q = chime_sin_q15(chime_phase(seg->f2, pos) );
+      acc += (int64_t)f2q * f2g;
+    }
+    // Full-scale peak = vol% of 120/127 (120 max); int64 divide BEFORE int32 cast.
+    v = (int32_t)((acc * env * (seg->vol * 120)) / (32768LL * 1024LL * wsum * 100LL));
   }
   s_seg_pos++;
   if (s_seg_pos >= win_s) {
