@@ -476,7 +476,7 @@ var FxPreview = (function() {
   // 示例数据（预览专用，与真机无关）
   var DEMO = { steps: 6842, hr: 72, batt: 85, tempC: 3, tlow: -3, thigh: 9,
                hum: 62, wind: 4, trend: [3,2,1,0,-1,-2,-3,-2,-1,0,2,4,6],
-               dist: '4.8k', kcal: '312', sleep: '7h12', hrv: '48ms', alarm: '07:30' };
+               dist: '4.8k', kcal: '312', sleep: '7h12', alarm: '07:30' };
 
   function renderFace(S) {
     var VW = S.round ? 260 : 200, VH = S.round ? 260 : 228;
@@ -837,8 +837,8 @@ var FxPreview = (function() {
       function cols(yLabel, yVal) {
         var xs = S.round ? [50, 90, 130, 170] : [2, 51, 100, 149];
         var ws = S.round ? [40, 40, 40, 40] : [49, 49, 49, 49];
-        var labs = ['DIST', 'KCAL', 'SLEEP', 'HRV'];
-        var vals = [DEMO.dist, DEMO.kcal, DEMO.sleep, DEMO.hrv];
+        var labs = ['DIST', 'KCAL', 'SLEEP', 'BPM'];
+        var vals = [DEMO.dist, DEMO.kcal, DEMO.sleep, String(DEMO.hr)];
         labs.forEach(function(l, i) {
           text(l, xs[i] + ws[i] / 2, yLabel + 7.5, 12, false, 'center');
           text(vals[i], xs[i] + ws[i] / 2, yVal + 8, 12, true, 'center');

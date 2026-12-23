@@ -1607,7 +1607,7 @@ static void draw_page_fit(GContext *ctx, time_t now, bool single_page) {
   }
 #endif
 
-  char dist_str[16], kcal_str[16], sleep_str[16], hrv_str[16];
+  char dist_str[16], kcal_str[16], sleep_str[16], bpm_str[16];
   if (metric_available(HealthMetricWalkedDistanceMeters, today, now)) {
     int meters = (int)health_service_sum(HealthMetricWalkedDistanceMeters, today, now);
     if (meters >= 1000) {
@@ -1641,17 +1641,18 @@ static void draw_page_fit(GContext *ctx, time_t now, bool single_page) {
     snprintf(sleep_str, sizeof(sleep_str), "--");
   }
 
-  uint16_t hrv_ms = health_service_peek_hrv_ppi_ms();
-  if (hrv_ms > 0) {
-    snprintf(hrv_str, sizeof(hrv_str), "%dms", (int)hrv_ms);
+  // HRV removed (v0.9.38 drop-HRV): replace 4th cell with live heart rate (BPM).
+  int hr_now = current_hr_bpm(now);
+  if (hr_now > 0) {
+    snprintf(bpm_str, sizeof(bpm_str), "%d", hr_now);
   } else {
-    snprintf(hrv_str, sizeof(hrv_str), "--");
+    snprintf(bpm_str, sizeof(bpm_str), "--");
   }
 
   draw_4col_cell(ctx, 0, y_label, y_val, "DIST", dist_str);
   draw_4col_cell(ctx, 1, y_label, y_val, "KCAL", kcal_str);
   draw_4col_cell(ctx, 2, y_label, y_val, "SLEEP", sleep_str);
-  draw_4col_cell(ctx, 3, y_label, y_val, "HRV", hrv_str);
+  draw_4col_cell(ctx, 3, y_label, y_val, "BPM", bpm_str);
 }
 
 // Suunto Core 12-hour AM/PM badge: 1-dot-thick dot-matrix (3x6 + 1 gap + 5x6 = 9x6)
@@ -2711,7 +2712,8 @@ static void battery_handler(BatteryChargeState state) {
 }
 
 static void health_handler(HealthEventType event, void *context) {
-  if (event == HealthEventHRVUpdate || event == HealthEventHeartRateUpdate) {
+  // HRV events removed; merged health refresh keeps heart-rate updates.
+  if (event == HealthEventHeartRateUpdate) {
     if (s_canvas) layer_mark_dirty(s_canvas);
   }
 }
@@ -3261,9 +3263,9 @@ static void init(void) {
   s_batt_pct = battery_state_service_peek().charge_percent;
   battery_state_service_subscribe(battery_handler);
   tick_timer_service_subscribe(MINUTE_UNIT, tick_handler);
+  // Keep merged health subscription for heart-rate updates; no HRV sampling request.
   if (health_service_events_subscribe(health_handler, NULL)) {
     s_health_subscribed = true;
-    health_service_set_hrv_sample_period(60);
   }
   apply_night_gate();
   apply_tap_settings();
@@ -3302,7 +3304,6 @@ static void deinit(void) {
     s_hw_tap_subscribed = false;
   }
   if (s_health_subscribed) {
-    health_service_set_hrv_sample_period(0);
     health_service_events_unsubscribe();
     s_health_subscribed = false;
   }
