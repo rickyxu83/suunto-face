@@ -121,12 +121,12 @@ var I18N = {
     },
     HourlyChime: {
       label: '整点报时',
-      description: '默认关闭。开启后每逢整点提醒一次；23:00–07:00 夜间时段不提醒，天气更新不受影响'
+      description: '默认关闭，23:00–07:00 不响且天气照常。注意：系统自带「Hourly Notice（整点提示）」是独立震动且本表盘读不到其开关；同开会「系统震动+表盘响铃」叠加。如嫌重复，请在手表 设置→Sounds & Haptics→Hourly Notice 设为 None/Disabled（选「只震动」时尤其建议关闭）'
     },
     ChimeSound: {
       label: '报时音效',
-      description: '选音效时由手机试听声音；只震动项以手机震动代替试听，手表效果以真机为准',
-      options: ['复古双响（2kHz 方波哔-哔）', '清亮长鸣（单响渐弱）', '机械滴答（短促双击）', '只震动（静音提醒）']
+      description: '选音效时手机按与手表完全相同的频率/时长/间隔/波形参数合成试听；只震动以手机震动代替',
+      options: ['卡西欧声（2kHz 双响哔-哔）', '颂拓声（清亮长鸣）', '佳明声（4kHz 三连脆响）', '天美时声（三连升调）', '精工声（清脆单响）', '西铁城声（宽间隔双响）', '苹果表声（柔和叮咚）', '机械滴答（短促双击）', '只震动（静音提醒）']
     },
     top1: '顶部左格',
     top2: '顶部中格',
@@ -236,12 +236,12 @@ var I18N = {
     },
     HourlyChime: {
       label: '整點報時',
-      description: '預設關閉。開啟後每逢整點提醒一次；23:00–07:00 夜間時段不提醒，天氣更新不受影響'
+      description: '預設關閉，23:00–07:00 不響且天氣照常。注意：系統自帶「Hourly Notice」為獨立震動且本錶盤讀不到其開關；同開會震+響疊加。建議到 手錶 設定→Sounds & Haptics→Hourly Notice 設為 None/Disabled 避免重複'
     },
     ChimeSound: {
       label: '報時音效',
-      description: '選音效時由手機試聽聲音；只震動項以手機震動代替試聽，手錶效果以真機為準',
-      options: ['復古雙響（2kHz 方波嗶-嗶）', '清亮長鳴（單響漸弱）', '機械滴答（短促雙擊）', '只震動（靜音提醒）']
+      description: '選音效時手機按與手錶完全相同的頻率/時長/間隔/波形參數合成試聽；只震動以手機震動代替',
+      options: ['卡西歐聲（2kHz 雙響嗶-嗶）', '頌拓聲（清亮長鳴）', '佳明聲（4kHz 三連脆響）', '天美時聲（三連升調）', '精工聲（清脆單響）', '西鐵城聲（寬間隔雙響）', '蘋果錶聲（柔和叮咚）', '機械滴答（短促雙擊）', '只震動（靜音提醒）']
     },
     top1: '頂部左格',
     top2: '頂部中格',
@@ -351,12 +351,12 @@ var I18N = {
     },
     HourlyChime: {
       label: 'Hourly Chime',
-      description: 'Off by default. Chimes once on the hour; silent 23:00–07:00. Weather updates are unaffected'
+      description: 'Off by default, silent 23:00–07:00, weather unaffected. Note: the watch OS "Hourly Notice" is an independent vibration we cannot read or disable; both on = vibration + sound together. To avoid repeats, set Settings → Sounds & Haptics → Hourly Notice to None/Disabled'
     },
     ChimeSound: {
       label: 'Chime Sound',
-      description: 'Tap a sound option to preview on your phone. Vibration-only previews with a phone buzz; check real watch playback',
-      options: ['Retro Double (2 kHz square beep-beep)', 'Bright Long Chime (single decaying tone)', 'Mechanical Ticks (double click)', 'Vibration Only (silent)']
+      description: 'Same frequency / length / gap / waveform parameters as the watch, synthesized on your phone; Vibration-only uses phone buzz',
+      options: ['Casio-style (2 kHz double beep)', 'Suunto-style (clear long chime)', 'Garmin-style (4 kHz triple pip)', 'Timex-style (3-note rise)', 'Seiko-style (crisp single beep)', 'Citizen-style (spaced double beep)', 'Apple Watch-style (soft chime)', 'Mechanical tick (double click)', 'Vibration only (silent)']
     },
     top1: 'Top Left',
     top2: 'Top Center',
@@ -466,12 +466,12 @@ var I18N = {
     },
     HourlyChime: {
       label: '時報',
-      description: '初期設定はオフ。毎時00分に1回鳴ります。23:00–07:00は鳴らず、天気更新は継続します'
+      description: '初期設定オフ。23:00–07:00は鳴らず天気更新も継続。注意：OS標準「Hourly Notice」は独立した振動で当表盤からは参照不可。両方ONだと振動＋音が重なります。重複を避けるには 設定→Sounds & Haptics→Hourly Notice を None/Disabled に'
     },
     ChimeSound: {
       label: '時報音',
-      description: '選択時にスマホで試聴します。バイブのみはスマホ振動で代替（実際の感覚は腕時計で確認）',
-      options: ['レトロ2連音（2kHz 矩形波 ピピ）', 'クリアな長音（減衰ベル）', '機械式カチッ（2連クリック）', 'バイブのみ（無音）']
+      description: '時計と同一の周波数・長さ・間隔・波形パラメータでスマホ合成試聴。バイブのみはスマホ振動で代替',
+      options: ['カシオ風（2kHz 2連ビープ）', 'スント風（澄んだ長音）', 'ガーミン風（4kHz 3連短音）', 'タイメックス風（3連上昇音）', 'セイコー風（クリア単音）', 'シチズン風（間隔広め2音）', 'Apple Watch風（柔らかなチャイム）', '機械ティック（短い2連音）', 'バイブのみ（無音）']
     },
     top1: '上部（左）',
     top2: '上部（中央）',
@@ -581,12 +581,12 @@ var I18N = {
     },
     HourlyChime: {
       label: '정시 알림',
-      description: '기본 꺼짐. 매시 정각에 한 번 울립니다. 23:00–07:00에는 울리지 않으며 날씨 업데이트는 계속됩니다'
+      description: '기본 꺼짐, 23:00–07:00 무음, 날씨 업데이트 정상. 참고: OS 기본 "Hourly Notice"는 별도 진동이며 시계에서 상태를 읽을 수 없음. 동시 사용 시 진동+소리 중복. 중복 방지: 설정→Sounds & Haptics→Hourly Notice 를 None/Disabled 로'
     },
     ChimeSound: {
       label: '알림음',
-      description: '항목 선택 시 휴폰에서 미리 들을 수 있습니다. 진동 전용은 휴폰 진동으로 대체하며 실제 느낌은 시계에서 확인',
-      options: ['레트로 두 번 신호(2kHz 구형파 삐-삐)', '맑은 장음(단일 잔향)', '기계식 틱(짧은 두 타격)', '진동만(무음)']
+      description: '시계와 동일한 주파수/길이/간격/파형 값으로 폰에서 합성 미리듣기. 진동 전용은 휴폰 진동 대체',
+      options: ['카시오 스타일(2kHz 2중음)', '순토 스타일(맑은 장음)', '가민 스타일(4kHz 3연타)', '타임 스타일(3음 상승)', '세이코 스타일(선명 단음)', '시티즌 스타일(간격 넓은 2중음)', 'Apple Watch 스타일(부드러운 종소리)', '기계 틱(짧은 2타격)', '진동만(무음)']
     },
     top1: '상단 왼쪽',
     top2: '상단 가운데',
@@ -696,12 +696,12 @@ var I18N = {
     },
     HourlyChime: {
       label: 'Stündliches Zeichen',
-      description: 'Standardmäßig aus. Erklingt einmal zur vollen Stunde; 23:00–07:00 still, Wetter bleibt aktiv'
+      description: 'Standard aus, still 23:00–07:00, Wetter unverändert. Hinweis: Die System-"Hourly Notice" ist eine unabhängige Vibration, deren Schalter die App nicht lesen kann. Zusammen = Vibration + Ton. Doppelung vermeiden: Einstellungen → Sounds & Haptics → Hourly Notice auf None/Disabled'
     },
     ChimeSound: {
       label: 'Tonart',
-      description: 'Option antippen für Vorschau auf dem Telefon. Nur Vibration nutzt Telefonvibration; am Gerät prüfen',
-      options: ['Retro-Doppelsignal (2-kHz-Rechteck)', 'Heller Langton (ein Ton klingt aus)', 'Mechanisches Ticken (Doppelklick)', 'Nur Vibration (still)']
+      description: 'Exakt gleiche Frequenz-, Längen-, Pausen- und Wellenparameter wie die Uhr, auf dem Telefon synthetisiert; nur Vibration nutzt Telefonvibration',
+      options: ['Casio-Stil (2-kHz-Doppelbeep)', 'Suunto-Stil (klarer Langton)', 'Garmin-Stil (4-kHz-Tripelton)', 'Timex-Stil (3 steigende Töne)', 'Seiko-Stil (präziser Einzelton)', 'Citizen-Stil (weiter Doppelbeep)', 'Apple-Watch-Stil (sanfter Klang)', 'Mechanisches Ticken', 'Nur Vibration']
     },
     top1: 'Oben links',
     top2: 'Oben Mitte',
@@ -813,12 +813,12 @@ var I18N = {
     },
     HourlyChime: {
       label: 'Carillon horaire',
-      description: 'Désactivé par défaut. Un carillon à l’heure pile ; muet de 23h à 7h, météo non affectée'
+      description: 'Désactivé par défaut, muet 23h–7h, météo inchangée. Note : le « Hourly Notice » du système est une vibration indépendante que la montre ne peut pas lire ; les deux ensemble = vibration + son. Pour éviter les doublons : Réglages → Sounds & Haptics → Hourly Notice sur None/Disabled'
     },
     ChimeSound: {
       label: 'Son du carillon',
-      description: 'Choisissez une option pour un aperçu sur le téléphone. Le mode vibration utilise la vibration du téléphone',
-      options: ['Double bip rétro (onde carrée 2 kHz)', 'Longue note claire (décroissance)', 'Tic-tac mécanique (double clic)', 'Vibration seule (silencieux)']
+      description: 'Mêmes paramètres (fréquence, durée, intervalle, forme d’onde) que la montre, synthétisés sur le téléphone ; vibration seule = vibreur du téléphone',
+      options: ['Style Casio (double bip 2 kHz)', 'Style Suunto (note longue)', 'Style Garmin (triple bip 4 kHz)', 'Style Timex (3 notes montantes)', 'Style Seiko (bip simple précis)', 'Style Citizen (double bip espacé)', 'Style Apple Watch (carillon doux)', 'Tic mécanique', 'Vibration seule']
     },
     top1: 'Haut gauche',
     top2: 'Haut centre',
@@ -928,12 +928,12 @@ var I18N = {
     },
     HourlyChime: {
       label: 'Aviso de hora',
-      description: 'Desactivado por defecto. Suena una vez en punto; sin aviso de 23:00 a 07:00. El tiempo meteorológico no cambia'
+      description: 'Desactivado por defecto, silencio 23:00–07:00, meteorología normal. Nota: el «Hourly Notice» del sistema es una vibración independiente que no podemos leer; activos ambos = vibración + sonido. Evita duplicados en Ajustes → Sounds & Haptics → Hourly Notice: None/Disabled'
     },
     ChimeSound: {
       label: 'Sonido del aviso',
-      description: 'Elige una opción para escuchar la vista previa en el teléfono. Solo vibración usa la del teléfono',
-      options: ['Doble bip retro (onda cuadrada 2 kHz)', 'Nota larga clara (cola suave)', 'Tic mecánico (doble clic)', 'Solo vibración (silencioso)']
+      description: 'Mismos parámetros de frecuencia, duración, intervalo y forma de onda que el reloj, sintetizados en el teléfono',
+      options: ['Estilo Casio (doble bip 2 kHz)', 'Estilo Suunto (nota larga)', 'Estilo Garmin (triple bip 4 kHz)', 'Estilo Timex (3 tonos ascendentes)', 'Estilo Seiko (bip único nítido)', 'Estilo Citizen (doble bip separado)', 'Estilo Apple Watch (campana suave)', 'Tic mecánico', 'Solo vibración']
     },
     top1: 'Superior izquierda',
     top2: 'Superior centro',
@@ -1043,12 +1043,12 @@ var I18N = {
     },
     HourlyChime: {
       label: 'Segnalazione oraria',
-      description: 'Disattivata di default. Suona una volta ogni ora; niente suono 23:00–07:00. Meteo invariato'
+      description: 'Spento di default, muto 23:00–07:00, meteo invariato. Nota: l’"Hourly Notice" di sistema è una vibrazione indipendente che non possiamo leggere; insieme = vibrazione + suono. Per evitare doppioni: Impostazioni → Sounds & Haptics → Hourly Notice su None/Disabled'
     },
     ChimeSound: {
       label: 'Suono',
-      description: 'Scegli una voce per l’anteprima sul telefono. Solo vibrazione usa la vibrazione del telefono',
-      options: ['Doppio bip retrò (onda quadra 2 kHz)', 'Nota lunga brillante (dissolvenza)', 'Tic meccanico (doppio clic)', 'Solo vibrazione (silenzioso)']
+      description: 'Stessi parametri di frequenza, durata, intervallo e onda del watch, sintetizzati sul telefono',
+      options: ['Stile Casio (doppio bip 2 kHz)', 'Stile Suunto (nota lunga)', 'Stile Garmin (triplo bip 4 kHz)', 'Stile Timex (3 toni ascendenti)', 'Stile Seiko (bip singolo netto)', 'Stile Citizen (doppio bip distanziato)', 'Stile Apple Watch (carillon morbido)', 'Tic meccanico', 'Solo vibrazione']
     },
     top1: 'In alto a sinistra',
     top2: 'In alto al centro',
@@ -1158,12 +1158,12 @@ var I18N = {
     },
     HourlyChime: {
       label: 'Aviso de hora cheia',
-      description: 'Desativado por padrão. Toca uma vez na hora exata; silêncio das 23:00 às 07:00. Meteorologia continua normal'
+      description: 'Desligado por padrão, silêncio 23:00–07:00, meteorologia normal. Nota: o "Hourly Notice" do sistema é uma vibração independente que não podemos ler; ambos ligados = vibração + som. Para evitar duplicados: Definições → Sounds & Haptics → Hourly Notice em None/Disabled'
     },
     ChimeSound: {
       label: 'Som do aviso',
-      description: 'Escolha uma opção para pré-ouvir no telefone. Vibração apenas usa a vibração do telefone',
-      options: ['Bipe duplo retrô (onda quadrada 2 kHz)', 'Nota longa brilhante (decaimento)', 'Tique mecânico (duplo clique)', 'Só vibração (silencioso)']
+      description: 'Mesmos parâmetros de frequência, duração, intervalo e onda do relógio, sintetizados no telefone',
+      options: ['Estilo Casio (bipe duplo 2 kHz)', 'Estilo Suunto (nota longa)', 'Estilo Garmin (triplo bipe 4 kHz)', 'Estilo Timex (3 notas ascendentes)', 'Estilo Seiko (bipe único nítido)', 'Estilo Citizen (bipe duplo espaçado)', 'Estilo Apple Watch (sino suave)', 'Tique mecânico', 'Só vibração']
     },
     top1: 'Topo esquerda',
     top2: 'Topo centro',
@@ -1273,12 +1273,12 @@ var I18N = {
     },
     HourlyChime: {
       label: 'Uurlijkse melding',
-      description: 'Standaard uit. Klinkt één keer per heel uur; stil van 23:00–07:00. Weerupdates gaan door'
+      description: 'Standaard uit, stil 23:00–07:00, weer ongemoeid. Let op: de systeem-"Hourly Notice" is een onafhankelijke trilling die we niet kunnen uitlezen; samen = trilling + geluid. Voorkom dubbele meldingen via Instellingen → Sounds & Haptics → Hourly Notice: None/Disabled'
     },
     ChimeSound: {
       label: 'Meldingstoon',
-      description: 'Kies een optie voor een voorproefje op je telefoon. Alleen trillen gebruikt telefoontrilling',
-      options: ['Retro dubbelpiep (2 kHz blokgolf)', 'Heldere lange toon (uitsterf)', 'Mechanische tik (dubbele klik)', 'Alleen trillen (stil)']
+      description: 'Dezelfde frequentie, lengte, pauze en golfvorm als de klok, gesynthetiseerd op je telefoon',
+      options: ['Casio-stijl (dubbele piep 2 kHz)', 'Suunto-stijl (heldere lange toon)', 'Garmin-stijl (4 kHz triple)', 'Timex-stijl (3 stijgende tonen)', 'Seiko-stijl (heldere enkele piep)', 'Citizen-stijl (ruime dubbele piep)', 'Apple Watch-stijl (zacht belletje)', 'Mechanische tik', 'Alleen trillen']
     },
     top1: 'Linksboven',
     top2: 'Middenboven',
@@ -1388,12 +1388,12 @@ var I18N = {
     },
     HourlyChime: {
       label: 'Сигнал каждый час',
-      description: 'По умолчанию выкл. Один сигнал в начале часа; тихо с 23:00 до 07:00. Погода обновляется как обычно'
+      description: 'По умолчанию выкл., тихо 23:00–07:00, погода идёт. Внимание: системный «Hourly Notice» — независимая вибрация, её переключатель нам недоступен; при двух вкл. будет вибрация + звук. Отключите повтор: Настройки → Sounds & Haptics → Hourly Notice → None/Disabled'
     },
     ChimeSound: {
       label: 'Звук сигнала',
-      description: 'Выберите вариант для прослушивания на телефоне. Для вибрации используется вибрация телефона',
-      options: ['Ретро двойной бип (меандр 2 кГц)', 'Ясный длинный тон (затухание)', 'Механический тик (двойной щелчок)', 'Только вибрация (бесшумно)']
+      description: 'Те же частота, длительность, паузы и форма волны, что на часах, синтез на телефоне; вибрация = вибрация телефона',
+      options: ['Стиль Casio (двойной бип 2 кГц)', 'Стиль Suunto (длинный тон)', 'Стиль Garmin (тройной бип 4 кГц)', 'Стиль Timex (3 ноты вверх)', 'Стиль Seiko (чистый одиночный бип)', 'Стиль Citizen (двойной бип с паузой)', 'Стиль Apple Watch (мягкий перезвон)', 'Механический тик', 'Только вибрация']
     },
     top1: 'Верх слева',
     top2: 'Верх по центру',
@@ -1503,12 +1503,12 @@ var I18N = {
     },
     HourlyChime: {
       label: 'Tuntimerkki',
-      description: 'Oletus pois. Soittaa kerran tunnin alussa; hiljaa 23:00–07:00. Sääpäivitykset jatkuvat normaalisti'
+      description: 'Oletus pois, hiljaa 23:00–07:00, sää normaalisti. Huom: järjestelmän "Hourly Notice" on itsenäinen tärinä, jota emme voi lukea; molemmat päällä = tärinä + ääni. Vältä tuplaus: Asetukset → Sounds & Haptics → Hourly Notice → None/Disabled'
     },
     ChimeSound: {
       label: 'Merkin ääni',
-      description: 'Valitse vaihtoehto kuullaksesi esikatselun puhelimesta. Pelkkä värinä käyttää puhelimen värinää',
-      options: ['Retro-kaksoisääni (2 kHz neliöaalto)', 'Kirkas pitkä sävel (haipuu)', 'Mekaaninen tiksi (kaksoisnapaus)', 'Vain värinä (äänitön)']
+      description: 'Sama taajuus, kesto, tauko ja aaltomuoto kuin kellolla, syntetisoitu puhelimessa',
+      options: ['Casio-tyyli (2 kHz kaksoisääni)', 'Suunto-tyyli (kirkas pitkä ääni)', 'Garmin-tyyli (4 kHz kolmoisääni)', 'Timex-tyyli (3 nousevaa säveltä)', 'Seiko-tyyli (tarkka yksittäisääni)', 'Citizen-tyyli (harvempi kaksoisääni)', 'Apple Watch -tyyli (pehmeä sointi)', 'Mekaaninen tiksi', 'Vain värinä']
     },
     top1: 'Ylhäällä vasen',
     top2: 'Ylhäällä keski',
@@ -1618,12 +1618,12 @@ var I18N = {
     },
     HourlyChime: {
       label: 'Sygnał pełnej godziny',
-      description: 'Domyślnie wyłączony. Jednorazowy sygnał o pełnej godzinie; cisza 23:00–07:00. Pogoda aktualizuje się nadal'
+      description: 'Domyślnie wył., cisza 23:00–07:00, pogoda bez zmian. Uwaga: systemowe „Hourly Notice” to niezależna wibracja, której nie możemy odczytać; oba włączone = wibracja + dźwięk. Aby uniknąć dubletów: Ustawienia → Sounds & Haptics → Hourly Notice → None/Disabled'
     },
     ChimeSound: {
       label: 'Dźwięk sygnału',
-      description: 'Wybierz opcję, aby odsłuchać podgląd w telefonie. Opcja tylko wibracji używa wibracji telefonu',
-      options: ['Retro podwójny pik (fala prostokątna 2 kHz)', 'Czysty długi ton (zanikający)', 'Mechaniczne tyknięcie (podwójny klik)', 'Tylko wibracja (cicho)']
+      description: 'Te same parametry częstotliwości, czasu, przerw i przebiegu co w zegarku, syntezowane na telefonie',
+      options: ['Styl Casio (podwójny pik 2 kHz)', 'Styl Suunto (długi ton)', 'Styl Garmin (potrójny pik 4 kHz)', 'Styl Timex (3 rosnące tony)', 'Styl Seiko (wyraźny pojedynczy pik)', 'Styl Citizen (rozłożony podwójny pik)', 'Styl Apple Watch (łagodny dzwonek)', 'Mechaniczne tyknięcie', 'Tylko wibracja']
     },
     top1: 'Góra lewa',
     top2: 'Góra środek',

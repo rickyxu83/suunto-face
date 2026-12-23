@@ -1,5 +1,6 @@
 var Clay = require('@rebble/clay');
 var i18nData = require('./i18n');
+var CHIME_PRESETS = require('../common/chime-presets.json');
 var I18N = i18nData.I18N;
 var LANG_OPTIONS = i18nData.LANG_OPTIONS;
 
@@ -357,17 +358,22 @@ var clayConfig = [
         messageKey: 'HourlyChime',
         defaultValue: false,
         label: '整点报时',
-        description: '默认关闭。开启后每逢整点提醒一次；23:00–07:00 夜间时段不提醒，天气更新不受影响'
+        description: '默认关闭，23:00–07:00 不响且天气照常。注意：系统自带「Hourly Notice」是独立震动、表盘无法读取其开关；同开会震+响叠加，建议去系统 设置→Sounds & Haptics→Hourly Notice 设为 None/Disabled 避免重复'
       },
       {
         type: 'select',
         messageKey: 'ChimeSound',
         defaultValue: '0',
         label: '报时音效',
-        description: '选音效时由手机试听声音；手表端扬声器播放（只震动项由手机震动代替试听，以真机为准）',
+        description: '选音效时手机按与手表完全相同的频率/时长/间隔/波形参数合成试听；只震动以手机震动代替',
         options: [
-          { label: '复古双响（2kHz 方波哔-哔）', value: '0' },
-          { label: '清亮长鸣（单响渐弱）', value: '1' },
+          { label: '卡西欧声（2kHz 双响哔-哔）', value: '0' },
+          { label: '颂拓声（清亮长鸣）', value: '1' },
+          { label: '佳明声（4kHz 三连脆响）', value: '4' },
+          { label: '天美时声（三连升调）', value: '5' },
+          { label: '精工声（清脆单响）', value: '6' },
+          { label: '西铁城声（宽间隔双响）', value: '7' },
+          { label: '苹果表声（柔和叮咚）', value: '8' },
           { label: '机械滴答（短促双击）', value: '2' },
           { label: '只震动（静音提醒）', value: '3' }
         ]
@@ -415,7 +421,7 @@ var clayConfig = [
  * 200x228 canvas 逐帧复刻（hash/缓动/时长表全部 1:1，字体布局取 rect
  * 标准四页 DATE 页；系统字体用近似 sans 度量，点阵字体用同一份字表）。
  * ======================================================================== */
-function customClayFn() {
+function customClayFnBody() {
 var FxPreview = (function() {
   var DUR = { 9: 750, 10: 950, 14: 1150, 15: 850 };
   var ACC = {
@@ -1557,33 +1563,53 @@ var FxPreview = (function() {
       cv.addEventListener('click', replay);
       setTimeout(replay, 300);
     })();
-    // Hourly chime sound preview in the settings page (phone WebAudio).
-    // Runs on a user-initiated select change so WebView audio unlock rules apply.
+    // Hourly chime sound preview — driven by the EXACT same CHIME_PRESETS JSON
+    // table (frequency / duration / gap / waveform / envelope / harmonic) as C PCM.
     (function setupChimePreview() {
       var AC = window.AudioContext || window.webkitAudioContext;
       var ctx = null, liveOscs = [];
+      var WAVES = ['square', 'sine', 'triangle'];
+      var GAIN_SCALE = CHIME_PRESETS.previewGain || 0.28;
+      function envAt(seg, ms) {
+        if (seg.atk > 0 && ms < seg.atk) return ms / seg.atk;
+        if (seg.dec) {
+          var r = 1 - (ms - seg.atk) / (seg.ms - seg.atk);
+          return r > 0 ? r * r : 0;
+        }
+        if (seg.rel > 0 && ms > seg.ms - seg.rel) {
+          var r2 = (seg.ms - ms) / seg.rel;
+          return r2 > 0 ? r2 : 0;
+        }
+        return 1;
+      }
       function stopLive() {
         for (var i = 0; i < liveOscs.length; i++) {
           try { liveOscs[i].stop(); } catch (e) {}
         }
         liveOscs = [];
       }
-      function tone(freq, type, start, dur, peak) {
+      function playSeg(seg, startSec, scale) {
         var osc = ctx.createOscillator();
         var g = ctx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, start);
-        g.gain.setValueAtTime(0.0001, start);
-        g.gain.linearRampToValueAtTime(peak, start + 0.004);
-        g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+        var N = 64, curve = new Float32Array(N);
+        osc.type = WAVES[seg.w] || 'square';
+        osc.frequency.setValueAtTime(seg.f, startSec);
+        var peak = (seg.vol / 100) * GAIN_SCALE * scale;
+        for (var i = 0; i < N; i++) {
+          curve[i] = peak * envAt(seg, seg.ms * i / (N - 1));
+        }
+        g.gain.setValueCurveAtTime(curve, startSec, seg.ms / 1000);
         osc.connect(g);
         g.connect(ctx.destination);
-        osc.start(start);
-        osc.stop(start + dur + 0.01);
+        osc.start(startSec);
+        osc.stop(startSec + seg.ms / 1000 + 0.01);
         liveOscs.push(osc);
       }
       function playPhonePreview(mode) {
-        if (mode === '3') {
+        var preset = CHIME_PRESETS.sounds[parseInt(mode, 10)];
+        if (!preset) preset = CHIME_PRESETS.sounds[0];
+        stopLive();
+        if (preset.vibe) {
           try { if (navigator.vibrate) navigator.vibrate([70, 90, 140]); } catch (e) {}
           return;
         }
@@ -1591,19 +1617,14 @@ var FxPreview = (function() {
         try {
           if (!ctx) ctx = new AC();
           if (ctx.resume) ctx.resume();
-          stopLive();
           var t = ctx.currentTime + 0.03;
-          if (mode === '0') {
-            tone(2048, 'square', t, 0.096, 0.2);
-            tone(2048, 'square', t + 0.16, 0.096, 0.2);
-          } else if (mode === '1') {
-            tone(1760, 'sine', t, 0.8, 0.25);
-            tone(3520, 'sine', t, 0.5, 0.06);
-          } else {
-            tone(3200, 'square', t, 0.015, 0.14);
-            tone(820, 'sine', t, 0.035, 0.2);
-            tone(3200, 'square', t + 0.14, 0.015, 0.14);
-            tone(820, 'sine', t + 0.14, 0.035, 0.2);
+          for (var i = 0; i < preset.segs.length; i++) {
+            var seg = preset.segs[i];
+            playSeg(seg, t, 1);
+            if (seg.h > 0) {
+              playSeg({ f: seg.f * 2, w: seg.w, ms: seg.ms, vol: seg.vol, atk: seg.atk, rel: seg.rel, dec: seg.dec }, t, seg.h / 100);
+            }
+            t += (seg.ms + seg.gap) / 1000;
           }
         } catch (e) {}
       }
@@ -1637,6 +1658,10 @@ var FxPreview = (function() {
   });
 }
 
+var customClayFn = new Function(
+  'return function customClayFn() { var CHIME_PRESETS = ' + JSON.stringify(CHIME_PRESETS) + ';\n' +
+  customClayFnBody.toString().replace(/^[^{]*\{/, '').replace(/\}\s*$/, '') + '\n};'
+)();
 var clay = new Clay(clayConfig, customClayFn, {
   autoHandleEvents: false,
   userData: { i18n: I18N }

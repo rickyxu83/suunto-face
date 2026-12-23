@@ -66,10 +66,16 @@
 #define PERSIST_HOURLY_CHIME 54
 #define PERSIST_CHIME_SOUND 55
 
-// Hourly chime sound styles (no brand names in UI):
-// 0 = retro 2 kHz square double beep, 1 = bright long single chime,
-// 2 = mechanical tick-tock, 3 = vibration only.
-enum { CHIME_DOUBLE = 0, CHIME_LONG = 1, CHIME_TICK = 2, CHIME_VIBE = 3, CHIME_COUNT = 4 };
+// Hourly chime sound styles (brand-inspired names in settings UI only;
+// store listing copy stays generic):
+// 0 = Casio-style 2 kHz square double beep, 1 = Suunto-style long chime,
+// 2 = mechanical tick-tock, 3 = vibration only (fixed value — do NOT renumber
+// persisted selections from earlier dev builds),
+// 4 = Garmin-style 4 kHz triple pip, 5 = Timex-style triple rise, 6 = Seiko-style crisp single,
+enum { CHIME_DOUBLE = 0, CHIME_LONG = 1, CHIME_TICK = 2, CHIME_VIBE = 3,
+// 7 = Citizen-style spaced double, 8 = Apple-Watch-style soft chime.
+       CHIME_GARMIN = 4, CHIME_TIMEX = 5, CHIME_SEIKO = 6, CHIME_CITIZEN = 7, CHIME_APPLE = 8,
+       CHIME_COUNT = 9 };
 
 enum { CELL_STEPS, CELL_HR, CELL_BATT, CELL_TEMP, CELL_DATE, CELL_NONE };
 enum { MID_TIME, MID_STEPS, MID_HR };
@@ -2487,12 +2493,14 @@ static void apply_night_gate(void) {
 }
 
 // ---------------- Hourly chime (speaker PCM @ 8 kHz 8-bit mono) ----------------
-// Non-blocking streamer: a 15 ms pump feeds 32 ms stages into the speaker
-// FIFO and handles partial writes. Total chime length <= 0.8 s (6400 bytes).
+// Segment tables come from chime_presets_gen.h, auto-generated from the SAME
+// src/common/chime-presets.json that drives the WebAudio settings preview:
+// frequency / duration / gap / waveform / envelope / harmonic all 1:1 shared.
+#include "chime_presets_gen.h"
 #define CHIME_SR 8000
 static int8_t s_pcm_stage[256];
 static uint32_t s_pcm_stage_len = 0, s_pcm_stage_off = 0;
-static uint32_t s_pcm_total = 0, s_pcm_done = 0;
+static uint32_t s_seg_idx = 0, s_seg_pos = 0, s_nsegs = 0, s_pcm_generated = 0;
 static int s_pcm_sound = CHIME_DOUBLE;
 static bool s_pcm_streaming = false;
 static AppTimer *s_pcm_timer = NULL;
@@ -2508,76 +2516,75 @@ static uint16_t chime_phase(uint32_t freq_hz, uint32_t sample_idx) {
   return (uint16_t)(((uint64_t)freq_hz * sample_idx * 65536ULL) / CHIME_SR) & 0xFFFFU;
 }
 
-// 1 ms = 8 samples at 8 kHz.
-static int chime_sample_at(int sound, uint32_t i, uint32_t total) {
+static int32_t chime_next_sample(void) {
+  const ChimeSegDef *seg = &CHIME_PRESET_SEGS[s_pcm_sound][s_seg_idx];
+  uint32_t pos = s_seg_pos;
+  uint32_t tone_s = (uint32_t)seg->ms * 8U;
+  uint32_t win_s = (uint32_t)(seg->ms + seg->gap) * 8U;
   int32_t v = 0;
-  if (sound == CHIME_DOUBLE) {
-    // 2048 Hz square: 96 ms beep, 64 ms gap, 96 ms beep (total 256 ms).
-    uint32_t local;
-    if (i < 768) local = i;
-    else if (i >= 1280 && i < 2048) local = i - 1280;
-    else return 0;
-    int32_t amp = 80;
-    if (local < 32) amp = amp * (int32_t)local / 32;
-    if (768 - local < 48) amp = amp * (int32_t)(768 - local) / 48;
-    uint16_t ph = chime_phase(2048, local);
-    v = (ph & 0x8000) ? -amp : amp;
-  } else if (sound == CHIME_LONG) {
-    // 1760 Hz bell-like chime + octave harmonic, smooth attack + tail decay (800 ms).
+  if (pos < tone_s) {
     int32_t env;
-    if (i < 40) env = (int32_t)i * 1000 / 40;
-    else {
-      uint32_t r = total - i;
-      env = (int32_t)(((uint64_t)r * r * 1000ULL) / ((uint64_t)total * total));
+    uint32_t atk_s = (uint32_t)seg->atk * 8U;
+    uint32_t rel_s = (uint32_t)seg->rel * 8U;
+    if (atk_s > 0 && pos < atk_s) {
+      env = (int32_t)(pos * 1024U / atk_s);
+    } else if (seg->dec) {
+      uint32_t denom = tone_s > atk_s ? (tone_s - atk_s) : 1;
+      int32_t rem = (int32_t)(((tone_s > pos ? tone_s - pos : 0) * 1024ULL) / denom);
+      env = (rem * rem) / 1024;
+    } else if (rel_s > 0 && tone_s > rel_s && pos > tone_s - rel_s) {
+      env = (int32_t)((tone_s - pos) * 1024U / rel_s);
+    } else {
+      env = 1024;
     }
-    int32_t s1 = CHIME_SIN64[chime_phase(1760, i) >> 10];
-    int32_t s2 = CHIME_SIN64[chime_phase(3520, i) >> 10];
-    v = (s1 * env * 85) / 100000 + (s2 * env * 20) / 100000;
-  } else {
-    // Mechanical tick-tock: two short metallic clicks + low body (0 ms, 140 ms).
-    uint32_t k;
-    if (i < 320) k = i;
-    else if (i >= 1120 && i < 1440) k = i - 1120;
-    else return 0;
-    if (k < 96) {
-      int32_t ec = (int32_t)(96 - k) * 70 / 96;
-      uint16_t phc = chime_phase(3200, k);
-      v += (phc & 0x8000) ? -ec : ec;
+    uint16_t ph = chime_phase(seg->f, pos);
+    if (seg->w == 0) {
+      v = ((ph & 0x8000) ? -1 : 1) * (int32_t)((uint32_t)seg->vol * env / 1024U);
+    } else if (seg->w == 1) {
+      v = (int32_t)(((int64_t)CHIME_SIN64[ph >> 10] * env * seg->vol) / (100LL * 1024LL));
+    } else {
+      int32_t tri = (ph < 32768) ? ((int32_t)ph * 2 - 32768) : (98303 - (int32_t)ph * 2);
+      v = (int32_t)(((int64_t)tri * env * seg->vol) / (32768LL * 1024LL));
     }
-    if (k < 240) {
-      int32_t eb = (int32_t)(240 - k) * 35 / 240;
-      v += (CHIME_SIN64[chime_phase(820, k) >> 10] * eb) / 100;
+    if (seg->h > 0) {
+      uint16_t ph2 = chime_phase((uint32_t)seg->f * 2U, pos);
+      int32_t s2 = (seg->w == 1) ? CHIME_SIN64[ph2 >> 10] : ((ph2 & 0x8000) ? -100 : 100);
+      v += (int32_t)(((int64_t)s2 * env * seg->vol * seg->h) / (100LL * 1024LL * 100LL));
     }
+  }
+  s_seg_pos++;
+  if (s_seg_pos >= win_s) {
+    s_seg_pos = 0;
+    s_seg_idx++;
   }
   if (v > 120) v = 120;
   if (v < -120) v = -120;
-  return (int)v;
+  return v;
 }
 
 static void chime_pump_cb(void *ctx) {
   (void)ctx;
   s_pcm_timer = NULL;
   if (!s_pcm_streaming) return;
-  while (s_pcm_done < s_pcm_total) {
+  while (s_pcm_stage_off < s_pcm_stage_len || s_seg_idx < s_nsegs) {
     if (s_pcm_stage_off >= s_pcm_stage_len) {
-      uint32_t n = s_pcm_total - s_pcm_done;
-      if (n > 256) n = 256;
-      for (uint32_t j = 0; j < n; j++) {
-        s_pcm_stage[j] = (int8_t)chime_sample_at(s_pcm_sound, s_pcm_done + j, s_pcm_total);
+      uint32_t n = 0;
+      while (n < 256 && s_seg_idx < s_nsegs) {
+        s_pcm_stage[n++] = (int8_t)chime_next_sample();
       }
       s_pcm_stage_len = n;
       s_pcm_stage_off = 0;
+      s_pcm_generated += n;
     }
     uint32_t remain = s_pcm_stage_len - s_pcm_stage_off;
     uint32_t w = speaker_stream_write(s_pcm_stage + s_pcm_stage_off, remain);
     s_pcm_stage_off += w;
-    s_pcm_done += w;
     if (w == 0) break;  // hardware FIFO full; retry shortly
   }
-  if (s_pcm_done >= s_pcm_total) {
+  if (s_pcm_stage_off >= s_pcm_stage_len && s_seg_idx >= s_nsegs) {
     speaker_stream_close();  // buffered tail finishes naturally
     s_pcm_streaming = false;
-    APP_LOG(APP_LOG_LEVEL_INFO, "chime: pcm sent %lu samples", (unsigned long)s_pcm_done);
+    APP_LOG(APP_LOG_LEVEL_INFO, "chime: pcm sent %lu samples", (unsigned long)s_pcm_generated);
   } else {
     s_pcm_timer = app_timer_register(15, chime_pump_cb, NULL);
   }
@@ -2594,7 +2601,7 @@ static void chime_stop_now(void) {
 static bool chime_play_sound(int sound) {
   chime_stop_now();
   if (sound < CHIME_DOUBLE || sound >= CHIME_COUNT) sound = CHIME_DOUBLE;
-  if (sound == CHIME_VIBE) {
+  if (sound == CHIME_VIBE || !CHIME_PRESET_SEGS[sound]) {
     vibes_double_pulse();
     APP_LOG(APP_LOG_LEVEL_INFO, "chime: vibe pulse");
     return true;
@@ -2603,20 +2610,18 @@ static bool chime_play_sound(int sound) {
     APP_LOG(APP_LOG_LEVEL_INFO, "chime: speaker muted by system/QT, skip");
     return false;
   }
-  s_pcm_sound = sound;  // snapshot: setting edits mid-play must not alter timbre
-  s_pcm_total = (sound == CHIME_DOUBLE) ? 2048 : (sound == CHIME_LONG) ? 6400 : 1920;
-  s_pcm_done = 0;
+  s_pcm_sound = sound;
+  s_seg_idx = 0;
+  s_seg_pos = 0;
+  s_pcm_generated = 0;
+  s_nsegs = CHIME_PRESET_NSEGS[sound];
   s_pcm_stage_len = 0;
   s_pcm_stage_off = 0;
   if (!speaker_stream_open(SpeakerPcmFormat_8kHz_8bit, 75)) {
     APP_LOG(APP_LOG_LEVEL_WARNING, "chime: PCM open failed, tone fallback");
-    if (sound == CHIME_DOUBLE) {
-      speaker_play_tone(2048, 96, 70, SpeakerWaveformSquare);
-    } else if (sound == CHIME_LONG) {
-      speaker_play_tone(1760, 700, 65, SpeakerWaveformSine);
-    } else {
-      speaker_play_tone(3200, 30, 60, SpeakerWaveformSquare);
-    }
+    const ChimeSegDef *s0 = CHIME_PRESET_SEGS[sound];
+    SpeakerWaveform wf = (s0->w == 0) ? SpeakerWaveformSquare : (s0->w == 1 ? SpeakerWaveformSine : SpeakerWaveformTriangle);
+    speaker_play_tone(s0->f, s0->ms, s0->vol, wf);
     return false;
   }
   s_pcm_streaming = true;

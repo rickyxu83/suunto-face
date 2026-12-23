@@ -1,0 +1,38 @@
+{
+  "previewGain": 0.28,
+  "sounds": [
+    { "id": 0, "name": "casio", "segs": [
+      { "f": 2048, "w": 0, "ms": 96, "gap": 64, "vol": 80, "atk": 4, "rel": 6, "dec": 0, "h": 0 },
+      { "f": 2048, "w": 0, "ms": 96, "gap": 32, "vol": 80, "atk": 4, "rel": 6, "dec": 0, "h": 0 }
+    ] },
+    { "id": 1, "name": "suunto", "segs": [
+      { "f": 1760, "w": 1, "ms": 760, "gap": 40, "vol": 95, "atk": 5, "rel": 0, "dec": 1, "h": 22 }
+    ] },
+    { "id": 2, "name": "tick", "segs": [
+      { "f": 3100, "w": 0, "ms": 22, "gap": 118, "vol": 70, "atk": 1, "rel": 0, "dec": 1, "h": 0 },
+      { "f": 2700, "w": 0, "ms": 22, "gap": 60, "vol": 60, "atk": 1, "rel": 0, "dec": 1, "h": 0 }
+    ] },
+    { "id": 3, "name": "vibe", "vibe": true, "segs": [] },
+    { "id": 4, "name": "garmin", "segs": [
+      { "f": 4096, "w": 0, "ms": 40, "gap": 40, "vol": 78, "atk": 2, "rel": 3, "dec": 0, "h": 0 },
+      { "f": 4096, "w": 0, "ms": 40, "gap": 40, "vol": 78, "atk": 2, "rel": 3, "dec": 0, "h": 0 },
+      { "f": 4096, "w": 0, "ms": 40, "gap": 60, "vol": 78, "atk": 2, "rel": 3, "dec": 0, "h": 0 }
+    ] },
+    { "id": 5, "name": "timex", "segs": [
+      { "f": 2093, "w": 0, "ms": 55, "gap": 25, "vol": 76, "atk": 3, "rel": 5, "dec": 0, "h": 0 },
+      { "f": 2637, "w": 0, "ms": 55, "gap": 25, "vol": 76, "atk": 3, "rel": 5, "dec": 0, "h": 0 },
+      { "f": 3136, "w": 0, "ms": 55, "gap": 30, "vol": 76, "atk": 3, "rel": 5, "dec": 0, "h": 0 }
+    ] },
+    { "id": 6, "name": "seiko", "segs": [
+      { "f": 3800, "w": 0, "ms": 110, "gap": 40, "vol": 76, "atk": 2, "rel": 12, "dec": 0, "h": 0 }
+    ] },
+    { "id": 7, "name": "citizen", "segs": [
+      { "f": 2480, "w": 0, "ms": 80, "gap": 180, "vol": 76, "atk": 3, "rel": 8, "dec": 0, "h": 0 },
+      { "f": 2480, "w": 0, "ms": 80, "gap": 40, "vol": 76, "atk": 3, "rel": 8, "dec": 0, "h": 0 }
+    ] },
+    { "id": 8, "name": "apple", "segs": [
+      { "f": 1318, "w": 1, "ms": 360, "gap": 10, "vol": 88, "atk": 18, "rel": 0, "dec": 1, "h": 10 },
+      { "f": 1046, "w": 1, "ms": 420, "gap": 40, "vol": 88, "atk": 18, "rel": 0, "dec": 1, "h": 10 }
+    ] }
+  ]
+}
