@@ -1,0 +1,27 @@
+{
+  "name": "chime-audition",
+  "author": "MakeAwesomeHappen",
+  "version": "0.9.38",
+  "keywords": [
+    "pebble-app"
+  ],
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "Chime Audition",
+    "uuid": "d6352a54-c9c0-4a07-ad6a-5e670eb90fbd",
+    "sdkVersion": "3",
+    "enableMultiJS": false,
+    "targetPlatforms": [
+      "emery",
+      "gabbro"
+    ],
+    "watchapp": {
+      "watchface": false
+    },
+    "messageKeys": [],
+    "resources": {
+      "media": []
+    }
+  }
+}
