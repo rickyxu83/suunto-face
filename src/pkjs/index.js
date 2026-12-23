@@ -368,14 +368,13 @@ var clayConfig = [
         description: '选音效时手机按与手表完全相同的频率/时长/间隔/波形参数合成试听；只震动以手机震动代替',
         options: [
           { label: '卡西欧声（4kHz 双响哔-哔）', value: '0' },
-          { label: '颂拓声（清亮长鸣）', value: '1' },
           { label: '佳明声（柔和 G 音）', value: '4' },
           { label: '天美时声（4kHz 三连哔）', value: '5' },
           { label: '精工声（清脆单响）', value: '6' },
-          { label: '西铁城声（宽间隔双响）', value: '7' },
+          { label: '西铁城声（短促单音）', value: '7' },
           { label: '苹果表声（柔和叮咚）', value: '8' },
           { label: '机械滴答（短促双击）', value: '2' },
-          { label: '只震动（静音提醒）', value: '3' }
+          { label: '只震动（静音提醒）', value: '3' },
         ]
       }
     ]
@@ -1633,6 +1632,7 @@ var FxPreview = (function() {
       }
       var csItem = clayConfig.getItemByMessageKey('ChimeSound');
       if (csItem) {
+        if (String(csItem.get()) === '1') { csItem.set('0'); }  // migrate retired Suunto
         csItem.on('change', function() {
           playPhonePreview(String(csItem.get()));
         });

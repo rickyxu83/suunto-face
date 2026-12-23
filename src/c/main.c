@@ -77,6 +77,11 @@ enum { CHIME_DOUBLE = 0, CHIME_LONG = 1, CHIME_TICK = 2, CHIME_VIBE = 3,
        CHIME_GARMIN = 4, CHIME_TIMEX = 5, CHIME_SEIKO = 6, CHIME_CITIZEN = 7, CHIME_APPLE = 8,
        CHIME_COUNT = 9 };
 
+// Brands with verified native hourly chime only (Suunto removed: no native hourly chime).
+static bool chime_sound_allowed(int v) {
+  return v >= 0 && v < CHIME_COUNT && v != 1;  // id=1 was Suunto, retired
+}
+
 enum { CELL_STEPS, CELL_HR, CELL_BATT, CELL_TEMP, CELL_DATE, CELL_NONE };
 enum { MID_TIME, MID_STEPS, MID_HR };
 enum { TFMT_24H, TFMT_12H };
@@ -2774,7 +2779,7 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
   }
   if ((tp = dict_find(iter, MESSAGE_KEY_ChimeSound))) {
     int v = tuple_int(tp, s_chime_sound);
-    if (v >= CHIME_DOUBLE && v < CHIME_COUNT) {
+    if (chime_sound_allowed(v)) {
       s_chime_sound = v;
       persist_write_int(PERSIST_CHIME_SOUND, v);
     }
@@ -3180,6 +3185,7 @@ static void init(void) {
     s_hourly_chime = (hc == 1);
   }
   load_persist_int(PERSIST_CHIME_SOUND, &s_chime_sound, CHIME_DOUBLE, CHIME_COUNT - 1, CHIME_DOUBLE);
+  if (!chime_sound_allowed(s_chime_sound)) { s_chime_sound = CHIME_DOUBLE; persist_write_int(PERSIST_CHIME_SOUND, s_chime_sound); }
   if (persist_exists(PERSIST_TEMP)) {
     s_temp = persist_read_int(PERSIST_TEMP);
     s_temp_valid = true;

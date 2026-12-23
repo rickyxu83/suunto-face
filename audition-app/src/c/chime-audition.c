@@ -8,13 +8,14 @@
 
 #define CHIME_VIBE 3
 
-// Display order per brief: Casio / Suunto / Garmin / Timex / Seiko / Citizen /
-// Apple / Mech Tick / Vibration only.
-static const uint8_t ORDER[CHIME_PRESET_COUNT] = {0, 1, 4, 5, 6, 7, 8, 2, 3};
-static const char *const NAMES[CHIME_PRESET_COUNT] = {
-  "Casio Beep", "Suunto Chime", "Garmin G-Note",
-  "Timex Triple", "Seiko Beep", "Citizen Beep",
-  "Apple Ding", "Mech Tick", "Vibe Only"
+// Display order (verified brands + tick/vibe; Suunto removed): Casio / Garmin / Timex /
+// Seiko / Citizen / Apple / Mech Tick / Vibration only.
+#define N_SOUNDS 8
+static const uint8_t ORDER[N_SOUNDS] = {0, 4, 5, 6, 7, 8, 2, 3};
+static const char *const NAMES[N_SOUNDS] = {
+  "Casio Beep", "Garmin G-Note", "Timex Triple",
+  "Seiko Beep", "Citizen Beep", "Apple Chime",
+  "Mech Tick", "Vibe Only"
 };
 
 static Window *s_window;
@@ -200,7 +201,7 @@ static void trigger_current(void) {
 }
 
 static void move_sel(int delta) {
-  s_sel = (s_sel + delta + CHIME_PRESET_COUNT) % CHIME_PRESET_COUNT;
+  s_sel = (s_sel + delta + N_SOUNDS) % N_SOUNDS;
   if (s_layer) layer_mark_dirty(s_layer);
 }
 
@@ -231,7 +232,7 @@ static void layer_update(Layer *layer, GContext *ctx) {
 
   char line[64];
   // Header
-  snprintf(line, sizeof(line), "CHIME AUDITION  %d/%d", s_sel + 1, CHIME_PRESET_COUNT);
+  snprintf(line, sizeof(line), "CHIME AUDITION  %d/%d", s_sel + 1, N_SOUNDS);
   draw_centered(ctx, line, fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD), GRect(0, 10, w, 24));
   graphics_context_set_stroke_color(ctx, GColorWhite);
   graphics_draw_line(ctx, GPoint(20, 36), GPoint(w - 20, 36));

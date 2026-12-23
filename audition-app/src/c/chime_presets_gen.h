@@ -33,8 +33,7 @@ static const ChimeSegDef CHIME_SEGS_6[] = {
   { 4094, 120, 30, 0, 0, 0, 0, 1, 100, 1, 3, 0 },
 };
 static const ChimeSegDef CHIME_SEGS_7[] = {
-  { 2048, 100, 180, 0, 0, 0, 0, 0, 100, 1, 2, 0 },
-  { 2048, 100, 30, 0, 0, 0, 0, 0, 100, 1, 2, 0 },
+  { 3900, 60, 30, 0, 0, 0, 0, 1, 100, 1, 2, 0 },
 };
 static const ChimeSegDef CHIME_SEGS_8[] = {
   { 1175, 90, 45, 45, 0, 0, -18, 1, 95, 1, 8, 2 },
@@ -54,5 +53,5 @@ static const ChimeSegDef * const CHIME_PRESET_SEGS[CHIME_PRESET_COUNT] = {
 };
 
 static const uint8_t CHIME_PRESET_NSEGS[CHIME_PRESET_COUNT] = {
-  2, 1, 2, 0, 1, 3, 1, 2, 2
+  2, 1, 2, 0, 1, 3, 1, 1, 2
 };
