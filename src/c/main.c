@@ -141,16 +141,11 @@ static bool s_quiet_time = false;   // Respect Quiet Time (default OFF)
 // Path R detector + unified VIEWING latch / ownership / lower-off state
 static RtwDetector s_rtw;
 static uint64_t s_rtw_clock_ms = 0;  // monotonic sample clock (+=40 @25Hz native)
-// v0.9.38 battery: night suspend (23:00-07:00) + idle down-rate (60 s).
-// r2: the down-rate NEVER unsubscribes the stream — 25 Hz -> 10 Hz only.
-// Any jerk restores 25 Hz within ~10 ms, so a wrist raise always lands on a
-// live stream. (v1 stopped the stream and relied on the HW tap interrupt as
-// the wake source; 徐真机证实平稳抬腕不产生 tap, 抬腕亮灯失效, 已废弃。)
-#define RTW_NIGHT_START_HOUR 23
-#define RTW_NIGHT_END_HOUR   7
+// v0.9.38 battery: idle down-rate (60 s). v0.9.38-no-night-silence: 23:00-07:00
+// night silence fully removed (徐拍板) — sensor sampling and raise detection
+// run 24 hours a day, no night gate. Down-rate never unsubscribes the stream.
 #define IDLE_DOWNRATE_MS     60000ULL
 #define MOTION_JERK_THRESH   60   // mg L1 per step; below tap onset, above rest noise
-static bool s_night_suspended = false;
 static bool s_low_rate = false;
 static bool s_rate_target_low = false;
 static bool s_rate_change_pending = false;
@@ -2292,7 +2287,7 @@ static bool try_fire_smart_light(void) {
   return true;
 }
 
-// Refresh Path R's nighttime LYING_VIEW box from the local clock.
+// Posture-only 20:00-08:00 LYING_VIEW box (helps lying wrist-raise, NOT a silence gate).
 // Only enabled in With Lying mode (Stand/Sit keeps it off by definition).
 static void rtw_update_lying(void) {
   time_t now = time(NULL);
@@ -2445,7 +2440,7 @@ static void rate_change_cb(void *ctx) {
   if (s_rate_target_low == s_low_rate) return;
   s_low_rate = s_rate_target_low;
   accel_service_set_sampling_rate(s_low_rate ? ACCEL_SAMPLING_10HZ : ACCEL_SAMPLING_25HZ);
-  telemetry_set_accel_state(s_tap_subscribed, s_low_rate, s_night_suspended);
+  telemetry_set_accel_state(s_tap_subscribed, s_low_rate, false);
   if (!s_low_rate) {
     s_last_motion_ms = bezel_now_ms();
     rtw_detector_resume(&s_rtw);
@@ -2459,18 +2454,17 @@ static void tap_handler(AccelAxisType axis, int32_t direction) {
   telemetry_add(TEL_HW_TAP_EVENTS, 1);
   (void)axis;
   (void)direction;
-  if (s_tap_mode == TAP_OFF || s_night_suspended) return;
+  if (s_tap_mode == TAP_OFF) return;
   arm_bezel_candidate(true);
 }
 
-// v0.9.38 battery: single re-entry point for accel stream + HW tap state.
-// Data stream wanted = any accel feature on AND not night-suspended AND not
-// static-suspended. HW tap stays on for bezel-tap page switching (not at
-// night) and doubles as the zero-stream wake source while static-suspended.
+// Single re-entry point for accel stream + HW tap state (24 h operation).
+// Data stream wanted whenever any accel feature is on (no night gate; idle
+// down-rate only reduces sampling rate, never drops the stream).
 static void apply_tap_settings(void) {
   s_has_tap = false;
   bool features_on = (s_tap_mode != TAP_OFF) || s_smart_light;
-  bool want_data = features_on && !s_night_suspended;
+  bool want_data = features_on;
   if (!want_data) {
     if (s_tap_subscribed) {
       accel_data_service_unsubscribe();
@@ -2492,8 +2486,8 @@ static void apply_tap_settings(void) {
     accel_data_service_subscribe(BEZEL_ACCEL_BATCH_SIZE, accel_data_handler);
     s_tap_subscribed = true;
   }
-  // HW tap interrupt only needed for bezel-tap page switching (paused at night).
-  bool want_hw_tap = (s_tap_mode != TAP_OFF && !s_night_suspended);
+  // HW tap interrupt needed for bezel-tap page switching (active 24 h).
+  bool want_hw_tap = (s_tap_mode != TAP_OFF);
   if (want_hw_tap && !s_hw_tap_subscribed) {
     accel_tap_service_subscribe(tap_handler);
     s_hw_tap_subscribed = true;
@@ -2501,24 +2495,7 @@ static void apply_tap_settings(void) {
     accel_tap_service_unsubscribe();
     s_hw_tap_subscribed = false;
   }
-  telemetry_set_accel_state(s_tap_subscribed, s_low_rate, s_night_suspended);
-}
-
-// v0.9.38 battery: night gate (23:00-07:00 local) — fully drops the accel
-// stream and bezel-tap at night, restores everything in the morning.
-static bool night_window_now(void) {
-  time_t now = time(NULL);
-  struct tm *tmv = localtime(&now);
-  return tmv && (tmv->tm_hour >= RTW_NIGHT_START_HOUR ||
-                 tmv->tm_hour < RTW_NIGHT_END_HOUR);
-}
-
-static void apply_night_gate(void) {
-  bool night = night_window_now();
-  if (night == s_night_suspended) return;
-  s_night_suspended = night;
-  APP_LOG(APP_LOG_LEVEL_INFO, "battery: night gate -> %s", night ? "suspended" : "resumed");
-  apply_tap_settings();
+  telemetry_set_accel_state(s_tap_subscribed, s_low_rate, false);
 }
 
 // ---------------- Hourly chime (speaker PCM @ 8 kHz 8-bit mono) ----------------
@@ -2708,15 +2685,7 @@ static bool chime_play_sound(int sound) {
 
 static void maybe_hourly_chime(void) {
   telemetry_add(TEL_CHIME_CALLS, 1);
-  if (!s_hourly_chime) return;
-  if (night_window_now()) {
-    APP_LOG(APP_LOG_LEVEL_INFO, "chime: skipped (night 23:00-07:00)");
-    return;
-  }
-  if (s_chime_sound == CHIME_VIBE && quiet_time_is_active()) {
-    APP_LOG(APP_LOG_LEVEL_INFO, "chime: vibe skipped (Quiet Time)");
-    return;
-  }
+  if (!s_hourly_chime) return;  // 24 h: no fixed night silence
   APP_LOG(APP_LOG_LEVEL_INFO, "chime: hourly fire sound=%d", s_chime_sound);
   chime_play_sound(s_chime_sound);
 }
@@ -2727,15 +2696,10 @@ static void request_weather(TelemetryWeatherReason reason) {
 
 static void tick_handler(struct tm *tick_time, TimeUnits units_changed) {
   telemetry_minute_battery(battery_state_service_peek());
-  // v0.9.38 battery: hourly, watch is the sole driver. 徐令: weather runs
-  // through the night — the night gate below suspends ONLY the accel stream,
-  // so the face always wakes up to fresh morning weather.
+  // Hourly weather + hourly chime run 24 hours a day (no night window gate).
   if (tick_time->tm_min == 0) {
     request_weather(TELEMETRY_WEATHER_HOURLY);
-  }
-  apply_night_gate();  // v0.9.38 battery: 23:00-07:00 accel suspend (sensors only)
-  if (tick_time->tm_min == 0) {
-    maybe_hourly_chime();  // chime shares the night window; weather never stops
+    maybe_hourly_chime();
   }
   rtw_update_lying();   // night LYING_VIEW box follows the local clock
   layer_mark_dirty(s_canvas);
@@ -3328,7 +3292,6 @@ static void init(void) {
   if (health_service_events_subscribe(health_handler, NULL)) {
     s_health_subscribed = true;
   }
-  apply_night_gate();
   apply_tap_settings();
   APP_LOG(APP_LOG_LEVEL_INFO, "init: v0.9.38 smart=%d mode=%d angle=%d", (int)s_smart_light, raise_mode(), s_view_angle);
   if (s_bmode == BMODE_ROTATE && s_active_n > 1) {

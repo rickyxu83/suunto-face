@@ -106,7 +106,7 @@ var clayConfig = [
         messageKey: 'SmartRaiseLight',
         defaultValue: true,
         label: '智能抬腕亮屏',
-        description: '高耗电：需常开加速度计。静止 1 分钟自动降采样省电，抬腕立即恢复全速；夜间 23:00–07:00 自动暂停'
+        description: '高耗电：需常开加速度计。静止 1 分钟自动降采样省电、抬腕即恢复全速；全天 24 小时工作（含夜间，不再夜间退订）'
       },
       {
         type: 'select',
@@ -269,7 +269,7 @@ var clayConfig = [
         messageKey: 'TapMode',
         defaultValue: '1',
         label: '甩腕 / 轻敲切页',
-        description: '中耗电：与抬腕亮屏共用加速度计数据流；夜间 23:00–07:00 自动暂停',
+        description: '中耗电：与抬腕亮屏共用加速度计数据流；全天 24 小时可用（夜间不暂停）',
         options: [
           { label: '关闭', value: '0' },
           { label: '单次甩腕 / 轻敲', value: '1' }
@@ -359,7 +359,7 @@ var clayConfig = [
         messageKey: 'HourlyChime',
         defaultValue: false,
         label: '整点报时',
-        description: '默认关闭，23:00–07:00 不响且天气照常。注意：系统自带「Hourly Notice」是独立震动、表盘无法读取其开关；同开会震+响叠加，建议去系统 设置→Sounds & Haptics→Hourly Notice 设为 None/Disabled 避免重复'
+        description: '默认关闭。开启后每整点响一次，全天 24 小时（含夜间）均可报时，无固定夜间静默；若手表系统开启勿扰或全局静音，扬声器可能被系统静音（系统勿扰默认常为 22:00–07:00）。'
       },
       {
         type: 'select',

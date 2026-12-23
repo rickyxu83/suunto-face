@@ -109,7 +109,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: '智能抬腕亮屏',
-      description: '高耗电：需常开加速度计。静止 1 分钟自动降采样省电，抬腕立即恢复全速；夜间 23:00–07:00 自动暂停'
+      description: '高耗电：需常开加速度计。静止 1 分钟自动降采样省电、抬腕即恢复全速；全天 24 小时工作（含夜间，不再夜间退订）'
     },
     RaiseSensitivity: { label: '抬腕模式', options: ['站坐', '站坐+躺姿'] },
     ViewAngle: { label: '观看角度', options: ['标准', '偏低', '平放'] },
@@ -121,7 +121,7 @@ var I18N = {
     },
     HourlyChime: {
       label: '整点报时',
-      description: '默认关闭，23:00–07:00 不响且天气照常。注意：系统自带「Hourly Notice（整点提示）」是独立震动且本表盘读不到其开关；同开会「系统震动+表盘响铃」叠加。如嫌重复，请在手表 设置→Sounds & Haptics→Hourly Notice 设为 None/Disabled（选「只震动」时尤其建议关闭）'
+      description: '默认关闭。开启后每整点响一次，全天 24 小时（含夜间）均可报时，无固定夜间静默；若手表系统开启勿扰或全局静音，扬声器可能被系统静音（系统勿扰默认常为 22:00–07:00）。'
     },
     ChimeSound: {
       label: '报时音效',
@@ -142,7 +142,7 @@ var I18N = {
     },
     TapMode: {
       label: '甩腕 / 轻敲切页',
-      description: '中耗电：与抬腕亮屏共用加速度计数据流；夜间 23:00–07:00 自动暂停',
+      description: '中耗电：与抬腕亮屏共用加速度计数据流；全天 24 小时可用（夜间不暂停）',
       options: ['关闭', '单次甩腕 / 轻敲']
     },
     RotateSec: {
@@ -224,7 +224,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: '智慧抬腕亮屏',
-      description: '高耗電：需常開加速度計。靜止 1 分鐘自動降採樣省電，抬腕立即恢復全速；夜間 23:00–07:00 自動暫停'
+      description: '高耗電：需常開加速度計。靜止 1 分鐘自動降採樣省電、抬腕即恢復全速；全天 24 小時工作（含夜間，不再夜間退訂）'
     },
     RaiseSensitivity: { label: '抬腕模式', options: ['站坐', '站坐+躺姿'] },
     ViewAngle: { label: '觀看角度', options: ['標準', '偏低', '平放'] },
@@ -236,7 +236,7 @@ var I18N = {
     },
     HourlyChime: {
       label: '整點報時',
-      description: '預設關閉，23:00–07:00 不響且天氣照常。注意：系統自帶「Hourly Notice」為獨立震動且本錶盤讀不到其開關；同開會震+響疊加。建議到 手錶 設定→Sounds & Haptics→Hourly Notice 設為 None/Disabled 避免重複'
+      description: '預設關閉。開啟後每整點響一次，全天 24 小時（含夜間）均可報時，無固定夜間靜默；若手錶系統開啟勿擾或靜音，揚聲器可能被系統靜音（系統勿擾常為 22:00–07:00）。'
     },
     ChimeSound: {
       label: '報時音效',
@@ -257,7 +257,7 @@ var I18N = {
     },
     TapMode: {
       label: '甩腕 / 輕敲切頁',
-      description: '中耗電：與抬腕亮屏共用加速度計資料流；夜間 23:00–07:00 自動暫停',
+      description: '中耗電：與抬腕亮屏共用加速度計資料流；全天 24 小時可用（夜間不暫停）',
       options: ['關閉', '單次甩腕 / 輕敲']
     },
     RotateSec: {
@@ -339,7 +339,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Smart Raise Light',
-      description: 'Highest battery cost: keeps the accelerometer running. Lowers its rate after 1 min idle, back to full speed on any motion; auto-pauses 23:00–07:00'
+      description: 'Highest battery cost: keeps the accelerometer running 24 h a day, including at night. Lowers rate after 1 min idle, back to full speed on any motion'
     },
     RaiseSensitivity: { label: 'Raise Mode', options: ['Stand & Sit', 'Stand, Sit & Lying'] },
     ViewAngle: { label: 'View Angle', options: ['Standard', 'Lower', 'Flat'] },
@@ -351,7 +351,7 @@ var I18N = {
     },
     HourlyChime: {
       label: 'Hourly Chime',
-      description: 'Off by default, silent 23:00–07:00, weather unaffected. Note: the watch OS "Hourly Notice" is an independent vibration we cannot read or disable; both on = vibration + sound together. To avoid repeats, set Settings → Sounds & Haptics → Hourly Notice to None/Disabled'
+      description: 'Off by default. Chimes every hour 24 hours a day (including at night) with no fixed night silence. If the watch OS Do Not Disturb (default often 22:00–07:00) or master mute is on, the system may mute the speaker.'
     },
     ChimeSound: {
       label: 'Chime Sound',
@@ -372,7 +372,7 @@ var I18N = {
     },
     TapMode: {
       label: 'Wrist Flick / Tap',
-      description: 'Medium battery cost: shares the accelerometer stream with Raise Light; auto-pauses 23:00–07:00',
+      description: 'Medium battery cost: shares the accelerometer stream with Raise Light; available 24 hours a day (no night pause)',
       options: ['Off', 'Single Flick / Tap']
     },
     RotateSec: {
@@ -454,7 +454,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'スマート手首上げライト',
-      description: '最も電池を消耗：加速度センサー常時稼働。静止1分で自動降速、動けば即座に全速復帰。23:00–07:00は自動停止'
+      description: '電池消費大：加速度センサーが夜間も含め24時間常時稼働。静止1分で自動降速、動けば即座に全速復帰（夜間停止なし）'
     },
     RaiseSensitivity: { label: '点灯モード', options: ['立ち・座り', '立ち・座り・寝姿'] },
     ViewAngle: { label: '視認角度', options: ['標準', '低め', '平置き'] },
@@ -466,7 +466,7 @@ var I18N = {
     },
     HourlyChime: {
       label: '時報',
-      description: '初期設定オフ。23:00–07:00は鳴らず天気更新も継続。注意：OS標準「Hourly Notice」は独立した振動で当表盤からは参照不可。両方ONだと振動＋音が重なります。重複を避けるには 設定→Sounds & Haptics→Hourly Notice を None/Disabled に'
+      description: '初期設定オフ。夜間含む24時間いつでも毎時に鳴ります（固定の夜間サイレントなし）。システムのおやすみモード（初期値22:00–07:00のことが多い）や消音設定中はスピーカーがミュートされます。'
     },
     ChimeSound: {
       label: '時報音',
@@ -487,7 +487,7 @@ var I18N = {
     },
     TapMode: {
       label: '手首フリック / タップ切替',
-      description: '中程度の消費：加速度ストリームを点灯検出と共用。23:00–07:00は自動停止',
+      description: '中程度の消費：点灯検出と加速度ストリームを共用。夜間も含め24時間利用可能',
       options: ['オフ', '1回フリック / タップ']
     },
     RotateSec: {
@@ -569,7 +569,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: '스마트 손목 들기 라이트',
-      description: '배터리 소모 최대: 가속도계 상시 작동. 1분 정지 시 자동 저속 전환, 움직이면 즉시 전속 복귀. 23:00–07:00 자동 일시 중지'
+      description: '높은 배터리 소모: 가속도계가 밤에도 24시간 작동합니다. 1분 정지 시 자동 저속 전환, 움직이면 즉시 원속도 복귀(야간 중단 없음)'
     },
     RaiseSensitivity: { label: '점등 모드', options: ['서기·앉기', '서기·앉기·눕기'] },
     ViewAngle: { label: '보기 각도', options: ['표준', '낮음', '평평'] },
@@ -581,7 +581,7 @@ var I18N = {
     },
     HourlyChime: {
       label: '정시 알림',
-      description: '기본 꺼짐, 23:00–07:00 무음, 날씨 업데이트 정상. 참고: OS 기본 "Hourly Notice"는 별도 진동이며 시계에서 상태를 읽을 수 없음. 동시 사용 시 진동+소리 중복. 중복 방지: 설정→Sounds & Haptics→Hourly Notice 를 None/Disabled 로'
+      description: '기본 꺼짐. 밤을 포함한 24시간 모두 매시간 울립니다(고정 야간 무음 없음). 시계의 방해 금지(기본값 22:00–07:00인 경우 등) 또는 음소거가 켜져 있으면 시스템이 스피커를 무음 처리할 수 있습니다.'
     },
     ChimeSound: {
       label: '알림음',
@@ -602,7 +602,7 @@ var I18N = {
     },
     TapMode: {
       label: '손목 흔들기 / 탭 전환',
-      description: '중간 소모: 가속도 스트림을 점등 감지와 공유. 23:00–07:00 자동 일시 중지',
+      description: '중간 소모: 손목 들기 점등과 가속도 스트림 공유. 밤에도 24시간 사용 가능',
       options: ['끄기', '1회 흔들기 / 탭']
     },
     RotateSec: {
@@ -684,7 +684,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Smart Raise Light',
-      description: 'Höchster Akkuverbrauch: Beschleunigungssensor dauerhaft aktiv. Taktet nach 1 Min. Stillstand herunter, bei Bewegung sofort volle Rate; 23:00–07:00 pausiert'
+      description: 'Höchster Akkuverbrauch: Beschleunigungssensor 24 h täglich (auch nachts) aktiv. Taktet nach 1 Min. Stillstand herunter, bei Bewegung sofort volle Rate'
     },
     RaiseSensitivity: { label: 'Hebemodus', options: ['Stehen & Sitzen', 'Stehen, Sitzen & Liegen'] },
     ViewAngle: { label: 'Blickwinkel', options: ['Standard', 'Niedriger', 'Flach'] },
@@ -696,7 +696,7 @@ var I18N = {
     },
     HourlyChime: {
       label: 'Stündliches Zeichen',
-      description: 'Standard aus, still 23:00–07:00, Wetter unverändert. Hinweis: Die System-"Hourly Notice" ist eine unabhängige Vibration, deren Schalter die App nicht lesen kann. Zusammen = Vibration + Ton. Doppelung vermeiden: Einstellungen → Sounds & Haptics → Hourly Notice auf None/Disabled'
+      description: 'Standard aus. Läuft 24 Stunden täglich (auch nachts) jede Stunde, ohne feste Nachtruhe. Bei aktivem System-Nicht-stören-Modus (oft standard 22–7 Uhr) oder Stumm kann der Lautsprecher systemseitig stummgeschaltet sein.'
     },
     ChimeSound: {
       label: 'Tonart',
@@ -717,7 +717,7 @@ var I18N = {
     },
     TapMode: {
       label: 'Handgelenksdreh / Tippen',
-      description: 'Mittlerer Verbrauch: teilt den Sensorstrom mit der Anhebe-Erkennung; 23:00–07:00 pausiert',
+      description: 'Mittlerer Verbrauch: teilt den Sensorstrom mit der Anhebe-Erkennung; 24 h täglich verfügbar (keine Nachtpause)',
       options: ['Aus', 'Einfach drehen / tippen']
     },
     RotateSec: {
@@ -801,7 +801,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Éclairage intelligent au poignet',
-      description: 'Coût batterie le plus élevé : accéléromètre actif en permanence. Débit réduit après 1 min d’immobilité, pleine vitesse dès le moindre mouvement ; pause 23 h–7 h'
+      description: 'Coût batterie élevé : accéléromètre actif 24 h/24, la nuit comprise. Débit réduit après 1 min d’immobilité, pleine vitesse dès le mouvement'
     },
     RaiseSensitivity: { label: 'Mode de lever', options: ['Debout & assis', 'Debout, assis & allongé'] },
     ViewAngle: { label: 'Angle de vue', options: ['Standard', 'Bas', 'Plat'] },
@@ -813,7 +813,7 @@ var I18N = {
     },
     HourlyChime: {
       label: 'Carillon horaire',
-      description: 'Désactivé par défaut, muet 23h–7h, météo inchangée. Note : le « Hourly Notice » du système est une vibration indépendante que la montre ne peut pas lire ; les deux ensemble = vibration + son. Pour éviter les doublons : Réglages → Sounds & Haptics → Hourly Notice sur None/Disabled'
+      description: 'Désactivé par défaut. Sonne chaque heure 24 h/24, la nuit comprise, sans silence nocturne fixe. Si le mode Ne pas déranger système (souvent 22h–7h) ou la sourdine est actif, le système peut couper le haut-parleur.'
     },
     ChimeSound: {
       label: 'Son du carillon',
@@ -834,7 +834,7 @@ var I18N = {
     },
     TapMode: {
       label: 'Poignet / Tapotement',
-      description: 'Coût moyen : partage le flux accéléromètre avec l’éclairage ; pause 23 h–7 h',
+      description: 'Coût moyen : partage le flux accéléromètre avec l’éclairage ; disponible 24 h/24, sans pause nocturne',
       options: ['Désactivé', 'Un geste / tapotement']
     },
     RotateSec: {
@@ -916,7 +916,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Luz inteligente al girar la muñeca',
-      description: 'Mayor consumo de batería: acelerómetro siempre activo. Reduce la tasa tras 1 min inmóvil y vuelve al instante con el movimiento; pausa 23:00–07:00'
+      description: 'Mayor consumo: acelerómetro activo 24 h al día (también de noche). Baja la tasa tras 1 min inmóvil y vuelve al instante con el movimiento'
     },
     RaiseSensitivity: { label: 'Modo de elevación', options: ['De pie y sentado', 'De pie, sentado y tumbado'] },
     ViewAngle: { label: 'Ángulo de vista', options: ['Estándar', 'Bajo', 'Plano'] },
@@ -928,7 +928,7 @@ var I18N = {
     },
     HourlyChime: {
       label: 'Aviso de hora',
-      description: 'Desactivado por defecto, silencio 23:00–07:00, meteorología normal. Nota: el «Hourly Notice» del sistema es una vibración independiente que no podemos leer; activos ambos = vibración + sonido. Evita duplicados en Ajustes → Sounds & Haptics → Hourly Notice: None/Disabled'
+      description: 'Desactivado por defecto. Suena cada hora 24 h al día (también de noche), sin silencio nocturno fijo. Si el No molestar del sistema (a menudo 22:00–07:00) o el silencio está activos, el sistema puede silenciar el altavoz.'
     },
     ChimeSound: {
       label: 'Sonido del aviso',
@@ -949,7 +949,7 @@ var I18N = {
     },
     TapMode: {
       label: 'Giro de muñeca / Toque',
-      description: 'Consumo medio: comparte el flujo del acelerómetro; pausa 23:00–07:00',
+      description: 'Consumo medio: comparte el flujo del acelerómetro; disponible 24 h al día sin pausa nocturna',
       options: ['Desactivado', 'Un giro / toque']
     },
     RotateSec: {
@@ -1031,7 +1031,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Luce intelligente al polso',
-      description: 'Massimo consumo batteria: accelerometro sempre attivo. Riduce la frequenza dopo 1 min fermo, ripristino immediato al movimento; in pausa 23:00–07:00'
+      description: 'Massimo consumo: accelerometro attivo 24 ore al giorno, anche di notte. Riduce la frequenza dopo 1 min fermo, piena velocità al movimento'
     },
     RaiseSensitivity: { label: 'Modalità di sollevamento', options: ['In piedi e seduti', 'In piedi, seduti e sdraiati'] },
     ViewAngle: { label: 'Angolo di vista', options: ['Standard', 'Basso', 'Piatto'] },
@@ -1043,7 +1043,7 @@ var I18N = {
     },
     HourlyChime: {
       label: 'Segnalazione oraria',
-      description: 'Spento di default, muto 23:00–07:00, meteo invariato. Nota: l’"Hourly Notice" di sistema è una vibrazione indipendente che non possiamo leggere; insieme = vibrazione + suono. Per evitare doppioni: Impostazioni → Sounds & Haptics → Hourly Notice su None/Disabled'
+      description: 'Spento di default. Suona ogni ora 24 ore su 24 (anche di notte), senza silenzio notturno fisso. Se Non disturbare di sistema (spesso 22:00–07:00) o silenzioso sono attivi, il sistema può mutare l’altoparlante.'
     },
     ChimeSound: {
       label: 'Suono',
@@ -1064,7 +1064,7 @@ var I18N = {
     },
     TapMode: {
       label: 'Rotazione polso / Tocco',
-      description: 'Consumo medio: condivide il flusso accelerometro; in pausa 23:00–07:00',
+      description: 'Consumo medio: condivide il flusso accelerometro; disponibile 24 ore su 24 senza pausa notturna',
       options: ['Disattivo', 'Singolo gesto / tocco']
     },
     RotateSec: {
@@ -1146,7 +1146,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Luz inteligente ao levantar o pulso',
-      description: 'Maior consumo de bateria: acelerômetro sempre ativo. Reduz a taxa após 1 min parado e retoma de imediato ao mover; pausa 23:00–07:00'
+      description: 'Maior consumo: acelerómetro ativo 24 h por dia (também à noite). Reduz a taxa após 1 min parado e recupera logo ao mover'
     },
     RaiseSensitivity: { label: 'Modo de levantar', options: ['Em pé e sentado', 'Em pé, sentado e deitado'] },
     ViewAngle: { label: 'Ângulo de visão', options: ['Padrão', 'Baixo', 'Plano'] },
@@ -1158,7 +1158,7 @@ var I18N = {
     },
     HourlyChime: {
       label: 'Aviso de hora cheia',
-      description: 'Desligado por padrão, silêncio 23:00–07:00, meteorologia normal. Nota: o "Hourly Notice" do sistema é uma vibração independente que não podemos ler; ambos ligados = vibração + som. Para evitar duplicados: Definições → Sounds & Haptics → Hourly Notice em None/Disabled'
+      description: 'Desligado por padrão. Toca a cada hora 24 horas por dia (inclusive à noite), sem silêncio noturno fixo. Se o Não perturbar do sistema (muitas vezes 22:00–07:00) ou o silêncio estiver ativo, o sistema pode silenciar o altifalante.'
     },
     ChimeSound: {
       label: 'Som do aviso',
@@ -1179,7 +1179,7 @@ var I18N = {
     },
     TapMode: {
       label: 'Giro de pulso / Toque',
-      description: 'Consumo médio: compartilha o fluxo do acelerômetro; pausa 23:00–07:00',
+      description: 'Consumo médio: partilha o fluxo do acelerómetro; disponível 24 h por dia sem pausa noturna',
       options: ['Desativado', 'Um giro / toque']
     },
     RotateSec: {
@@ -1261,7 +1261,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Slimme polslicht',
-      description: 'Hoogste batterijverbruik: versnellingsmeter continu actief. Vertraagt na 1 min stilte, direct weer volledig bij beweging; gepauzeerd 23:00–07:00'
+      description: 'Hoog verbruik: versnellingsmeter 24 uur per dag actief, ook ’s nachts. Vertraagt na 1 min stilte, direct volledig bij beweging'
     },
     RaiseSensitivity: { label: 'Hefmodus', options: ['Staan & zitten', 'Staan, zitten & liggen'] },
     ViewAngle: { label: 'Kijkhoek', options: ['Standaard', 'Lager', 'Vlak'] },
@@ -1273,7 +1273,7 @@ var I18N = {
     },
     HourlyChime: {
       label: 'Uurlijkse melding',
-      description: 'Standaard uit, stil 23:00–07:00, weer ongemoeid. Let op: de systeem-"Hourly Notice" is een onafhankelijke trilling die we niet kunnen uitlezen; samen = trilling + geluid. Voorkom dubbele meldingen via Instellingen → Sounds & Haptics → Hourly Notice: None/Disabled'
+      description: 'Standaard uit. Piept elk uur 24 uur per dag (ook ’s nachts), zonder vaste nachtstilte. Bij systeem Niet storen (vaak 22:00–07:00) of dempen kan het systeem de luidspreker muten.'
     },
     ChimeSound: {
       label: 'Meldingstoon',
@@ -1294,7 +1294,7 @@ var I18N = {
     },
     TapMode: {
       label: 'Polsbeweging / Tikken',
-      description: 'Gemiddeld verbruik: deelt de sensorstroom met polslicht; gepauzeerd 23:00–07:00',
+      description: 'Gemiddeld verbruik: deelt de sensorstroom met polslicht; 24 uur per dag beschikbaar zonder nachtpauze',
       options: ['Uit', 'Eenmaal draaien / tikken']
     },
     RotateSec: {
@@ -1376,7 +1376,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Умная подсветка при взгляде',
-      description: 'Максимальный расход: акселерометр работает постоянно. Через 1 мин неподвижности снижает частоту, мгновенно восстанавливает при движении; пауза 23:00–07:00'
+      description: 'Высокий расход: акселерометр активен 24 ч в сутки, включая ночь. Через 1 мин неподвижности снижает частоту, при движении — полная скорость'
     },
     RaiseSensitivity: { label: 'Режим подъёма', options: ['Стоя и сидя', 'Стоя, сидя и лёжа'] },
     ViewAngle: { label: 'Угол обзора', options: ['Стандартный', 'Ниже', 'Плоско'] },
@@ -1388,7 +1388,7 @@ var I18N = {
     },
     HourlyChime: {
       label: 'Сигнал каждый час',
-      description: 'По умолчанию выкл., тихо 23:00–07:00, погода идёт. Внимание: системный «Hourly Notice» — независимая вибрация, её переключатель нам недоступен; при двух вкл. будет вибрация + звук. Отключите повтор: Настройки → Sounds & Haptics → Hourly Notice → None/Disabled'
+      description: 'По умолчанию выкл. Сигналит каждый час 24 ч в сутки, в том числе ночью, без фиксированной ночной тишины. При включённом системном «Не беспокоить» (часто 22:00–07:00) или беззвучном режиме система может глушить динамик.'
     },
     ChimeSound: {
       label: 'Звук сигнала',
@@ -1409,7 +1409,7 @@ var I18N = {
     },
     TapMode: {
       label: 'Взмах / постукивание',
-      description: 'Средний расход: делит поток акселерометра с подсветкой; пауза 23:00–07:00',
+      description: 'Средний расход: общий поток акселерометра с подсветкой; доступно 24 ч в сутки без ночной паузы',
       options: ['Выкл', 'Одиночный взмах / касание']
     },
     RotateSec: {
@@ -1491,7 +1491,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Älykäs ranteen kääntövalo',
-      description: 'Suurin virrankulutus: kiihtyvyysanturi jatkuvasti päällä. Hidastaa 1 min paikallaan, palautuu heti liikkeestä; tauko 23:00–07:00'
+      description: 'Suuri kulutus: kiihtyvyysanturi päällä 24 h vuorokaudessa myös yöllä. Hidastaa 1 min paikallaan, palautuu heti liikkeestä'
     },
     RaiseSensitivity: { label: 'Nostotila', options: ['Seisten & istuen', 'Seisten, istuen & maaten'] },
     ViewAngle: { label: 'Katselukulma', options: ['Vakio', 'Matala', 'Litteä'] },
@@ -1503,7 +1503,7 @@ var I18N = {
     },
     HourlyChime: {
       label: 'Tuntimerkki',
-      description: 'Oletus pois, hiljaa 23:00–07:00, sää normaalisti. Huom: järjestelmän "Hourly Notice" on itsenäinen tärinä, jota emme voi lukea; molemmat päällä = tärinä + ääni. Vältä tuplaus: Asetukset → Sounds & Haptics → Hourly Notice → None/Disabled'
+      description: 'Oletus pois. Soittaa joka tunti 24 h vuorokaudessa (myös yöllä), ilman kiinteää yöhiljaisuutta. Jos järjestelmän Älä häiritse (usein 22:00–07:00) tai mykistys on päällä, järjestelmä voi mykistää kaiuttimen.'
     },
     ChimeSound: {
       label: 'Merkin ääni',
@@ -1524,7 +1524,7 @@ var I18N = {
     },
     TapMode: {
       label: 'Ranneliike / Napautus',
-      description: 'Keskitason kulutus: jakaa anturivirran valon kanssa; tauko 23:00–07:00',
+      description: 'Keskitason kulutus: jakaa anturivirran valon kanssa; käytettävissä 24 h vuorokaudessa ilman yötaukoa',
       options: ['Pois', 'Yksi heilautus / napautus']
     },
     RotateSec: {
@@ -1606,7 +1606,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Inteligentne podświetlenie nadgarstka',
-      description: 'Największy pobór energii: akcelerometr stale aktywny. Zwalnia po 1 min bezruchu, natychmiast wraca przy ruchu; pauza 23:00–07:00'
+      description: 'Duże zużycie: akcelerometr aktywny 24 h na dobę, także w nocy. Zwalnia po 1 min bezruchu, wraca przy ruchu (bez przerwy nocnej)'
     },
     RaiseSensitivity: { label: 'Tryb uniesienia', options: ['Stojąc i siedząc', 'Stojąc, siedząc i leżąc'] },
     ViewAngle: { label: 'Kąt widzenia', options: ['Standardowy', 'Niski', 'Płaski'] },
@@ -1618,7 +1618,7 @@ var I18N = {
     },
     HourlyChime: {
       label: 'Sygnał pełnej godziny',
-      description: 'Domyślnie wył., cisza 23:00–07:00, pogoda bez zmian. Uwaga: systemowe „Hourly Notice” to niezależna wibracja, której nie możemy odczytać; oba włączone = wibracja + dźwięk. Aby uniknąć dubletów: Ustawienia → Sounds & Haptics → Hourly Notice → None/Disabled'
+      description: 'Domyślnie wył. Dzwoni co godzinę przez 24 h na dobę (także w nocy), bez stałego nocnego wyciszenia. Gdy systemowa opcja Nie przeszkadzać (często 22:00–07:00) lub wyciszenie jest włączona, system może wyciszyć głośnik.'
     },
     ChimeSound: {
       label: 'Dźwięk sygnału',
@@ -1639,7 +1639,7 @@ var I18N = {
     },
     TapMode: {
       label: 'Ruch nadgarstka / Stuknięcie',
-      description: 'Średni pobór: dzieli strumień akcelerometru z podświetleniem; pauza 23:00–07:00',
+      description: 'Średni pobór: współdzieli strumień akcelerometru z podświetleniem; dostępne 24 h na dobę bez nocnej przerwy',
       options: ['Wył.', 'Pojedynczy ruch / stuknięcie']
     },
     RotateSec: {
