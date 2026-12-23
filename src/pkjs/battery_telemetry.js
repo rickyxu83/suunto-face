@@ -195,7 +195,9 @@ function handleAppMessage(payload) {
   storeSnapshot(all, actualCrc);
   console.log('[Telemetry] snapshot seq=' + u32(all[1]) + ' boot=' + u32(all[2]) +
               ' generation=' + u32(all[3]) + ' records=' + state.records.length +
-              ' crc=0x' + actualCrc.toString(16));
+              ' accel_cb=' + u32(all[16 + 11]) + ' hw_tap=' + u32(all[16 + 16]) +
+              ' verified_tap=' + u32(all[16 + 17]) + ' raise=' + u32(all[16 + 5]) +
+              ' light=' + u32(all[16 + 6]) + ' crc=0x' + actualCrc.toString(16));
   if (module.exports.onSnapshot) {
     var callback = module.exports.onSnapshot;
     module.exports.onSnapshot = null;

@@ -2,7 +2,7 @@
 
 ## 1. 范围与硬边界
 
-- 仅存在于 `suunto-battery-telemetry` 分支和专用侧载 PBW；基线为 `cd9b58c`（电池 r2 + 取消 HRV + 定版报时）。
+- 仅存在于 `suunto-battery-telemetry` 分支和专用侧载 PBW；基线为 `cd9b58c`，并合入 `fe765fb`（24h、取消固定夜间静默）与 `a270aee`（8 项定名规则），保持取消 HRV。
 - 不合并 `main` / `release-*`，商店包不包含这些 messageKeys、计数器、背光订阅、周期 checkpoint 或 Clay 导出区。
 - 输出是**原始观测 JSON**，不是给人看的图表，也不在表端计算“某功能耗了多少电”。
 - 计数、时长、采样自身 IO 都保留原始值；无法准确知道的量为 `null` 或 `unknown`，不以 0 代替。
@@ -27,7 +27,7 @@
 - `rtw_qt_blocked`：RAISE 被 Respect Quiet Time 拦截的次数。
 - `backlight_on_events/off_events/on_ms`：来自 **BacklightService 真实系统边沿**，包含按钮、通知、系统 RTW 和表盘 RTW 等所有来源；不能把整段背光时长全归因于本表盘。
 - `accel_subscribe/unsubscribe/callbacks/samples`：自有加速度计流的生命周期和实际回调/样本数。
-- `accel_full_rate_ms/low_rate_ms/night_suspended_ms`：根据实际订阅状态、25/10 Hz 档位和夜间门累计的**被观察时长**。
+- `accel_full_rate_ms/low_rate_ms`：根据实际订阅状态和 25/10 Hz 档位累计的**被观察时长**。`night_suspended_ms` 为线协议保留位；当前 24 小时统一版固定为 0，不能据此推断旧版夜间行为。
 - `hw_tap_events`：HW tap 回调；`verified_tap_events`：通过判别、去抖并真正用于切页的次数。
 - `dirty_requests`：所有 `layer_mark_dirty` 请求。`dirty_rotate/health/blink` 是按调用者分类的请求数。
 - `redraws`：真正进入 `canvas_update` 的次数；`redraws_with_rotate` 是带轮换 dirty 原因的实际重绘。多个 dirty 可合并，不能把 dirty 请求数当成实际帧数。
