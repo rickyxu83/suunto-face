@@ -4,6 +4,16 @@
 #include "digits.h"
 #include "weather_icons.h"
 #include "rtw_path.h"   // v0.9.29: Path R (lucaboox/pebble-raise-to-wake, MIT)
+#include "battery_telemetry.h"  // SIDELOAD ONLY: never merge into store builds
+
+// Catch every current and future dirty request in this translation unit.
+// __func__ preserves the trigger class while coalescing is measured separately
+// in canvas_update(). The real SDK call remains single and unchanged.
+static void telemetry_mark_layer_dirty(Layer *layer, const char *caller) {
+  telemetry_dirty(caller);
+  if (layer) layer_mark_dirty(layer);
+}
+#define layer_mark_dirty(layer) telemetry_mark_layer_dirty(layer, __func__)
 
 // Suunto Style watchface - dot-matrix digits traced from a Suunto Core.
 // Three zones, all configurable in the Clay settings page (with sane
@@ -1710,6 +1720,7 @@ static void draw_ampm_badge(GContext *ctx, bool is_pm, int x, int y) {
 }
 
 static void canvas_update(Layer *layer, GContext *ctx) {
+  telemetry_render_begin();
   GRect bounds = layer_get_bounds(layer);
   GColor fg = fg_color();
   graphics_context_set_fill_color(ctx, bg_color());
@@ -1890,6 +1901,7 @@ static void canvas_update(Layer *layer, GContext *ctx) {
       intro_postprocess(ctx, s_intro_anim,
                         s_intro_state == INTRO_STATE_RUNNING ? s_intro_prog : 0);
     }
+    telemetry_render_end();
     return;
   }
 
@@ -1961,6 +1973,7 @@ static void canvas_update(Layer *layer, GContext *ctx) {
     intro_postprocess(ctx, s_intro_anim,
                       s_intro_state == INTRO_STATE_RUNNING ? s_intro_prog : 0);
   }
+  telemetry_render_end();
 }
 
 static void rebuild_active_pages(void) {
@@ -2140,6 +2153,7 @@ static double vec_cos_angle(int32_t ax, int32_t ay, int32_t az,
 // Verified bezel tap: keep the original debounce (350 ms) and page-switch order.
 static void bezel_tap_verified(uint32_t now_ms) {
   if (s_has_tap && (uint32_t)(now_ms - s_last_tap_ms) < 350) return;
+  telemetry_add(TEL_VERIFIED_TAP_EVENTS, 1);
   s_last_tap_ms = now_ms;
   s_has_tap = true;
   mark_user_interaction();   // page switch = user interaction (lower-off guard)
@@ -2264,6 +2278,7 @@ static void mark_user_interaction(void) {
 // (Detection, cooldown, VIEWING latch and hysteresis all live in rtw_path.c.)
 static bool try_fire_smart_light(void) {
   if (s_quiet_time && quiet_time_is_active()) {
+    telemetry_add(TEL_RTW_QT_BLOCKED, 1);
     APP_LOG(APP_LOG_LEVEL_INFO, "raise: blocked by QT gate (respect=%d qt_active=%d)",
             (int)s_quiet_time, (int)quiet_time_is_active());
     return false;
@@ -2272,6 +2287,7 @@ static bool try_fire_smart_light(void) {
   s_light_owned = true;
   s_light_owned_ms = s_rtw_clock_ms;
   light_enable_interaction();
+  telemetry_add(TEL_RTW_LIGHT_FIRED, 1);
   APP_LOG(APP_LOG_LEVEL_INFO, "raise: light fired (RTW)");
   return true;
 }
@@ -2289,6 +2305,8 @@ static void rtw_update_lying(void) {
 
 static void accel_data_handler(AccelData *data, uint32_t num_samples) {
   if (!data || num_samples == 0) return;
+  telemetry_add(TEL_ACCEL_CALLBACKS, 1);
+  telemetry_add(TEL_ACCEL_SAMPLES, num_samples);
   uint64_t batch_end_ms = bezel_now_ms();
   for (uint32_t i = 0; i < num_samples; i++) {
     if (data[i].did_vibrate) {
@@ -2361,10 +2379,12 @@ static void accel_data_handler(AccelData *data, uint32_t num_samples) {
           rtw_detector_enter_viewing(&s_rtw, s_rtw_clock_ms);
         }
         if (rtw_ev == RTW_EVENT_RAISE) {
+          telemetry_add(TEL_RTW_RAISE_EVENTS, 1);
           if (!try_fire_smart_light()) {
             rtw_detector_release_view(&s_rtw);
           }
         } else if (rtw_ev == RTW_EVENT_LOWERED) {
+          telemetry_add(TEL_RTW_LOWER_EVENTS, 1);
           if (s_rtw.lowered_fully) {
             uint64_t age_ms = s_light_owned
                 ? (s_rtw_clock_ms - s_light_owned_ms) : 99999ULL;
@@ -2425,6 +2445,7 @@ static void rate_change_cb(void *ctx) {
   if (s_rate_target_low == s_low_rate) return;
   s_low_rate = s_rate_target_low;
   accel_service_set_sampling_rate(s_low_rate ? ACCEL_SAMPLING_10HZ : ACCEL_SAMPLING_25HZ);
+  telemetry_set_accel_state(s_tap_subscribed, s_low_rate, s_night_suspended);
   if (!s_low_rate) {
     s_last_motion_ms = bezel_now_ms();
     rtw_detector_resume(&s_rtw);
@@ -2435,6 +2456,7 @@ static void rate_change_cb(void *ctx) {
 // Hardware tap interrupt: catches ultra-brief (<20 ms) knocks, but arms the
 // same waveform/angle verifier so wrist-raise HW interrupts can't sneak in.
 static void tap_handler(AccelAxisType axis, int32_t direction) {
+  telemetry_add(TEL_HW_TAP_EVENTS, 1);
   (void)axis;
   (void)direction;
   if (s_tap_mode == TAP_OFF || s_night_suspended) return;
@@ -2479,6 +2501,7 @@ static void apply_tap_settings(void) {
     accel_tap_service_unsubscribe();
     s_hw_tap_subscribed = false;
   }
+  telemetry_set_accel_state(s_tap_subscribed, s_low_rate, s_night_suspended);
 }
 
 // v0.9.38 battery: night gate (23:00-07:00 local) — fully drops the accel
@@ -2632,6 +2655,7 @@ static void chime_stop_now(void) {
 }
 
 static bool chime_play_sound(int sound) {
+  telemetry_add(TEL_CHIME_PLAY_ATTEMPTS, 1);
   chime_stop_now();
   if (sound < CHIME_DOUBLE || sound >= CHIME_COUNT) sound = CHIME_DOUBLE;
   if (sound == CHIME_VIBE || !CHIME_PRESET_SEGS[sound]) {
@@ -2656,8 +2680,16 @@ static bool chime_play_sound(int sound) {
     APP_LOG(APP_LOG_LEVEL_ERROR, "chime: preset size %lu invalid", (unsigned long)total_samples);
     return false;
   }
+  uint64_t synth_start_ms = bezel_now_ms();
   for (uint32_t i = 0; i < total_samples; i++) {
     s_pcm_all[i] = (int8_t)chime_next_sample();
+  }
+  uint64_t synth_end_ms = bezel_now_ms();
+  telemetry_add(TEL_CHIME_PCM_SAMPLES, total_samples);
+  if (synth_end_ms >= synth_start_ms) {
+    telemetry_add(TEL_CHIME_SYNTH_WALL_MS, (uint32_t)(synth_end_ms - synth_start_ms));
+  } else {
+    telemetry_add(TEL_DURATION_UNKNOWN_INTERVALS, 1);
   }
   if (!speaker_stream_open(SpeakerPcmFormat_16kHz_8bit, 100)) {
     APP_LOG(APP_LOG_LEVEL_WARNING, "chime: PCM open failed, tone fallback");
@@ -2675,6 +2707,7 @@ static bool chime_play_sound(int sound) {
 }
 
 static void maybe_hourly_chime(void) {
+  telemetry_add(TEL_CHIME_CALLS, 1);
   if (!s_hourly_chime) return;
   if (night_window_now()) {
     APP_LOG(APP_LOG_LEVEL_INFO, "chime: skipped (night 23:00-07:00)");
@@ -2688,20 +2721,17 @@ static void maybe_hourly_chime(void) {
   chime_play_sound(s_chime_sound);
 }
 
-static void request_weather(void) {
-  DictionaryIterator *iter;
-  if (app_message_outbox_begin(&iter) == APP_MSG_OK) {
-    dict_write_uint8(iter, MESSAGE_KEY_TempRequest, 1);
-    app_message_outbox_send();
-  }
+static void request_weather(TelemetryWeatherReason reason) {
+  telemetry_weather_request(reason);
 }
 
 static void tick_handler(struct tm *tick_time, TimeUnits units_changed) {
+  telemetry_minute_battery(battery_state_service_peek());
   // v0.9.38 battery: hourly, watch is the sole driver. 徐令: weather runs
   // through the night — the night gate below suspends ONLY the accel stream,
   // so the face always wakes up to fresh morning weather.
   if (tick_time->tm_min == 0) {
-    request_weather();
+    request_weather(TELEMETRY_WEATHER_HOURLY);
   }
   apply_night_gate();  // v0.9.38 battery: 23:00-07:00 accel suspend (sensors only)
   if (tick_time->tm_min == 0) {
@@ -2712,14 +2742,21 @@ static void tick_handler(struct tm *tick_time, TimeUnits units_changed) {
 }
 
 static void battery_handler(BatteryChargeState state) {
+  telemetry_battery_event(state);
   s_batt_pct = state.charge_percent;
   layer_mark_dirty(s_canvas);
 }
 
 static void health_handler(HealthEventType event, void *context) {
-  // HRV events removed; merged health refresh keeps heart-rate updates.
   if (event == HealthEventHeartRateUpdate) {
+    telemetry_add(TEL_HR_EVENTS, 1);
     if (s_canvas) layer_mark_dirty(s_canvas);
+  } else if (event == HealthEventHRVUpdate) {
+    // No HRV sampling or display is requested; count foreign/system events so
+    // the measurement record still proves whether this path stayed quiet.
+    telemetry_add(TEL_HRV_EVENTS, 1);
+  } else {
+    telemetry_add(TEL_HEALTH_OTHER_EVENTS, 1);
   }
 }
 
@@ -2741,6 +2778,20 @@ static int tuple_int(Tuple *tuple, int fallback) {
 
 static void inbox_received(DictionaryIterator *iter, void *context) {
   Tuple *tp;
+  telemetry_add(TEL_APPMESSAGE_INBOX, 1);
+  if (dict_find(iter, MESSAGE_KEY_TelRequest)) {
+    telemetry_request_export();
+    return;  // control-only packet: do not create an extra measured redraw
+  }
+  if ((tp = dict_find(iter, MESSAGE_KEY_TelReset)) && tuple_int(tp, 0)) telemetry_reset();
+  if (dict_find(iter, MESSAGE_KEY_Temp) || dict_find(iter, MESSAGE_KEY_WCode) ||
+      dict_find(iter, MESSAGE_KEY_Trend) || dict_find(iter, MESSAGE_KEY_TrendHour) ||
+      dict_find(iter, MESSAGE_KEY_THigh) || dict_find(iter, MESSAGE_KEY_TLow) ||
+      dict_find(iter, MESSAGE_KEY_Feels) || dict_find(iter, MESSAGE_KEY_Hum) ||
+      dict_find(iter, MESSAGE_KEY_Wind) || dict_find(iter, MESSAGE_KEY_Press) ||
+      dict_find(iter, MESSAGE_KEY_Sunrise) || dict_find(iter, MESSAGE_KEY_Sunset)) {
+    telemetry_weather_inbox();
+  }
   if ((tp = dict_find(iter, MESSAGE_KEY_Style))) {
     int v = tuple_int(tp, s_style);
     if (v == 0 || v == 1) { s_style = v; persist_write_int(PERSIST_STYLE, v); }
@@ -3011,6 +3062,7 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
 }
 
 static void intro_anim_setup(Animation *anim) {
+  telemetry_animation_setup();
   s_intro_state = INTRO_STATE_RUNNING;
   s_intro_prog = 0;
 }
@@ -3020,10 +3072,12 @@ static void intro_anim_update(Animation *anim, AnimationProgress progress) {
   int prog = (int)(((uint32_t)progress * 1000) / ANIMATION_NORMALIZED_MAX);
   if (prog > 1000) prog = 1000;
   s_intro_prog = prog;
+  telemetry_add(TEL_ANIMATION_FRAMES, 1);
   if (s_canvas) layer_mark_dirty(s_canvas);
 }
 
 static void intro_anim_teardown(Animation *anim) {
+  telemetry_animation_teardown();
   bool was_active = (s_intro_state != INTRO_STATE_DONE);
   s_intro_state = INTRO_STATE_DONE;
   s_intro_prog = 1000;
@@ -3129,6 +3183,7 @@ static void load_persist_int(int key, int *dst, int min, int max, int dflt) {
 }
 
 static void init(void) {
+  telemetry_init();
   load_persist_int(PERSIST_STYLE, &s_style, 0, 1, 0);
 #ifdef PBL_ROUND
   load_persist_int(PERSIST_TOP1, &s_top[0], 0, CELL_NONE, CELL_NONE);
@@ -3284,8 +3339,11 @@ static void init(void) {
   }
 
   app_message_register_inbox_received(inbox_received);
-  app_message_open(512, 128);
-  request_weather();
+  app_message_register_inbox_dropped(telemetry_inbox_dropped);
+  app_message_register_outbox_sent(telemetry_outbox_sent);
+  app_message_register_outbox_failed(telemetry_outbox_failed);
+  app_message_open(512, 512);
+  request_weather(TELEMETRY_WEATHER_STARTUP);
 }
 
 static void deinit(void) {
@@ -3314,6 +3372,7 @@ static void deinit(void) {
     s_health_subscribed = false;
   }
   window_destroy(s_window);
+  telemetry_deinit();
 }
 
 int main(void) {

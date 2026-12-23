@@ -1,6 +1,7 @@
 var Clay = require('@rebble/clay');
 var i18nData = require('./i18n');
 var CHIME_PRESETS = require('../common/chime-presets.json');
+var BatteryTelemetry = require('./battery_telemetry');  // SIDELOAD ONLY
 var I18N = i18nData.I18N;
 var LANG_OPTIONS = i18nData.LANG_OPTIONS;
 
@@ -405,6 +406,20 @@ var clayConfig = [
         messageKey: 'ShowAlarm',
         defaultValue: false,
         label: '显示下一个闹钟 (FIT 页)'
+      }
+    ]
+  },
+  {
+    type: 'section',
+    items: [
+      { type: 'heading', id: 'SecBatteryTelemetry', defaultValue: 'Battery Telemetry · SIDELOAD ONLY' },
+      { type: 'text', id: 'BatteryTelemetryBody', defaultValue: 'Raw JSON for AI analysis; no on-watch energy attribution.' },
+      {
+        type: 'toggle',
+        messageKey: 'TelReset',
+        defaultValue: false,
+        label: 'Reset telemetry generation on save',
+        description: 'Phone history is retained; the watch starts a new generation instead of rewriting old records.'
       }
     ]
   },
@@ -1254,6 +1269,59 @@ var FxPreview = (function() {
   }
 
   clayConfig.on(clayConfig.EVENTS.AFTER_BUILD, function() {
+    (function mountBatteryTelemetryExport() {
+      var reset = clayConfig.getItemByMessageKey('TelReset');
+      if (reset) reset.set(false);
+      var item = clayConfig.getItemById('BatteryTelemetryBody');
+      if (!item || !item.$element || !item.$element[0]) return;
+      var root = item.$element[0];
+      root.innerHTML = '';
+      var status = document.createElement('div');
+      status.style.cssText = 'font:12px monospace;white-space:pre-wrap;margin:6px 0';
+      function getJson() {
+        return localStorage.getItem('suunto-battery-telemetry-json-v1') ||
+          JSON.stringify({ schema: 'suunto-battery-telemetry/v1', sideload_only: true, records: [] });
+      }
+      var recordCount = 0;
+      try { recordCount = (JSON.parse(getJson()).records || []).length; } catch (e) {}
+      status.textContent = 'raw_json snapshots=' + recordCount + '\nunknown=null; no fake precision';
+      root.appendChild(status);
+      var row = document.createElement('div');
+      row.style.cssText = 'display:flex;gap:8px;margin:8px 0';
+      function button(label) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.textContent = label;
+        b.style.cssText = 'padding:8px;font:12px monospace';
+        row.appendChild(b); return b;
+      }
+      var download = button('Download JSON');
+      var copy = button('Copy JSON');
+      root.appendChild(row);
+      download.addEventListener('click', function() {
+        var blob = new Blob([getJson()], { type: 'application/json' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'suunto-battery-telemetry-' + Date.now() + '.json';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+      });
+      copy.addEventListener('click', function() {
+        var text = getJson();
+        function fallback() {
+          var ta = document.createElement('textarea');
+          ta.value = text; ta.style.cssText = 'position:fixed;left:-10000px;top:0';
+          document.body.appendChild(ta); ta.select();
+          try { document.execCommand('copy'); } catch (e) {}
+          ta.remove();
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function() {
+            status.textContent = 'JSON copied (' + text.length + ' bytes)';
+          }, fallback);
+        } else fallback();
+      });
+    })();
     if (clayConfig.meta && clayConfig.meta.userData && clayConfig.meta.userData.isNewRound) {
       var t1 = clayConfig.getItemByMessageKey('Top1');
       var t2 = clayConfig.getItemByMessageKey('Top2');
@@ -1675,16 +1743,26 @@ Pebble.addEventListener('showConfiguration', function() {
   var isRound = info && (info.platform === 'gabbro' || info.platform === 'chalk');
   var saved = {};
   try { saved = JSON.parse(localStorage.getItem('clay-settings')) || {}; } catch (e) {}
-  clay.meta = {
-    activeWatchInfo: info,
-    accountToken: Pebble.getAccountToken ? Pebble.getAccountToken() : '',
-    watchToken: Pebble.getWatchToken ? Pebble.getWatchToken() : '',
-    userData: {
-      i18n: I18N,
-      isNewRound: Boolean(isRound && typeof saved.Top1 === 'undefined' && typeof saved.Top2 === 'undefined' && typeof saved.Top3 === 'undefined')
-    }
-  };
-  Pebble.openURL(clay.generateUrl());
+  var opened = false;
+  function openNow() {
+    if (opened) return;
+    opened = true;
+    BatteryTelemetry.onSnapshot = null;
+    BatteryTelemetry.prepareExport(info);
+    clay.meta = {
+      activeWatchInfo: info,
+      accountToken: Pebble.getAccountToken ? Pebble.getAccountToken() : '',
+      watchToken: Pebble.getWatchToken ? Pebble.getWatchToken() : '',
+      userData: {
+        i18n: I18N,
+        isNewRound: Boolean(isRound && typeof saved.Top1 === 'undefined' && typeof saved.Top2 === 'undefined' && typeof saved.Top3 === 'undefined')
+      }
+    };
+    Pebble.openURL(clay.generateUrl());
+  }
+  BatteryTelemetry.onSnapshot = openNow;
+  sendWatchMessage({ TelRequest: 1 });
+  setTimeout(openNow, 2000);
 });
 
 Pebble.addEventListener('webviewclosed', function(e) {
@@ -2106,7 +2184,9 @@ Pebble.addEventListener('ready', function() {
 });
 
 Pebble.addEventListener('appmessage', function(e) {
+  if (BatteryTelemetry.handleAppMessage(e.payload)) return;
   if (e.payload && e.payload.TempRequest) {
+    BatteryTelemetry.noteTempRequest();
     refreshWeatherIfNeeded();
   }
 });
