@@ -8,13 +8,13 @@
 
 #define CHIME_VIBE 3
 
-// Display order (verified brands + tick/vibe; Suunto removed): Casio / Garmin / Timex /
-// Seiko / Citizen / Apple / Mech Tick / Vibration only.
+// Display order: Casio (brand kept) / Soft alert / Triple / Crisp / Short /
+// Ding-Dong / Mech Tick / Vibration only (feature names, no brand claims).
 #define N_SOUNDS 8
 static const uint8_t ORDER[N_SOUNDS] = {0, 4, 5, 6, 7, 8, 2, 3};
 static const char *const NAMES[N_SOUNDS] = {
-  "Casio Beep", "Garmin G-Note", "Timex Triple",
-  "Seiko Beep", "Citizen Beep", "Apple Chime",
+  "Casio Beep", "Soft Alert", "Triple Beep",
+  "Crisp Beep", "Short Beep", "Ding-Dong",
   "Mech Tick", "Vibe Only"
 };
 

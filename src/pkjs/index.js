@@ -366,16 +366,16 @@ var clayConfig = [
         messageKey: 'ChimeSound',
         defaultValue: '0',
         label: '报时音效',
-        description: '选音效时手机按与手表完全相同的频率/时长/间隔/波形参数合成试听；只震动以手机震动代替',
+        description: '除经真表校准的卡西欧保留品牌名外，其余均采用声音特征命名（不代表特定品牌原声）。选音效时手机试听与手表一致参数',
         options: [
-          { label: '卡西欧声（4kHz 双响哔-哔）', value: '0' },
-          { label: '佳明声（柔和 G 音）', value: '4' },
-          { label: '天美时声（4kHz 三连哔）', value: '5' },
-          { label: '精工声（清脆单响）', value: '6' },
-          { label: '西铁城声（短促单音）', value: '7' },
-          { label: '苹果表声（柔和叮咚）', value: '8' },
-          { label: '机械滴答（短促双击）', value: '2' },
-          { label: '只震动（静音提醒）', value: '3' },
+          { label: '卡西欧声（双响）', value: '0' },
+          { label: '柔和提示音', value: '4' },
+          { label: '三连响', value: '5' },
+          { label: '清脆单响', value: '6' },
+          { label: '短促单音', value: '7' },
+          { label: '叮咚', value: '8' },
+          { label: '机械滴答', value: '2' },
+          { label: '只震动', value: '3' },
         ]
       }
     ]

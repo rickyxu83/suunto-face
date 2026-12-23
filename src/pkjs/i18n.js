@@ -125,8 +125,8 @@ var I18N = {
     },
     ChimeSound: {
       label: '报时音效',
-      description: '选音效时手机按与手表完全相同的频率/时长/间隔/波形参数合成试听；只震动以手机震动代替',
-      options: ['卡西欧声（4kHz 双响哔-哔）', '佳明声（柔和 G 音）', '天美时声（4kHz 三连哔）', '精工声（清脆单响）', '西铁城声（短促单音）', '苹果表声（柔和叮咚）', '机械滴答（短促双击）', '只震动（静音提醒）']
+      description: '命名说明：仅经真表录音校准的保留品牌名，其余均为声音特征名（非品牌原声）。选音效时手机试听参数与手表一致；只震动以手机震动代替',
+      options: ['卡西欧声（双响）', '柔和提示音', '三连响', '清脆单响', '短促单音', '叮咚', '机械滴答', '只震动']
     },
     top1: '顶部左格',
     top2: '顶部中格',
@@ -240,8 +240,8 @@ var I18N = {
     },
     ChimeSound: {
       label: '報時音效',
-      description: '選音效時手機按與手錶完全相同的頻率/時長/間隔/波形參數合成試聽；只震動以手機震動代替',
-      options: ['卡西歐聲（4kHz 雙響嗶-嗶）', '佳明聲（柔和 G 音）', '天美時聲（4kHz 三連嗶）', '精工聲（清脆單響）', '西鐵城聲（短促單音）', '蘋果錶聲（柔和叮咚）', '機械滴答（短促雙擊）', '只震動（靜音提醒）']
+      description: '命名說明：僅經真表錄音校準的保留品牌名，其餘皆為聲音特徵名（非品牌原聲）。選音效時手機試聽參數與手錶一致；只震動以手機震動代替',
+      options: ['卡西歐聲（雙響）', '柔和提示音', '三連響', '清脆單響', '短促單音', '叮咚', '機械滴答', '只震動']
     },
     top1: '頂部左格',
     top2: '頂部中格',
@@ -355,8 +355,8 @@ var I18N = {
     },
     ChimeSound: {
       label: 'Chime Sound',
-      description: 'Same frequency / length / gap / waveform parameters as the watch, synthesized on your phone; Vibration-only uses phone buzz',
-      options: ['Casio-style (4 kHz double beep)', 'Garmin-style (soft G note)', 'Timex-style (4 kHz triple beep)', 'Seiko-style (crisp single beep)', 'Citizen-style (short single beep)', 'Apple Watch-style (soft chime)', 'Mechanical tick (double click)', 'Vibration only (silent)']
+      description: 'Only the real-watch-calibrated option keeps a brand name; others describe the sound style, not a brand original. Same preview parameters as watch',
+      options: ['Casio Double Beep', 'Soft Alert Tone', 'Triple Beep', 'Crisp Single Beep', 'Short Single Beep', 'Ding-Dong', 'Mech Tick', 'Vibration Only']
     },
     top1: 'Top Left',
     top2: 'Top Center',
@@ -470,8 +470,8 @@ var I18N = {
     },
     ChimeSound: {
       label: '時報音',
-      description: '時計と同一の周波数・長さ・間隔・波形パラメータでスマホ合成試聴。バイブのみはスマホ振動で代替',
-      options: ['カシオ風（4kHz 2連ビープ）', 'ガーミン風（柔らかな G 音）', 'タイメックス風（4kHz 3連音）', 'セイコー風（クリア単音）', 'シチズン風（短い単音）', 'Apple Watch風（柔らかなチャイム）', '機械ティック（短い2連音）', 'バイブのみ（無音）']
+      description: '命名ルール：実機録音で校正済みのものだけブランド名を表示。他は音の特徴名（ブランド原音ではありません）。試聴パラメータは時計と共通',
+      options: ['カシオ式 2連ビープ', 'やわらかい提示音', '3連ビープ', 'クリアな単音', '短い単音', 'ピンポン', '機械式ティック', 'バイブのみ']
     },
     top1: '上部（左）',
     top2: '上部（中央）',
@@ -585,8 +585,8 @@ var I18N = {
     },
     ChimeSound: {
       label: '알림음',
-      description: '시계와 동일한 주파수/길이/간격/파형 값으로 폰에서 합성 미리듣기. 진동 전용은 휴폰 진동 대체',
-      options: ['카시오 스타일(4kHz 2중음)', '가민 스타일(부드러운 G 음)', '타임 스타일(4kHz 3연속음)', '세이코 스타일(선명 단음)', '시티즌 스타일(짧은 단음)', 'Apple Watch 스타일(부드러운 종소리)', '기계 틱(짧은 2타격)', '진동만(무음)']
+      description: '명명 규칙: 실기 녹음으로 보정된 항목만 브랜드명 표시, 나머지는 소리 특징명(브랜드 원음 아님). 미리듣기 값은 시계와 동일',
+      options: ['카시오식 2연음', '부드러운 알림음', '3연속음', '선명한 단음', '짧은 단음', '딩동', '기계식 틱', '진동만']
     },
     top1: '상단 왼쪽',
     top2: '상단 가운데',
@@ -700,8 +700,8 @@ var I18N = {
     },
     ChimeSound: {
       label: 'Tonart',
-      description: 'Exakt gleiche Frequenz-, Längen-, Pausen- und Wellenparameter wie die Uhr, auf dem Telefon synthetisiert; nur Vibration nutzt Telefonvibration',
-      options: ['Casio-Stil (4-kHz-Doppelbeep)', 'Garmin-Stil (sanfter G-Ton)', 'Timex-Stil (4-kHz-Dreierbeep)', 'Seiko-Stil (präziser Einzelton)', 'Citizen-Stil (kurzer Einzelbeep)', 'Apple-Watch-Stil (sanfter Klang)', 'Mechanisches Ticken', 'Nur Vibration']
+      description: 'Nur am Originalgerät kalibrierte Töne tragen Markennamen; andere beschreiben nur die Klangart. Gleiche Parameter für Vorschau und Uhr',
+      options: ['Casio Doppelton', 'Sanfter Hinweiston', 'Dreifachsignal', 'Klarer Einzelton', 'Kurzer Einzelton', 'Ding-Dong', 'Mechanisches Ticken', 'Nur Vibration']
     },
     top1: 'Oben links',
     top2: 'Oben Mitte',
@@ -817,8 +817,8 @@ var I18N = {
     },
     ChimeSound: {
       label: 'Son du carillon',
-      description: 'Mêmes paramètres (fréquence, durée, intervalle, forme d’onde) que la montre, synthétisés sur le téléphone ; vibration seule = vibreur du téléphone',
-      options: ['Style Casio (double bip 4 kHz)', 'Style Garmin (note G douce)', 'Style Timex (triple bip 4 kHz)', 'Style Seiko (bip simple précis)', 'Style Citizen (bip unique court)', 'Style Apple Watch (carillon doux)', 'Tic mécanique', 'Vibration seule']
+      description: 'Seule l’option calibrée sur une vraie montre garde la marque ; les autres décrivent le son (pas l’original de marque). Aperçu identique à la montre',
+      options: ['Style Casio double', 'Son doux', 'Triple bip', 'Bip simple net', 'Bip court', 'Ding-dong', 'Tic mécanique', 'Vibration seule']
     },
     top1: 'Haut gauche',
     top2: 'Haut centre',
@@ -932,8 +932,8 @@ var I18N = {
     },
     ChimeSound: {
       label: 'Sonido del aviso',
-      description: 'Mismos parámetros de frecuencia, duración, intervalo y forma de onda que el reloj, sintetizados en el teléfono',
-      options: ['Estilo Casio (doble bip 4 kHz)', 'Estilo Garmin (nota G suave)', 'Estilo Timex (triple bip 4 kHz)', 'Estilo Seiko (bip único nítido)', 'Estilo Citizen (bip único corto)', 'Estilo Apple Watch (campana suave)', 'Tic mecánico', 'Solo vibración']
+      description: 'Solo la opción calibrada con reloj real muestra marca; las demás describen el sonido (no original de marca). Mismos parámetros de vista previa',
+      options: ['Estilo Casio doble', 'Sonido suave', 'Triple bip', 'Bip nítido', 'Bip corto', 'Ding-dong', 'Tic mecánico', 'Solo vibración']
     },
     top1: 'Superior izquierda',
     top2: 'Superior centro',
@@ -1047,8 +1047,8 @@ var I18N = {
     },
     ChimeSound: {
       label: 'Suono',
-      description: 'Stessi parametri di frequenza, durata, intervallo e onda del watch, sintetizzati sul telefono',
-      options: ['Stile Casio (doppio bip 4 kHz)', 'Stile Garmin (nota G morbida)', 'Stile Timex (triplo bip 4 kHz)', 'Stile Seiko (bip singolo netto)', 'Stile Citizen (bip corto singolo)', 'Stile Apple Watch (carillon morbido)', 'Tic meccanico', 'Solo vibrazione']
+      description: 'Solo l’opzione calibrata su orologio reale mostra il marchio; le altre descrivono il suono. Anteprima con gli stessi parametri dell’orologio',
+      options: ['Stile Casio doppio', 'Suono morbido', 'Triplo bip', 'Bip nitido', 'Bip corto', 'Din-dong', 'Tic meccanico', 'Solo vibrazione']
     },
     top1: 'In alto a sinistra',
     top2: 'In alto al centro',
@@ -1162,8 +1162,8 @@ var I18N = {
     },
     ChimeSound: {
       label: 'Som do aviso',
-      description: 'Mesmos parâmetros de frequência, duração, intervalo e onda do relógio, sintetizados no telefone',
-      options: ['Estilo Casio (bipe duplo 4 kHz)', 'Estilo Garmin (nota G suave)', 'Estilo Timex (triplo bipe 4 kHz)', 'Estilo Seiko (bipe único nítido)', 'Estilo Citizen (bipe curto único)', 'Estilo Apple Watch (sino suave)', 'Tique mecânico', 'Só vibração']
+      description: 'Só a opção calibrada com relógio real mostra a marca; as outras descrevem o som (não original). Mesmos parâmetros de pré-escuta',
+      options: ['Estilo Casio duplo', 'Som suave', 'Três bipes', 'Bipe nítido', 'Bipe curto', 'Ding-dong', 'Tique mecânico', 'Só vibração']
     },
     top1: 'Topo esquerda',
     top2: 'Topo centro',
@@ -1277,8 +1277,8 @@ var I18N = {
     },
     ChimeSound: {
       label: 'Meldingstoon',
-      description: 'Dezelfde frequentie, lengte, pauze en golfvorm als de klok, gesynthetiseerd op je telefoon',
-      options: ['Casio-stijl (dubbele piep 4 kHz)', 'Garmin-stijl (zachte G-toon)', 'Timex-stijl (4 kHz drievoud)', 'Seiko-stijl (heldere enkele piep)', 'Citizen-stijl (korte enkele piep)', 'Apple Watch-stijl (zacht belletje)', 'Mechanische tik', 'Alleen trillen']
+      description: 'Alleen op echt horloge gekalibreerde optie toont merknaam; anderen beschrijven het geluid (geen merkorigineel). Zelfde voorproefparameters',
+      options: ['Casio-dubbeltoon', 'Zacht signaal', 'Drievoudige piep', 'Helder enkel signaal', 'Korte piep', 'Ding-dong', 'Mechanische tik', 'Alleen trillen']
     },
     top1: 'Linksboven',
     top2: 'Middenboven',
@@ -1392,8 +1392,8 @@ var I18N = {
     },
     ChimeSound: {
       label: 'Звук сигнала',
-      description: 'Те же частота, длительность, паузы и форма волны, что на часах, синтез на телефоне; вибрация = вибрация телефона',
-      options: ['Стиль Casio (двойной бип 4 кГц)', 'Стиль Garmin (мягкая нота G)', 'Стиль Timex (тройной бип 4 кГц)', 'Стиль Seiko (чистый одиночный бип)', 'Стиль Citizen (короткий одиночный бип)', 'Стиль Apple Watch (мягкий перезвон)', 'Механический тик', 'Только вибрация']
+      description: 'Названия: только проверенный на реальных часах звук с брендом, остальные — описание тембра (не оригинал бренда). Параметры прослушивания те же',
+      options: ['Двойной бип (стиль Casio)', 'Мягкий сигнал', 'Тройной сигнал', 'Чистый одиночный сигнал', 'Короткий сигнал', 'Дин-дон', 'Механический тик', 'Только вибрация']
     },
     top1: 'Верх слева',
     top2: 'Верх по центру',
@@ -1507,8 +1507,8 @@ var I18N = {
     },
     ChimeSound: {
       label: 'Merkin ääni',
-      description: 'Sama taajuus, kesto, tauko ja aaltomuoto kuin kellolla, syntetisoitu puhelimessa',
-      options: ['Casio-tyyli (4 kHz kaksoisääni)', 'Garmin-tyyli (pehmeä G-sävel)', 'Timex-tyyli (4 kHz kolme ääntä)', 'Seiko-tyyli (tarkka yksittäisääni)', 'Citizen-tyyli (lyhyt yksittäisääni)', 'Apple Watch -tyyli (pehmeä sointi)', 'Mekaaninen tiksi', 'Vain värinä']
+      description: 'Nimikäytäntö: vain oikealla kellolla kalibroitu säilyttää merkin nimen, muut kuvaavat ääntä (ei merkin alkuperäistä). Samat esikuunteluasetukset',
+      options: ['Casio-kaksoisääni', 'Pehmeä merkkiääni', 'Kolmoisääni', 'Kirkas yksittäisääni', 'Lyhyt ääni', 'Ding-dong', 'Mekaaninen tiksi', 'Vain värinä']
     },
     top1: 'Ylhäällä vasen',
     top2: 'Ylhäällä keski',
@@ -1622,8 +1622,8 @@ var I18N = {
     },
     ChimeSound: {
       label: 'Dźwięk sygnału',
-      description: 'Te same parametry częstotliwości, czasu, przerw i przebiegu co w zegarku, syntezowane na telefonie',
-      options: ['Styl Casio (podwójny pik 4 kHz)', 'Styl Garmin (łagodna nuta G)', 'Styl Timex (potrójny pik 4 kHz)', 'Styl Seiko (wyraźny pojedynczy pik)', 'Styl Citizen (krótki pojedynczy pik)', 'Styl Apple Watch (łagodny dzwonek)', 'Mechaniczne tyknięcie', 'Tylko wibracja']
+      description: 'Zasada nazw: tylko skalibrowany na prawdziwym zegarku pokazuje markę; inne opisują barwę dźwięku. Te same parametry odsłuchu',
+      options: ['Podwójny sygnał (styl Casio)', 'Łagodny sygnał', 'Potrójny sygnał', 'Czysty pojedynczy sygnał', 'Krótki sygnał', 'Ding-dong', 'Mechaniczny tyt', 'Tylko wibracja']
     },
     top1: 'Góra lewa',
     top2: 'Góra środek',
