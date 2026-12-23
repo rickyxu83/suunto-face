@@ -1588,43 +1588,12 @@ var FxPreview = (function() {
         }
         liveOscs = [];
       }
-      var pwCache = {};
-      function getBandLimitedPW(w, f) {
-        var key = w + '_' + f;
-        if (pwCache[key]) return pwCache[key];
-        var limit = CHIME_PRESETS.maxHarmonicHz || 7000;
-        var sumW = 0, k, sgn = 1;
-        for (k = 1; k * f < limit; k += 2) {
-          sumW += (w === 0) ? (1 / k) : (1 / (k * k));
-          if (w === 2) sgn = -sgn;
-        }
-        var real = new Float32Array(limit * 2), imag = new Float32Array(limit * 2);
-        // size by highest harmonic index
-        var maxK = 1;
-        for (k = 1; k * f < limit; k += 2) maxK = k;
-        real = new Float32Array(maxK + 1);
-        imag = new Float32Array(maxK + 1);
-        sgn = 1;
-        for (k = 1; k * f < limit; k += 2) {
-          var wt = (w === 0) ? (1 / k) : (1 / (k * k));
-          imag[k] = (wt / sumW) * sgn;
-          if (w === 2) sgn = -sgn;
-        }
-        var pw;
-        try { pw = ctx.createPeriodicWave(real, imag, { disableNormalization: true }); }
-        catch (e) { pw = ctx.createPeriodicWave(real, imag); }
-        pwCache[key] = pw;
-        return pw;
-      }
       function playSeg(seg, startSec, scale) {
         var osc = ctx.createOscillator();
         var g = ctx.createGain();
         var N = 64, curve = new Float32Array(N);
-        if (seg.w === 1 || !ctx.createPeriodicWave) {
-          osc.type = WAVES[seg.w] || 'square';
-        } else {
-          osc.setPeriodicWave(getBandLimitedPW(seg.w, seg.f));
-        }
+        // Browser 'square' is band-limited like PolyBLEP square on watch — crisp and alias-free.
+        osc.type = (seg.w === 0) ? 'square' : (seg.w === 1 ? 'sine' : 'triangle');
         osc.frequency.setValueAtTime(seg.f, startSec);
         var peak = (seg.vol / 100) * GAIN_SCALE * scale;
         for (var i = 0; i < N; i++) {

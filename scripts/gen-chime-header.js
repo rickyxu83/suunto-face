@@ -17,7 +17,6 @@ h += '#pragma once\n\n';
 h += 'typedef struct {\n  uint16_t f;\n  uint16_t ms;\n  uint16_t gap;\n  uint8_t w, vol, atk, rel, dec, h;\n} ChimeSegDef;\n\n';
 h += '#define CHIME_PRESET_COUNT ' + sounds.length + '\n';
 h += '#define CHIME_PCM_SR ' + (json.pcmSampleRate || 16000) + '\n';
-h += '#define CHIME_HARM_LIMIT_HZ ' + (json.maxHarmonicHz || 7000) + '\n\n';
 sounds.forEach(s => {
   if (s.vibe) return;
   h += 'static const ChimeSegDef CHIME_SEGS_' + s.id + '[] = {\n';

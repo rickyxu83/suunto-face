@@ -2519,6 +2519,24 @@ static uint16_t chime_phase(uint32_t freq_hz, uint32_t sample_idx) {
   return (uint16_t)(((uint64_t)freq_hz * sample_idx * 65536ULL) / CHIME_PCM_SR) & 0xFFFFU;
 }
 
+// PolyBLEP square-edge anti-aliasing, ported 1:1 from PebbleOS
+// note_sequence.c (prv_polyblep_q15) — same algorithm as native SpeakerWaveformSquare.
+// Preserves audible harmonics all the way to Nyquist (crisp!) instead of
+// truncating square harmonics with a hard cutoff (which turned 4 kHz into a sine).
+static int32_t chime_polyblep(uint32_t t, uint32_t dt) {
+  if (dt == 0 || dt >= 32768U) return 0;
+  if (t < dt) {
+    int32_t tp = (int32_t)((t << 15) / dt);
+    return (tp << 1) - ((tp * tp) >> 15) - 32768;
+  }
+  if (t + dt > 65536U) {
+    uint32_t u = ((65536U - t) << 15) / dt;
+    int32_t om = 32768 - (int32_t)u;
+    return (om * om) >> 15;
+  }
+  return 0;
+}
+
 static int32_t chime_next_sample(void) {
   const ChimeSegDef *seg = &CHIME_PRESET_SEGS[s_pcm_sound][s_seg_idx];
   uint32_t pos = s_seg_pos;
@@ -2541,37 +2559,30 @@ static int32_t chime_next_sample(void) {
       env = 1024;
     }
     uint16_t ph1 = chime_phase(seg->f, pos);
+    int32_t amp_q15 = 0;
     if (seg->w == 1) {
-      v = (int32_t)(((int64_t)CHIME_SIN64[ph1 >> 10] * env * seg->vol) / (100LL * 1024LL));
+      amp_q15 = (int32_t)CHIME_SIN64[ph1 >> 10] * 327;
+    } else if (seg->w == 0) {
+      // PolyBLEP square (identical math to PebbleOS native SpeakerWaveformSquare)
+      uint32_t t = (uint32_t)(((uint64_t)seg->f * pos * 65536ULL) / CHIME_PCM_SR) & 0xFFFFU;
+      uint32_t dt = (uint32_t)(((uint64_t)seg->f * 65536ULL) / CHIME_PCM_SR);
+      int32_t s = (t < 32768U) ? 32767 : -32767;
+      if (dt > 0 && dt < 32768U) {
+        s += chime_polyblep(t, dt);
+        s -= chime_polyblep(t ^ 0x8000U, dt);
+      }
+      if (s > 32767) s = 32767;
+      if (s < -32768) s = -32768;
+      amp_q15 = s;
     } else {
-      // Band-limited odd-harmonic additive square (w=0) / triangle (w=2):
-      // keep harmonics strictly below CHIME_HARM_LIMIT_HZ (< Nyquist) so zero
-      // harmonic folding. Normalized by sum of weights (matches WebAudio PeriodicWave).
-      int32_t sum10 = 0;
-      int sgn = 1;
-      for (int k = 1; (uint32_t)k * seg->f < CHIME_HARM_LIMIT_HZ; k += 2) {
-        sum10 += (seg->w == 0) ? (10000 / k) : (10000 / (k * k));
-        if (seg->w == 2) sgn = -sgn;
-      }
-      int64_t acc = 0;
-      sgn = 1;
-      if (sum10 > 0) {
-        for (int k = 1; (uint32_t)k * seg->f < CHIME_HARM_LIMIT_HZ; k += 2) {
-          uint16_t phk = (uint16_t)(ph1 * (uint16_t)k);
-          int32_t s = CHIME_SIN64[phk >> 10];
-          int32_t w10 = (seg->w == 0) ? (10000 / k) : (10000 / (k * k));
-          acc += (int64_t)s * sgn * w10;
-          if (seg->w == 2) sgn = -sgn;
-        }
-        v = (int32_t)((acc * env * seg->vol) / ((int64_t)100 * 1024 * sum10));
-      } else {
-        v = (int32_t)(((int64_t)CHIME_SIN64[ph1 >> 10] * env * seg->vol) / (100LL * 1024LL));
-      }
+      amp_q15 = (ph1 < 32768) ? ((int32_t)ph1 * 2 - 32768) : (98303 - (int32_t)ph1 * 2);
     }
+    // vol (0..100) maps to full-scale PCM peak: 100 -> +/-120 out of 127 (94.5% FS).
+    v = (int32_t)(((int64_t)amp_q15 * env * (seg->vol * 120)) / (32768LL * 1024LL * 100LL));
     if (seg->h > 0 && seg->w == 1) {
       uint16_t ph2 = (uint16_t)(ph1 * 2U);
-      int32_t s2 = CHIME_SIN64[ph2 >> 10];
-      v += (int32_t)(((int64_t)s2 * env * seg->vol * seg->h) / (100LL * 1024LL * 100LL));
+      int32_t s2_q15 = (int32_t)CHIME_SIN64[ph2 >> 10] * 327;
+      v += (int32_t)(((int64_t)s2_q15 * env * (seg->vol * 120 * seg->h)) / (32768LL * 1024LL * 10000LL));
     }
   }
   s_seg_pos++;
@@ -2619,7 +2630,7 @@ static bool chime_play_sound(int sound) {
   for (uint32_t i = 0; i < total_samples; i++) {
     s_pcm_all[i] = (int8_t)chime_next_sample();
   }
-  if (!speaker_stream_open(SpeakerPcmFormat_16kHz_8bit, 80)) {
+  if (!speaker_stream_open(SpeakerPcmFormat_16kHz_8bit, 100)) {
     APP_LOG(APP_LOG_LEVEL_WARNING, "chime: PCM open failed, tone fallback");
     const ChimeSegDef *s0 = CHIME_PRESET_SEGS[sound];
     SpeakerWaveform wf = (s0->w == 0) ? SpeakerWaveformSquare : (s0->w == 1 ? SpeakerWaveformSine : SpeakerWaveformTriangle);
