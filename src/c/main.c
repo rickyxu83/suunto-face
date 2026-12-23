@@ -2473,10 +2473,13 @@ static void request_weather(void) {
 }
 
 static void tick_handler(struct tm *tick_time, TimeUnits units_changed) {
-  if (tick_time->tm_min == 0) {  // v0.9.38 battery: hourly, watch is the sole driver
+  // v0.9.38 battery: hourly, watch is the sole driver. 徐令: weather runs
+  // through the night — the night gate below suspends ONLY the accel stream,
+  // so the face always wakes up to fresh morning weather.
+  if (tick_time->tm_min == 0) {
     request_weather();
   }
-  apply_night_gate();  // v0.9.38 battery: 23:00-07:00 accel suspend
+  apply_night_gate();  // v0.9.38 battery: 23:00-07:00 accel suspend (sensors only)
   rtw_update_lying();   // night LYING_VIEW box follows the local clock
   layer_mark_dirty(s_canvas);
 }
