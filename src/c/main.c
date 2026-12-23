@@ -2497,13 +2497,16 @@ static void apply_night_gate(void) {
 // src/common/chime-presets.json that drives the WebAudio settings preview:
 // frequency / duration / gap / waveform / envelope / harmonic all 1:1 shared.
 #include "chime_presets_gen.h"
-#define CHIME_SR 8000
-static int8_t s_pcm_stage[256];
-static uint32_t s_pcm_stage_len = 0, s_pcm_stage_off = 0;
-static uint32_t s_seg_idx = 0, s_seg_pos = 0, s_nsegs = 0, s_pcm_generated = 0;
+// Entire chime is synthesized up front and written in ONE call into the 8192-byte
+// kernel PCM ring buffer, then immediately closed (speaker_service.c:
+// PCM_STREAM_DEFAULT_SIZE_BYTES = 8192, refill = 512 output samples). Writing
+// via a 15ms app-timer pump starved the ring after the first 256-byte refill,
+// feeding zeros into the driver's 4-tap cubic interpolator and producing a
+// ~30 Hz gated "frog croak". Zero pump timers = zero underruns.
+static int8_t s_pcm_all[8192];
+static uint32_t s_seg_idx = 0, s_seg_pos = 0, s_nsegs = 0;
 static int s_pcm_sound = CHIME_DOUBLE;
-static bool s_pcm_streaming = false;
-static AppTimer *s_pcm_timer = NULL;
+static bool s_pcm_active = false;
 
 static const int8_t CHIME_SIN64[64] = {
      0,  10,  20,  29,  38,  47,  55,  63,  70,  76,  82,  88,  92,  96,  98, 100,
@@ -2513,19 +2516,19 @@ static const int8_t CHIME_SIN64[64] = {
 };
 
 static uint16_t chime_phase(uint32_t freq_hz, uint32_t sample_idx) {
-  return (uint16_t)(((uint64_t)freq_hz * sample_idx * 65536ULL) / CHIME_SR) & 0xFFFFU;
+  return (uint16_t)(((uint64_t)freq_hz * sample_idx * 65536ULL) / CHIME_PCM_SR) & 0xFFFFU;
 }
 
 static int32_t chime_next_sample(void) {
   const ChimeSegDef *seg = &CHIME_PRESET_SEGS[s_pcm_sound][s_seg_idx];
   uint32_t pos = s_seg_pos;
-  uint32_t tone_s = (uint32_t)seg->ms * 8U;
-  uint32_t win_s = (uint32_t)(seg->ms + seg->gap) * 8U;
+  uint32_t tone_s = (uint32_t)seg->ms * (CHIME_PCM_SR / 1000U);
+  uint32_t win_s = (uint32_t)(seg->ms + seg->gap) * (CHIME_PCM_SR / 1000U);
   int32_t v = 0;
   if (pos < tone_s) {
     int32_t env;
-    uint32_t atk_s = (uint32_t)seg->atk * 8U;
-    uint32_t rel_s = (uint32_t)seg->rel * 8U;
+    uint32_t atk_s = (uint32_t)seg->atk * (CHIME_PCM_SR / 1000U);
+    uint32_t rel_s = (uint32_t)seg->rel * (CHIME_PCM_SR / 1000U);
     if (atk_s > 0 && pos < atk_s) {
       env = (int32_t)(pos * 1024U / atk_s);
     } else if (seg->dec) {
@@ -2537,18 +2540,37 @@ static int32_t chime_next_sample(void) {
     } else {
       env = 1024;
     }
-    uint16_t ph = chime_phase(seg->f, pos);
-    if (seg->w == 0) {
-      v = ((ph & 0x8000) ? -1 : 1) * (int32_t)((uint32_t)seg->vol * env / 1024U);
-    } else if (seg->w == 1) {
-      v = (int32_t)(((int64_t)CHIME_SIN64[ph >> 10] * env * seg->vol) / (100LL * 1024LL));
+    uint16_t ph1 = chime_phase(seg->f, pos);
+    if (seg->w == 1) {
+      v = (int32_t)(((int64_t)CHIME_SIN64[ph1 >> 10] * env * seg->vol) / (100LL * 1024LL));
     } else {
-      int32_t tri = (ph < 32768) ? ((int32_t)ph * 2 - 32768) : (98303 - (int32_t)ph * 2);
-      v = (int32_t)(((int64_t)tri * env * seg->vol) / (32768LL * 1024LL));
+      // Band-limited odd-harmonic additive square (w=0) / triangle (w=2):
+      // keep harmonics strictly below CHIME_HARM_LIMIT_HZ (< Nyquist) so zero
+      // harmonic folding. Normalized by sum of weights (matches WebAudio PeriodicWave).
+      int32_t sum10 = 0;
+      int sgn = 1;
+      for (int k = 1; (uint32_t)k * seg->f < CHIME_HARM_LIMIT_HZ; k += 2) {
+        sum10 += (seg->w == 0) ? (10000 / k) : (10000 / (k * k));
+        if (seg->w == 2) sgn = -sgn;
+      }
+      int64_t acc = 0;
+      sgn = 1;
+      if (sum10 > 0) {
+        for (int k = 1; (uint32_t)k * seg->f < CHIME_HARM_LIMIT_HZ; k += 2) {
+          uint16_t phk = (uint16_t)(ph1 * (uint16_t)k);
+          int32_t s = CHIME_SIN64[phk >> 10];
+          int32_t w10 = (seg->w == 0) ? (10000 / k) : (10000 / (k * k));
+          acc += (int64_t)s * sgn * w10;
+          if (seg->w == 2) sgn = -sgn;
+        }
+        v = (int32_t)((acc * env * seg->vol) / ((int64_t)100 * 1024 * sum10));
+      } else {
+        v = (int32_t)(((int64_t)CHIME_SIN64[ph1 >> 10] * env * seg->vol) / (100LL * 1024LL));
+      }
     }
-    if (seg->h > 0) {
-      uint16_t ph2 = chime_phase((uint32_t)seg->f * 2U, pos);
-      int32_t s2 = (seg->w == 1) ? CHIME_SIN64[ph2 >> 10] : ((ph2 & 0x8000) ? -100 : 100);
+    if (seg->h > 0 && seg->w == 1) {
+      uint16_t ph2 = (uint16_t)(ph1 * 2U);
+      int32_t s2 = CHIME_SIN64[ph2 >> 10];
       v += (int32_t)(((int64_t)s2 * env * seg->vol * seg->h) / (100LL * 1024LL * 100LL));
     }
   }
@@ -2562,39 +2584,10 @@ static int32_t chime_next_sample(void) {
   return v;
 }
 
-static void chime_pump_cb(void *ctx) {
-  (void)ctx;
-  s_pcm_timer = NULL;
-  if (!s_pcm_streaming) return;
-  while (s_pcm_stage_off < s_pcm_stage_len || s_seg_idx < s_nsegs) {
-    if (s_pcm_stage_off >= s_pcm_stage_len) {
-      uint32_t n = 0;
-      while (n < 256 && s_seg_idx < s_nsegs) {
-        s_pcm_stage[n++] = (int8_t)chime_next_sample();
-      }
-      s_pcm_stage_len = n;
-      s_pcm_stage_off = 0;
-      s_pcm_generated += n;
-    }
-    uint32_t remain = s_pcm_stage_len - s_pcm_stage_off;
-    uint32_t w = speaker_stream_write(s_pcm_stage + s_pcm_stage_off, remain);
-    s_pcm_stage_off += w;
-    if (w == 0) break;  // hardware FIFO full; retry shortly
-  }
-  if (s_pcm_stage_off >= s_pcm_stage_len && s_seg_idx >= s_nsegs) {
-    speaker_stream_close();  // buffered tail finishes naturally
-    s_pcm_streaming = false;
-    APP_LOG(APP_LOG_LEVEL_INFO, "chime: pcm sent %lu samples", (unsigned long)s_pcm_generated);
-  } else {
-    s_pcm_timer = app_timer_register(15, chime_pump_cb, NULL);
-  }
-}
-
 static void chime_stop_now(void) {
-  if (s_pcm_timer) { app_timer_cancel(s_pcm_timer); s_pcm_timer = NULL; }
-  if (s_pcm_streaming) {
+  if (s_pcm_active) {
     speaker_stop();
-    s_pcm_streaming = false;
+    s_pcm_active = false;
   }
 }
 
@@ -2613,20 +2606,32 @@ static bool chime_play_sound(int sound) {
   s_pcm_sound = sound;
   s_seg_idx = 0;
   s_seg_pos = 0;
-  s_pcm_generated = 0;
   s_nsegs = CHIME_PRESET_NSEGS[sound];
-  s_pcm_stage_len = 0;
-  s_pcm_stage_off = 0;
-  if (!speaker_stream_open(SpeakerPcmFormat_8kHz_8bit, 75)) {
+  uint32_t total_samples = 0;
+  for (uint32_t i = 0; i < s_nsegs; i++) {
+    total_samples += (uint32_t)(CHIME_PRESET_SEGS[sound][i].ms +
+                                CHIME_PRESET_SEGS[sound][i].gap) * (CHIME_PCM_SR / 1000U);
+  }
+  if (total_samples == 0 || total_samples > sizeof(s_pcm_all)) {
+    APP_LOG(APP_LOG_LEVEL_ERROR, "chime: preset size %lu invalid", (unsigned long)total_samples);
+    return false;
+  }
+  for (uint32_t i = 0; i < total_samples; i++) {
+    s_pcm_all[i] = (int8_t)chime_next_sample();
+  }
+  if (!speaker_stream_open(SpeakerPcmFormat_16kHz_8bit, 80)) {
     APP_LOG(APP_LOG_LEVEL_WARNING, "chime: PCM open failed, tone fallback");
     const ChimeSegDef *s0 = CHIME_PRESET_SEGS[sound];
     SpeakerWaveform wf = (s0->w == 0) ? SpeakerWaveformSquare : (s0->w == 1 ? SpeakerWaveformSine : SpeakerWaveformTriangle);
     speaker_play_tone(s0->f, s0->ms, s0->vol, wf);
     return false;
   }
-  s_pcm_streaming = true;
-  chime_pump_cb(NULL);  // prime first chunk synchronously, schedule the rest
-  return true;
+  uint32_t written = speaker_stream_write(s_pcm_all, total_samples);
+  s_pcm_active = (written == total_samples);
+  speaker_stream_close();
+  APP_LOG(APP_LOG_LEVEL_INFO, "chime: pcm one-shot wrote %lu/%lu bytes @16kHz (preclosed)",
+          (unsigned long)written, (unsigned long)total_samples);
+  return written == total_samples;
 }
 
 static void maybe_hourly_chime(void) {

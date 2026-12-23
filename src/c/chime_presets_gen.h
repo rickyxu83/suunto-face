@@ -10,38 +10,38 @@ typedef struct {
 } ChimeSegDef;
 
 #define CHIME_PRESET_COUNT 9
+#define CHIME_PCM_SR 16000
+#define CHIME_HARM_LIMIT_HZ 7000
 
 static const ChimeSegDef CHIME_SEGS_0[] = {
-  { 2048, 96, 64, 0, 80, 4, 6, 0, 0 },
-  { 2048, 96, 32, 0, 80, 4, 6, 0, 0 },
+  { 4096, 114, 122, 0, 80, 3, 6, 0, 0 },
+  { 4096, 114, 40, 0, 80, 3, 6, 0, 0 },
 };
 static const ChimeSegDef CHIME_SEGS_1[] = {
-  { 1760, 760, 40, 1, 95, 5, 0, 1, 22 },
+  { 2480, 450, 30, 2, 85, 4, 0, 1, 0 },
 };
 static const ChimeSegDef CHIME_SEGS_2[] = {
   { 3100, 22, 118, 0, 70, 1, 0, 1, 0 },
   { 2700, 22, 60, 0, 60, 1, 0, 1, 0 },
 };
 static const ChimeSegDef CHIME_SEGS_4[] = {
-  { 4096, 40, 40, 0, 78, 2, 3, 0, 0 },
-  { 4096, 40, 40, 0, 78, 2, 3, 0, 0 },
-  { 4096, 40, 60, 0, 78, 2, 3, 0, 0 },
+  { 784, 420, 40, 1, 88, 8, 0, 1, 20 },
 };
 static const ChimeSegDef CHIME_SEGS_5[] = {
-  { 2093, 55, 25, 0, 76, 3, 5, 0, 0 },
-  { 2637, 55, 25, 0, 76, 3, 5, 0, 0 },
-  { 3136, 55, 30, 0, 76, 3, 5, 0, 0 },
+  { 4096, 100, 80, 0, 76, 3, 6, 0, 0 },
+  { 4096, 100, 80, 0, 76, 3, 6, 0, 0 },
+  { 4096, 100, 20, 0, 76, 3, 6, 0, 0 },
 };
 static const ChimeSegDef CHIME_SEGS_6[] = {
-  { 3800, 110, 40, 0, 76, 2, 12, 0, 0 },
+  { 4094, 120, 40, 0, 76, 2, 10, 0, 0 },
 };
 static const ChimeSegDef CHIME_SEGS_7[] = {
-  { 2480, 80, 180, 0, 76, 3, 8, 0, 0 },
-  { 2480, 80, 40, 0, 76, 3, 8, 0, 0 },
+  { 2048, 100, 180, 0, 76, 3, 8, 0, 0 },
+  { 2048, 100, 40, 0, 76, 3, 8, 0, 0 },
 };
 static const ChimeSegDef CHIME_SEGS_8[] = {
-  { 1318, 360, 10, 1, 88, 18, 0, 1, 10 },
-  { 1046, 420, 40, 1, 88, 18, 0, 1, 10 },
+  { 1568, 180, 20, 1, 88, 10, 0, 1, 0 },
+  { 1176, 260, 20, 1, 88, 10, 0, 1, 0 },
 };
 
 static const ChimeSegDef * const CHIME_PRESET_SEGS[CHIME_PRESET_COUNT] = {
@@ -57,5 +57,5 @@ static const ChimeSegDef * const CHIME_PRESET_SEGS[CHIME_PRESET_COUNT] = {
 };
 
 static const uint8_t CHIME_PRESET_NSEGS[CHIME_PRESET_COUNT] = {
-  2, 1, 2, 0, 3, 3, 1, 2, 2
+  2, 1, 2, 0, 1, 3, 1, 2, 2
 };

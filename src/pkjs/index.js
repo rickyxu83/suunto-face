@@ -367,10 +367,10 @@ var clayConfig = [
         label: '报时音效',
         description: '选音效时手机按与手表完全相同的频率/时长/间隔/波形参数合成试听；只震动以手机震动代替',
         options: [
-          { label: '卡西欧声（2kHz 双响哔-哔）', value: '0' },
+          { label: '卡西欧声（4kHz 双响哔-哔）', value: '0' },
           { label: '颂拓声（清亮长鸣）', value: '1' },
-          { label: '佳明声（4kHz 三连脆响）', value: '4' },
-          { label: '天美时声（三连升调）', value: '5' },
+          { label: '佳明声（柔和 G 音）', value: '4' },
+          { label: '天美时声（4kHz 三连哔）', value: '5' },
           { label: '精工声（清脆单响）', value: '6' },
           { label: '西铁城声（宽间隔双响）', value: '7' },
           { label: '苹果表声（柔和叮咚）', value: '8' },
@@ -1588,11 +1588,43 @@ var FxPreview = (function() {
         }
         liveOscs = [];
       }
+      var pwCache = {};
+      function getBandLimitedPW(w, f) {
+        var key = w + '_' + f;
+        if (pwCache[key]) return pwCache[key];
+        var limit = CHIME_PRESETS.maxHarmonicHz || 7000;
+        var sumW = 0, k, sgn = 1;
+        for (k = 1; k * f < limit; k += 2) {
+          sumW += (w === 0) ? (1 / k) : (1 / (k * k));
+          if (w === 2) sgn = -sgn;
+        }
+        var real = new Float32Array(limit * 2), imag = new Float32Array(limit * 2);
+        // size by highest harmonic index
+        var maxK = 1;
+        for (k = 1; k * f < limit; k += 2) maxK = k;
+        real = new Float32Array(maxK + 1);
+        imag = new Float32Array(maxK + 1);
+        sgn = 1;
+        for (k = 1; k * f < limit; k += 2) {
+          var wt = (w === 0) ? (1 / k) : (1 / (k * k));
+          imag[k] = (wt / sumW) * sgn;
+          if (w === 2) sgn = -sgn;
+        }
+        var pw;
+        try { pw = ctx.createPeriodicWave(real, imag, { disableNormalization: true }); }
+        catch (e) { pw = ctx.createPeriodicWave(real, imag); }
+        pwCache[key] = pw;
+        return pw;
+      }
       function playSeg(seg, startSec, scale) {
         var osc = ctx.createOscillator();
         var g = ctx.createGain();
         var N = 64, curve = new Float32Array(N);
-        osc.type = WAVES[seg.w] || 'square';
+        if (seg.w === 1 || !ctx.createPeriodicWave) {
+          osc.type = WAVES[seg.w] || 'square';
+        } else {
+          osc.setPeriodicWave(getBandLimitedPW(seg.w, seg.f));
+        }
         osc.frequency.setValueAtTime(seg.f, startSec);
         var peak = (seg.vol / 100) * GAIN_SCALE * scale;
         for (var i = 0; i < N; i++) {
