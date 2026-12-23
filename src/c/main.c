@@ -113,15 +113,20 @@ static bool s_quiet_time = false;   // Respect Quiet Time (default OFF)
 // Path R detector + unified VIEWING latch / ownership / lower-off state
 static RtwDetector s_rtw;
 static uint64_t s_rtw_clock_ms = 0;  // monotonic sample clock (+=40 @25Hz native)
-// v0.9.38 battery: night suspend (23:00-07:00) + static suspend (no motion 60s)
+// v0.9.38 battery: night suspend (23:00-07:00) + idle down-rate (60 s).
+// r2: the down-rate NEVER unsubscribes the stream — 25 Hz -> 10 Hz only.
+// Any jerk restores 25 Hz within ~10 ms, so a wrist raise always lands on a
+// live stream. (v1 stopped the stream and relied on the HW tap interrupt as
+// the wake source; 徐真机证实平稳抬腕不产生 tap, 抬腕亮灯失效, 已废弃。)
 #define RTW_NIGHT_START_HOUR 23
 #define RTW_NIGHT_END_HOUR   7
-#define STATIC_SUSPEND_MS    60000ULL
-#define MOTION_JERK_THRESH   60   // mg L1 per 40ms step; below tap onset, above rest noise
+#define IDLE_DOWNRATE_MS     60000ULL
+#define MOTION_JERK_THRESH   60   // mg L1 per step; below tap onset, above rest noise
 static bool s_night_suspended = false;
-static bool s_static_suspended = false;
-static bool s_static_suspend_pending = false;
-static uint32_t s_last_motion_ms = 0;
+static bool s_low_rate = false;
+static bool s_rate_target_low = false;
+static bool s_rate_change_pending = false;
+static uint64_t s_last_motion_ms = 0;  // epoch ms, full 64-bit (uint32 truncation made the idle check always-true -> instant down-rate)
 static bool s_light_owned = false;
 static uint64_t s_light_owned_ms = 0;
 static bool s_has_interact = false;
@@ -131,7 +136,7 @@ static AppTimer *s_lower_off_timer = NULL;
 static void mark_user_interaction(void);
 static void rtw_update_lying(void);
 static void apply_tap_settings(void);
-static void static_suspend_cb(void *ctx);
+static void rate_change_cb(void *ctx);
 
 enum { WX_STYLE_SOLID = 0, WX_STYLE_SWISS = 1, WX_STYLE_COUNT };
 enum { PAGE_DATE, PAGE_WEATHER, PAGE_TREND, PAGE_FIT, PAGE_COUNT };
@@ -2276,7 +2281,8 @@ static void accel_data_handler(AccelData *data, uint32_t num_samples) {
     int16_t x = data[i].x;
     int16_t y = data[i].y;
     int16_t z = data[i].z;
-    uint64_t offset_ms = (uint64_t)(num_samples - 1 - i) * ACCEL_SAMPLE_INTERVAL_MS;
+    uint64_t step_ms = s_low_rate ? 100ULL : ACCEL_SAMPLE_INTERVAL_MS;
+    uint64_t offset_ms = (uint64_t)(num_samples - 1 - i) * step_ms;
     uint64_t sample64 = (batch_end_ms > offset_ms) ? batch_end_ms - offset_ms : batch_end_ms;
     uint32_t sample_ms = (uint32_t)sample64;
 
@@ -2287,7 +2293,14 @@ static void accel_data_handler(AccelData *data, uint32_t num_samples) {
       int jerk = dx + dy + dz;
 
       if (jerk >= MOTION_JERK_THRESH) {
-        s_last_motion_ms = sample_ms;
+        s_last_motion_ms = sample64;
+        if (s_low_rate && !s_rate_change_pending) {
+          // Motion while down-rated: back to full speed at once (deferred so
+          // we never reconfigure the sensor from inside its own callback).
+          s_rate_target_low = false;
+          s_rate_change_pending = true;
+          app_timer_register(10, rate_change_cb, NULL);
+        }
       }
       if (s_cand.active) {
         step_bezel_candidate(x, y, z, jerk, sample_ms);
@@ -2308,7 +2321,10 @@ static void accel_data_handler(AccelData *data, uint32_t num_samples) {
 
     // v0.9.30 Smart Raise Light: Path R is the SOLE engine (RTW rev 15
     // state machine @ 25 Hz; v0.9.38: native 25 Hz stream, no decimation).
-    if (s_smart_light) {
+    // v0.9.38 r2: detector feed pauses while down-rated (nothing to detect
+    // when physically static; any motion restores 25 Hz before the next
+    // meaningful raise phase, clock simply freezes meanwhile).
+    if (s_smart_light && !s_low_rate) {
       {
         s_rtw_clock_ms += RTW_SAMPLE_INTERVAL_MS;
         if (!s_lower_off_timer && s_light_owned &&
@@ -2368,27 +2384,31 @@ static void accel_data_handler(AccelData *data, uint32_t num_samples) {
     s_prev_z = z;
     s_accel_has_prev = true;
   }
-  // v0.9.38 battery: static suspend — no meaningful motion for 60 s while
-  // nobody is looking -> drop the stream; HW tap interrupt wakes us.
-  if (!s_static_suspended && s_last_motion_ms != 0 && !s_static_suspend_pending) {
+  // v0.9.38 r2 battery: idle down-rate — 60 s without meaningful motion and
+  // nobody looking -> drop to 10 Hz (stream stays subscribed!). Deferred so
+  // the sensor is never reconfigured from inside its own callback.
+  if (!s_low_rate && !s_rate_change_pending && s_last_motion_ms != 0) {
     uint64_t now64 = bezel_now_ms();
-    uint64_t last = s_last_motion_ms;
-    if (now64 > last + STATIC_SUSPEND_MS &&
+    if (now64 > s_last_motion_ms + IDLE_DOWNRATE_MS &&
         !s_light_owned && !rtw_detector_in_view(&s_rtw)) {
-      // Defer: never unsubscribe the data service from inside its own callback.
-      s_static_suspend_pending = true;
-      app_timer_register(10, static_suspend_cb, NULL);
+      s_rate_target_low = true;
+      s_rate_change_pending = true;
+      app_timer_register(10, rate_change_cb, NULL);
     }
   }
 }
 
-static void static_suspend_cb(void *ctx) {
+static void rate_change_cb(void *ctx) {
   (void)ctx;
-  s_static_suspend_pending = false;
-  if (s_static_suspended) return;  // already suspended (e.g. by wake race)
-  s_static_suspended = true;
-  APP_LOG(APP_LOG_LEVEL_INFO, "battery: static suspend (no motion 60s)");
-  apply_tap_settings();
+  s_rate_change_pending = false;
+  if (s_rate_target_low == s_low_rate) return;
+  s_low_rate = s_rate_target_low;
+  accel_service_set_sampling_rate(s_low_rate ? ACCEL_SAMPLING_10HZ : ACCEL_SAMPLING_25HZ);
+  if (!s_low_rate) {
+    s_last_motion_ms = bezel_now_ms();
+    rtw_detector_resume(&s_rtw);
+  }
+  APP_LOG(APP_LOG_LEVEL_INFO, "battery: rate -> %dHz", s_low_rate ? 10 : 25);
 }
 
 // Hardware tap interrupt: catches ultra-brief (<20 ms) knocks, but arms the
@@ -2396,12 +2416,6 @@ static void static_suspend_cb(void *ctx) {
 static void tap_handler(AccelAxisType axis, int32_t direction) {
   (void)axis;
   (void)direction;
-  if (s_static_suspended) {
-    // Wake-only tap while static-suspended: resume the stream, never switch page.
-    s_static_suspended = false;
-    apply_tap_settings();
-    return;
-  }
   if (s_tap_mode == TAP_OFF || s_night_suspended) return;
   arm_bezel_candidate(true);
 }
@@ -2413,8 +2427,7 @@ static void tap_handler(AccelAxisType axis, int32_t direction) {
 static void apply_tap_settings(void) {
   s_has_tap = false;
   bool features_on = (s_tap_mode != TAP_OFF) || s_smart_light;
-  if (!features_on) s_static_suspended = false;
-  bool want_data = features_on && !s_night_suspended && !s_static_suspended;
+  bool want_data = features_on && !s_night_suspended;
   if (!want_data) {
     if (s_tap_subscribed) {
       accel_data_service_unsubscribe();
@@ -2428,15 +2441,16 @@ static void apply_tap_settings(void) {
     s_accel_has_prev2 = false;
     cancel_lower_off_timer();
     s_light_owned = false;
-    s_last_motion_ms = (uint32_t)bezel_now_ms();
+    s_low_rate = false;
+    s_rate_target_low = false;
+    s_last_motion_ms = bezel_now_ms();
     rtw_detector_resume(&s_rtw);
     accel_service_set_sampling_rate(ACCEL_SAMPLING_25HZ);
     accel_data_service_subscribe(BEZEL_ACCEL_BATCH_SIZE, accel_data_handler);
     s_tap_subscribed = true;
   }
-  // HW tap interrupt: bezel-tap page switching (paused at night) + wake tap.
-  bool want_hw_tap = (s_tap_mode != TAP_OFF && !s_night_suspended) ||
-                     (s_static_suspended && features_on);
+  // HW tap interrupt only needed for bezel-tap page switching (paused at night).
+  bool want_hw_tap = (s_tap_mode != TAP_OFF && !s_night_suspended);
   if (want_hw_tap && !s_hw_tap_subscribed) {
     accel_tap_service_subscribe(tap_handler);
     s_hw_tap_subscribed = true;
@@ -2459,7 +2473,6 @@ static void apply_night_gate(void) {
   bool night = night_window_now();
   if (night == s_night_suspended) return;
   s_night_suspended = night;
-  if (!night) s_static_suspended = false;  // fresh start in the morning
   APP_LOG(APP_LOG_LEVEL_INFO, "battery: night gate -> %s", night ? "suspended" : "resumed");
   apply_tap_settings();
 }
@@ -2555,7 +2568,6 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
     int v = tuple_int(tp, s_tap_mode);
     s_tap_mode = (v == TAP_OFF) ? TAP_OFF : TAP_SINGLE;
     persist_write_int(PERSIST_TAP_MODE, s_tap_mode);
-    s_static_suspended = false;  // user change takes effect immediately
     apply_tap_settings();
   }
   if ((tp = dict_find(iter, MESSAGE_KEY_BottomPage))) {
@@ -2620,7 +2632,6 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
   if ((tp = dict_find(iter, MESSAGE_KEY_SmartRaiseLight))) {
     s_smart_light = tuple_int(tp, s_smart_light) ? 1 : 0;
     persist_write_int(PERSIST_SMART_LIGHT, s_smart_light);
-    s_static_suspended = false;  // user change takes effect immediately
     apply_tap_settings();
   }
   if ((tp = dict_find(iter, MESSAGE_KEY_RaiseSensitivity))) {

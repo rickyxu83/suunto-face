@@ -104,7 +104,7 @@ var clayConfig = [
         messageKey: 'SmartRaiseLight',
         defaultValue: true,
         label: '智能抬腕亮屏',
-        description: '高耗电：需常开加速度计。静止 1 分钟自动休眠，敲击即唤醒；夜间 23:00–07:00 自动暂停'
+        description: '高耗电：需常开加速度计。静止 1 分钟自动降采样省电，抬腕立即恢复全速；夜间 23:00–07:00 自动暂停'
       },
       {
         type: 'select',
