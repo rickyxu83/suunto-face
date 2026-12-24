@@ -106,7 +106,7 @@ var clayConfig = [
         messageKey: 'SmartRaiseLight',
         defaultValue: true,
         label: '智能抬腕亮屏',
-        description: '高耗电：需常开加速度计。静止 1 分钟自动降采样省电、抬腕即恢复全速；全天 24 小时工作（含夜间，不再夜间退订）'
+        description: '高耗电：需常开加速度计。真正静止约 20 秒即自动降采样省电、动作即恢复全速，敲击短时全速确认；全天 24 小时工作（含夜间，不再夜间退订）'
       },
       {
         type: 'select',

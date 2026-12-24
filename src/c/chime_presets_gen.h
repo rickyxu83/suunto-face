@@ -11,8 +11,8 @@ typedef struct {
 #define CHIME_PRESET_COUNT 9
 #define CHIME_PCM_SR 16000
 static const ChimeSegDef CHIME_SEGS_0[] = {
-  { 3950, 100, 100, 0, 0, 0, 0, 1, 100, 2, 3, 0 },
-  { 3950, 100, 30, 0, 0, 0, 0, 1, 100, 2, 3, 0 },
+  { 3950, 100, 60, 0, 0, 0, 0, 1, 70, 2, 3, 0 },
+  { 3950, 100, 30, 0, 0, 0, 0, 1, 70, 2, 3, 0 },
 };
 static const ChimeSegDef CHIME_SEGS_1[] = {
   { 2620, 360, 30, 140, 0, 0, 0, 0, 100, 1, 6, 2 },

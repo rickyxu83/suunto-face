@@ -4,6 +4,7 @@
 #include "digits.h"
 #include "weather_icons.h"
 #include "rtw_path.h"   // v0.9.29: Path R (lucaboox/pebble-raise-to-wake, MIT)
+#include "tap_boost.h"  // battery A+B: idle profile & coarse-screen/tap-boost logic
 #include "battery_telemetry.h"  // SIDELOAD ONLY: never merge into store builds
 
 // Catch every current and future dirty request in this translation unit.
@@ -141,15 +142,22 @@ static bool s_quiet_time = false;   // Respect Quiet Time (default OFF)
 // Path R detector + unified VIEWING latch / ownership / lower-off state
 static RtwDetector s_rtw;
 static uint64_t s_rtw_clock_ms = 0;  // monotonic sample clock (+=40 @25Hz native)
-// v0.9.38 battery: idle down-rate (60 s). v0.9.38-no-night-silence: 23:00-07:00
-// night silence fully removed (徐拍板) — sensor sampling and raise detection
-// run 24 hours a day, no night gate. Down-rate never unsubscribes the stream.
-#define IDLE_DOWNRATE_MS     60000ULL
-#define MOTION_JERK_THRESH   60   // mg L1 per step; below tap onset, above rest noise
-static bool s_low_rate = false;
-static bool s_rate_target_low = false;
-static bool s_rate_change_pending = false;
-static uint64_t s_last_motion_ms = 0;  // epoch ms, full 64-bit (uint32 truncation made the idle check always-true -> instant down-rate)
+// Battery A+B (2026-12-24): 20 s relaxed stillness -> LOW (10 Hz, 5-sample batch).
+// Suspected shock (coarse screen or HW tap IRQ) in LOW -> short BOOST (25 Hz, 5-sample
+// batch, ~520 ms tail confirm) -> FULL only if tap/motion confirmed, else straight LOW.
+// Stream stays subscribed 24 h (no night gate, never unsubscribes on idle).
+enum { ACCEL_MODE_FULL = 0, ACCEL_MODE_LOW = 1, ACCEL_MODE_BOOST = 2 };
+static int s_accel_mode = ACCEL_MODE_FULL;
+static int s_accel_target_mode = ACCEL_MODE_FULL;
+static uint32_t s_accel_batch = BEZEL_ACCEL_BATCH_SIZE;
+static AppTimer *s_rate_timer = NULL;   // deferred 10 ms sensor profile switch
+static AppTimer *s_boost_timer = NULL;  // tap-boost window end timer
+static uint64_t s_last_motion_ms = 0;   // last active interaction/motion (epoch ms)
+// Calm gravity EMA (updated only on quiet samples) = pre-shock orientation baseline.
+static int32_t s_calm_gx = 0, s_calm_gy = 0, s_calm_gz = 0;
+static bool s_calm_g_valid = false;
+static uint64_t s_boost_start_ms = 0;
+static TbBoostAcc s_boost_acc;
 static bool s_light_owned = false;
 static uint64_t s_light_owned_ms = 0;
 static bool s_has_interact = false;
@@ -160,6 +168,8 @@ static void mark_user_interaction(void);
 static void rtw_update_lying(void);
 static void apply_tap_settings(void);
 static void rate_change_cb(void *ctx);
+static void boost_end_cb(void *ctx);
+static void request_accel_mode(int target_mode);
 
 enum { WX_STYLE_SOLID = 0, WX_STYLE_SWISS = 1, WX_STYLE_COUNT };
 enum { PAGE_DATE, PAGE_WEATHER, PAGE_TREND, PAGE_FIT, PAGE_COUNT };
@@ -247,6 +257,7 @@ static int s_top[3] = {CELL_NONE, CELL_BATT, CELL_NONE};
 static int s_top[3] = {CELL_STEPS, CELL_HR, CELL_BATT};
 #endif
 static int s_mid = MID_TIME;
+static int s_last_drawn_hr_bpm = -1;  // HR P0: last BPM actually painted on screen
 static int s_bmode = BMODE_ROTATE;
 static int s_bpage = PAGE_DATE;
 static int s_page_slots[PAGE_COUNT] = {PAGE_DATE, PAGE_WEATHER, PAGE_TREND, PAGE_FIT};
@@ -1968,6 +1979,7 @@ static void canvas_update(Layer *layer, GContext *ctx) {
     intro_postprocess(ctx, s_intro_anim,
                       s_intro_state == INTRO_STATE_RUNNING ? s_intro_prog : 0);
   }
+  s_last_drawn_hr_bpm = current_hr_bpm(now);
   telemetry_render_end();
 }
 
@@ -2146,13 +2158,15 @@ static double vec_cos_angle(int32_t ax, int32_t ay, int32_t az,
 }
 
 // Verified bezel tap: keep the original debounce (350 ms) and page-switch order.
-static void bezel_tap_verified(uint32_t now_ms) {
-  if (s_has_tap && (uint32_t)(now_ms - s_last_tap_ms) < 350) return;
+static bool bezel_tap_verified(uint32_t now_ms) {
+  if (s_has_tap && (uint32_t)(now_ms - s_last_tap_ms) < 350) return false;
   telemetry_add(TEL_VERIFIED_TAP_EVENTS, 1);
   s_last_tap_ms = now_ms;
   s_has_tap = true;
+  s_last_motion_ms = (uint64_t)now_ms;
   mark_user_interaction();   // page switch = user interaction (lower-off guard)
   advance_page();
+  return true;
 }
 
 static uint64_t bezel_now_ms(void) {
@@ -2298,67 +2312,97 @@ static void rtw_update_lying(void) {
   rtw_detector_set_lying_view(&s_rtw, night);
 }
 
+static void accel_calm_track(int16_t x, int16_t y, int16_t z) {
+  if (!s_calm_g_valid) {
+    s_calm_gx = x; s_calm_gy = y; s_calm_gz = z;
+    s_calm_g_valid = true;
+  } else {
+    s_calm_gx += (int32_t)((x - s_calm_gx) / 4);
+    s_calm_gy += (int32_t)((y - s_calm_gy) / 4);
+    s_calm_gz += (int32_t)((z - s_calm_gz) / 4);
+  }
+}
+
 static void accel_data_handler(AccelData *data, uint32_t num_samples) {
   if (!data || num_samples == 0) return;
   telemetry_add(TEL_ACCEL_CALLBACKS, 1);
   telemetry_add(TEL_ACCEL_SAMPLES, num_samples);
   uint64_t batch_end_ms = bezel_now_ms();
+  uint64_t step_ms = (s_accel_mode == ACCEL_MODE_LOW) ? 100ULL : ACCEL_SAMPLE_INTERVAL_MS;
   for (uint32_t i = 0; i < num_samples; i++) {
     if (data[i].did_vibrate) {
       // Ignore watch vibration so notifications never false-trigger.
       s_accel_has_prev = false;
       s_accel_has_prev2 = false;
       bezel_reset_state();
+      if (s_accel_mode == ACCEL_MODE_BOOST) s_boost_acc.vibrated = true;
       rtw_detector_on_vibrate(&s_rtw, s_rtw_clock_ms);
       continue;
     }
     int16_t x = data[i].x;
     int16_t y = data[i].y;
     int16_t z = data[i].z;
-    uint64_t step_ms = s_low_rate ? 100ULL : ACCEL_SAMPLE_INTERVAL_MS;
     uint64_t offset_ms = (uint64_t)(num_samples - 1 - i) * step_ms;
     uint64_t sample64 = (batch_end_ms > offset_ms) ? batch_end_ms - offset_ms : batch_end_ms;
     uint32_t sample_ms = (uint32_t)sample64;
 
+    int jerk = 0, max_d1 = 0;
     if (s_accel_has_prev) {
       int dx = abs((int)x - (int)s_prev_x);
       int dy = abs((int)y - (int)s_prev_y);
       int dz = abs((int)z - (int)s_prev_z);
-      int jerk = dx + dy + dz;
+      jerk = dx + dy + dz;
+      max_d1 = dx;
+      if (dy > max_d1) max_d1 = dy;
+      if (dz > max_d1) max_d1 = dz;
+    }
 
-      if (jerk >= MOTION_JERK_THRESH) {
-        s_last_motion_ms = sample64;
-        if (s_low_rate && !s_rate_change_pending) {
-          // Motion while down-rated: back to full speed at once (deferred so
-          // we never reconfigure the sensor from inside its own callback).
-          s_rate_target_low = false;
-          s_rate_change_pending = true;
-          app_timer_register(10, rate_change_cb, NULL);
+    if (s_accel_mode == ACCEL_MODE_LOW) {
+      if (!s_accel_has_prev || jerk < TB_MOTION_WAKE_JERK_MG) {
+        accel_calm_track(x, y, z);
+      }
+      if (s_accel_has_prev) {
+        TbLowClass cls = tb_classify_low(jerk, max_d1, s_tap_mode != TAP_OFF);
+        if (cls == TB_LOW_SHOCK) {
+          // B: suspected shock -> short full-rate confirm (deferred 10 ms).
+          request_accel_mode(ACCEL_MODE_BOOST);
+          return;  // rest of this LOW batch is stale pre-boost samples
+        }
+        if (cls == TB_LOW_MOTION) {
+          // A: real motion out of LOW -> 25 Hz at once (deferred 10 ms).
+          s_last_motion_ms = sample64;
+          request_accel_mode(ACCEL_MODE_FULL);
+          return;
         }
       }
-      if (s_cand.active) {
-        step_bezel_candidate(x, y, z, jerk, sample_ms);
-      } else {
-        int max_d1 = dx;
-        if (dy > max_d1) max_d1 = dy;
-        if (dz > max_d1) max_d1 = dz;
-        bool hit = (jerk >= BEZEL_JERK1_THRESH) || (max_d1 >= BEZEL_AXIS_THRESH);
-        if (!hit && s_accel_has_prev2) {
-          int jerk2 = abs((int)x - (int)s_prev2_x) +
-                      abs((int)y - (int)s_prev2_y) +
-                      abs((int)z - (int)s_prev2_z);
-          if (jerk2 >= BEZEL_JERK2_THRESH && jerk >= BEZEL_JERK2_MIN1) hit = true;
+    } else {
+      if (jerk >= TB_IDLE_RESET_JERK_MG) s_last_motion_ms = sample64;
+      if (!s_accel_has_prev || jerk < TB_MOTION_WAKE_JERK_MG) {
+        accel_calm_track(x, y, z);
+      }
+      if (s_accel_mode == ACCEL_MODE_FULL && s_accel_has_prev) {
+        if (s_cand.active) {
+          step_bezel_candidate(x, y, z, jerk, sample_ms);
+        } else {
+          bool hit = (jerk >= BEZEL_JERK1_THRESH) || (max_d1 >= BEZEL_AXIS_THRESH);
+          if (!hit && s_accel_has_prev2) {
+            int jerk2 = abs((int)x - (int)s_prev2_x) +
+                        abs((int)y - (int)s_prev2_y) +
+                        abs((int)z - (int)s_prev2_z);
+            if (jerk2 >= BEZEL_JERK2_THRESH && jerk >= BEZEL_JERK2_MIN1) hit = true;
+          }
+          if (hit) arm_bezel_candidate(false);
         }
-        if (hit) arm_bezel_candidate(false);
+      } else if (s_accel_mode == ACCEL_MODE_BOOST) {
+        int rel_ms = (sample64 >= s_boost_start_ms) ? (int)(sample64 - s_boost_start_ms) : -1;
+        tb_boost_acc_sample(&s_boost_acc, rel_ms, x, y, z, jerk);
       }
     }
 
     // v0.9.30 Smart Raise Light: Path R is the SOLE engine (RTW rev 15
-    // state machine @ 25 Hz; v0.9.38: native 25 Hz stream, no decimation).
-    // v0.9.38 r2: detector feed pauses while down-rated (nothing to detect
-    // when physically static; any motion restores 25 Hz before the next
-    // meaningful raise phase, clock simply freezes meanwhile).
-    if (s_smart_light && !s_low_rate) {
+    // state machine @ 25 Hz). Feed runs in FULL and BOOST (true 25 Hz) and
+    // pauses only in LOW; motion out of LOW resumes within <=~0.5 s + 10 ms.
+    if (s_smart_light && s_accel_mode != ACCEL_MODE_LOW) {
       {
         s_rtw_clock_ms += RTW_SAMPLE_INTERVAL_MS;
         if (!s_lower_off_timer && s_light_owned &&
@@ -2420,42 +2464,110 @@ static void accel_data_handler(AccelData *data, uint32_t num_samples) {
     s_prev_z = z;
     s_accel_has_prev = true;
   }
-  // v0.9.38 r2 battery: idle down-rate — 60 s without meaningful motion and
-  // nobody looking -> drop to 10 Hz (stream stays subscribed!). Deferred so
-  // the sensor is never reconfigured from inside its own callback.
-  if (!s_low_rate && !s_rate_change_pending && s_last_motion_ms != 0) {
+  // A: idle down-rate — 20 s of relaxed stillness (micro-jerk <90 mg tolerated),
+  // nobody viewing/owning light, and no candidate mid-check -> 10 Hz, 5-sample
+  // batch (500 ms wakeup). Deferred 10 ms so sensor is never reconfigured inside
+  // its own data callback. Stream never unsubscribes.
+  if (s_accel_mode == ACCEL_MODE_FULL && !s_rate_timer && s_last_motion_ms != 0) {
     uint64_t now64 = bezel_now_ms();
-    if (now64 > s_last_motion_ms + IDLE_DOWNRATE_MS &&
-        !s_light_owned && !rtw_detector_in_view(&s_rtw)) {
-      s_rate_target_low = true;
-      s_rate_change_pending = true;
-      app_timer_register(10, rate_change_cb, NULL);
+    if (now64 > s_last_motion_ms + TB_IDLE_DOWNRATE_MS &&
+        !s_light_owned && !rtw_detector_in_view(&s_rtw) && !s_cand.active) {
+      request_accel_mode(ACCEL_MODE_LOW);
     }
+  }
+}
+
+static void cancel_accel_timers(void) {
+  if (s_rate_timer) { app_timer_cancel(s_rate_timer); s_rate_timer = NULL; }
+  if (s_boost_timer) { app_timer_cancel(s_boost_timer); s_boost_timer = NULL; }
+  s_accel_target_mode = ACCEL_MODE_FULL;
+}
+
+static void request_accel_mode(int target_mode) {
+  if (!s_tap_subscribed) return;
+  s_accel_target_mode = target_mode;
+  if (!s_rate_timer) {
+    s_rate_timer = app_timer_register(10, rate_change_cb, NULL);
+    if (!s_rate_timer) s_accel_target_mode = s_accel_mode;  // no timer slot: keep current
   }
 }
 
 static void rate_change_cb(void *ctx) {
   (void)ctx;
-  s_rate_change_pending = false;
-  if (s_rate_target_low == s_low_rate) return;
-  s_low_rate = s_rate_target_low;
-  accel_service_set_sampling_rate(s_low_rate ? ACCEL_SAMPLING_10HZ : ACCEL_SAMPLING_25HZ);
-  telemetry_set_accel_state(s_tap_subscribed, s_low_rate, false);
-  if (!s_low_rate) {
-    s_last_motion_ms = bezel_now_ms();
-    rtw_detector_resume(&s_rtw);
+  s_rate_timer = NULL;
+  if (!s_tap_subscribed) return;
+  int target = s_accel_target_mode;
+  if (target == s_accel_mode) return;
+
+  if (s_boost_timer) { app_timer_cancel(s_boost_timer); s_boost_timer = NULL; }
+  AccelSamplingRate rate = (target == ACCEL_MODE_LOW) ? ACCEL_SAMPLING_10HZ : ACCEL_SAMPLING_25HZ;
+  uint32_t batch = (target == ACCEL_MODE_LOW) ? TB_LOW_BATCH :
+                   (target == ACCEL_MODE_BOOST) ? TB_BOOST_BATCH : BEZEL_ACCEL_BATCH_SIZE;
+
+  accel_service_set_sampling_rate(rate);
+  if (batch != s_accel_batch) {
+    if (accel_service_set_samples_per_update(batch) == 0) s_accel_batch = batch;
   }
-  APP_LOG(APP_LOG_LEVEL_INFO, "battery: rate -> %dHz", s_low_rate ? 10 : 25);
+  s_accel_mode = target;
+  s_accel_has_prev = false;  // never mix 100 ms and 40 ms step deltas
+  s_accel_has_prev2 = false;
+  s_cand.active = false;
+  telemetry_set_accel_state(s_tap_subscribed, s_accel_mode == ACCEL_MODE_LOW, false);
+
+  if (target == ACCEL_MODE_LOW) {
+    APP_LOG(APP_LOG_LEVEL_INFO, "battery: rate -> 10Hz batch=%lu mode=low",
+            (unsigned long)s_accel_batch);
+  } else {
+    // Resuming 25 Hz feed after a LOW pause (or moving BOOST -> FULL).
+    rtw_detector_resume(&s_rtw);
+    if (target == ACCEL_MODE_FULL) {
+      s_last_motion_ms = bezel_now_ms();
+      APP_LOG(APP_LOG_LEVEL_INFO, "battery: rate -> 25Hz batch=%lu mode=full",
+              (unsigned long)s_accel_batch);
+    } else {
+      s_boost_start_ms = bezel_now_ms();
+      tb_boost_acc_init(&s_boost_acc, s_calm_gx, s_calm_gy, s_calm_gz, s_calm_g_valid);
+      s_boost_timer = app_timer_register((uint32_t)TB_BOOST_DURATION_MS, boost_end_cb, NULL);
+      APP_LOG(APP_LOG_LEVEL_INFO, "battery: rate -> 25Hz batch=%lu mode=boost",
+              (unsigned long)s_accel_batch);
+      if (!s_boost_timer) {
+        APP_LOG(APP_LOG_LEVEL_WARNING, "battery: boost timer alloc failed -> full");
+        s_accel_target_mode = ACCEL_MODE_FULL;
+        s_rate_timer = app_timer_register(10, rate_change_cb, NULL);
+      }
+    }
+  }
 }
 
-// Hardware tap interrupt: catches ultra-brief (<20 ms) knocks, but arms the
-// same waveform/angle verifier so wrist-raise HW interrupts can't sneak in.
+static void boost_end_cb(void *ctx) {
+  (void)ctx;
+  s_boost_timer = NULL;
+  if (s_accel_mode != ACCEL_MODE_BOOST || !s_tap_subscribed) return;
+  bool tap_ok = tb_boost_acc_is_tap(&s_boost_acc);
+  bool verified = false;
+  if (tap_ok) verified = bezel_tap_verified((uint32_t)bezel_now_ms());
+  bool keep_full = (tap_ok || tb_boost_acc_ongoing_motion(&s_boost_acc) ||
+                    s_light_owned || rtw_detector_in_view(&s_rtw));
+  int next = keep_full ? ACCEL_MODE_FULL : ACCEL_MODE_LOW;
+  APP_LOG(APP_LOG_LEVEL_INFO,
+          "battery: boost end tap=%d verified=%d tail_jerk=%d cnt=%d next=%s",
+          (int)tap_ok, (int)verified, s_boost_acc.tail_max_jerk, s_boost_acc.tail_cnt,
+          keep_full ? "full" : "low");
+  request_accel_mode(next);
+}
+
+// Hardware tap interrupt: in LOW it is an instant suspected-tap trigger for a
+// short boost; in FULL it arms the existing waveform/angle verifier unchanged.
 static void tap_handler(AccelAxisType axis, int32_t direction) {
   telemetry_add(TEL_HW_TAP_EVENTS, 1);
   (void)axis;
   (void)direction;
   if (s_tap_mode == TAP_OFF) return;
-  arm_bezel_candidate(true);
+  if (s_accel_mode == ACCEL_MODE_LOW) {
+    request_accel_mode(ACCEL_MODE_BOOST);
+    return;
+  }
+  if (s_accel_mode == ACCEL_MODE_FULL) arm_bezel_candidate(true);
 }
 
 // Single re-entry point for accel stream + HW tap state (24 h operation).
@@ -2466,24 +2578,30 @@ static void apply_tap_settings(void) {
   bool features_on = (s_tap_mode != TAP_OFF) || s_smart_light;
   bool want_data = features_on;
   if (!want_data) {
+    cancel_accel_timers();
     if (s_tap_subscribed) {
       accel_data_service_unsubscribe();
       s_tap_subscribed = false;
     }
+    s_accel_mode = ACCEL_MODE_FULL;
+    s_accel_batch = BEZEL_ACCEL_BATCH_SIZE;
+    s_calm_g_valid = false;
     if (s_light_owned) execute_lower_off();
     cancel_lower_off_timer();
   } else if (!s_tap_subscribed) {
+    cancel_accel_timers();
     bezel_reset_state();
     s_accel_has_prev = false;
     s_accel_has_prev2 = false;
+    s_calm_g_valid = false;
     cancel_lower_off_timer();
     s_light_owned = false;
-    s_low_rate = false;
-    s_rate_target_low = false;
+    s_accel_mode = ACCEL_MODE_FULL;
     s_last_motion_ms = bezel_now_ms();
     rtw_detector_resume(&s_rtw);
     accel_service_set_sampling_rate(ACCEL_SAMPLING_25HZ);
     accel_data_service_subscribe(BEZEL_ACCEL_BATCH_SIZE, accel_data_handler);
+    s_accel_batch = BEZEL_ACCEL_BATCH_SIZE;
     s_tap_subscribed = true;
   }
   // HW tap interrupt needed for bezel-tap page switching (active 24 h).
@@ -2495,7 +2613,7 @@ static void apply_tap_settings(void) {
     accel_tap_service_unsubscribe();
     s_hw_tap_subscribed = false;
   }
-  telemetry_set_accel_state(s_tap_subscribed, s_low_rate, false);
+  telemetry_set_accel_state(s_tap_subscribed, s_accel_mode == ACCEL_MODE_LOW, false);
 }
 
 // ---------------- Hourly chime (speaker PCM @ 8 kHz 8-bit mono) ----------------
@@ -2711,10 +2829,27 @@ static void battery_handler(BatteryChargeState state) {
   layer_mark_dirty(s_canvas);
 }
 
+// HR P0: is a heart-rate number currently drawn anywhere on screen?
+// Matches canvas_update: top cells always drawn, s_mid MID_HR, or active FIT page.
+static bool hr_is_visible_now(void) {
+  for (int i = 0; i < 3; i++) {
+    if (s_top[i] == CELL_HR) return true;
+  }
+  if (s_mid == MID_HR) return true;
+  if (s_page == PAGE_FIT) return true;
+  return false;
+}
+
 static void health_handler(HealthEventType event, void *context) {
   if (event == HealthEventHeartRateUpdate) {
     telemetry_add(TEL_HR_EVENTS, 1);
-    if (s_canvas) layer_mark_dirty(s_canvas);
+    // Only redraw if a displayed BPM value actually changed. Filtered BPM
+    // (HealthMetricHeartRateBPM) updates at most once per minute, while raw
+    // HealthEventHeartRateUpdate fires per ~1 Hz sample during sensor windows.
+    if (s_canvas && hr_is_visible_now()) {
+      int hr = current_hr_bpm(time(NULL));
+      if (hr != s_last_drawn_hr_bpm) layer_mark_dirty(s_canvas);
+    }
   } else if (event == HealthEventHRVUpdate) {
     // No HRV sampling or display is requested; count foreign/system events so
     // the measurement record still proves whether this path stayed quiet.
@@ -3321,6 +3456,7 @@ static void deinit(void) {
   if (s_rot_timer) { app_timer_cancel(s_rot_timer); s_rot_timer = NULL; }
   if (s_blink_timer) { app_timer_cancel(s_blink_timer); s_blink_timer = NULL; }
   chime_stop_now();
+  cancel_accel_timers();
   cancel_lower_off_timer();
   battery_state_service_unsubscribe();
   tick_timer_service_unsubscribe();

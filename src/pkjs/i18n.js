@@ -109,7 +109,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: '智能抬腕亮屏',
-      description: '高耗电：需常开加速度计。静止 1 分钟自动降采样省电、抬腕即恢复全速；全天 24 小时工作（含夜间，不再夜间退订）'
+      description: '高耗电：需常开加速度计。真正静止约 20 秒即自动降采样省电、动作即恢复全速，敲击短时全速确认；全天 24 小时工作（含夜间，不再夜间退订）'
     },
     RaiseSensitivity: { label: '抬腕模式', options: ['站坐', '站坐+躺姿'] },
     ViewAngle: { label: '观看角度', options: ['标准', '偏低', '平放'] },
@@ -224,7 +224,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: '智慧抬腕亮屏',
-      description: '高耗電：需常開加速度計。靜止 1 分鐘自動降採樣省電、抬腕即恢復全速；全天 24 小時工作（含夜間，不再夜間退訂）'
+      description: '高耗電：需常開加速度計。真正靜止約 20 秒即自動降採樣省電、動作即恢復全速，敲擊短時全速確認；全天 24 小時工作（含夜間，不再夜間退訂）'
     },
     RaiseSensitivity: { label: '抬腕模式', options: ['站坐', '站坐+躺姿'] },
     ViewAngle: { label: '觀看角度', options: ['標準', '偏低', '平放'] },
@@ -339,7 +339,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Smart Raise Light',
-      description: 'Highest battery cost: keeps the accelerometer running 24 h a day, including at night. Lowers rate after 1 min idle, back to full speed on any motion'
+      description: 'Highest battery cost: keeps the accelerometer running 24 h a day, including at night. Drops to low rate after ~20 s of true stillness, back to full speed on motion; taps briefly boost to confirm'
     },
     RaiseSensitivity: { label: 'Raise Mode', options: ['Stand & Sit', 'Stand, Sit & Lying'] },
     ViewAngle: { label: 'View Angle', options: ['Standard', 'Lower', 'Flat'] },
@@ -454,7 +454,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'スマート手首上げライト',
-      description: '電池消費大：加速度センサーが夜間も含め24時間常時稼働。静止1分で自動降速、動けば即座に全速復帰（夜間停止なし）'
+      description: '電池消費大：加速度センサーが夜間も含め24時間常時稼働。本当の静止約20秒で自動降速、動きで即全速復帰、ノックは短時間フルスピードで確認（夜間停止なし）'
     },
     RaiseSensitivity: { label: '点灯モード', options: ['立ち・座り', '立ち・座り・寝姿'] },
     ViewAngle: { label: '視認角度', options: ['標準', '低め', '平置き'] },
@@ -569,7 +569,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: '스마트 손목 들기 라이트',
-      description: '높은 배터리 소모: 가속도계가 밤에도 24시간 작동합니다. 1분 정지 시 자동 저속 전환, 움직이면 즉시 원속도 복귀(야간 중단 없음)'
+      description: '높은 배터리 소모: 가속도계가 밤에도 24시간 작동합니다. 실제 정지 약 20초 후 자동 저속 전환, 움직임 시 즉시 원속도 복귀, 노크는 짧게 풀속도 확인(야간 중단 없음)'
     },
     RaiseSensitivity: { label: '점등 모드', options: ['서기·앉기', '서기·앉기·눕기'] },
     ViewAngle: { label: '보기 각도', options: ['표준', '낮음', '평평'] },
@@ -684,7 +684,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Smart Raise Light',
-      description: 'Höchster Akkuverbrauch: Beschleunigungssensor 24 h täglich (auch nachts) aktiv. Taktet nach 1 Min. Stillstand herunter, bei Bewegung sofort volle Rate'
+      description: 'Höchster Akkuverbrauch: Beschleunigungssensor 24 h täglich (auch nachts) aktiv. Senkt nach ca. 20 s echter Ruhe herunter, bei Bewegung sofort volle Rate; Klopfen kurz Vollrate'
     },
     RaiseSensitivity: { label: 'Hebemodus', options: ['Stehen & Sitzen', 'Stehen, Sitzen & Liegen'] },
     ViewAngle: { label: 'Blickwinkel', options: ['Standard', 'Niedriger', 'Flach'] },
@@ -801,7 +801,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Éclairage intelligent au poignet',
-      description: 'Coût batterie élevé : accéléromètre actif 24 h/24, la nuit comprise. Débit réduit après 1 min d’immobilité, pleine vitesse dès le mouvement'
+      description: 'Coût batterie élevé : accéléromètre actif 24 h/24, la nuit comprise. Débit réduit après ~20 s d’immobilité réelle, pleine vitesse dès le mouvement, chocs confirmés en pleine vitesse brève'
     },
     RaiseSensitivity: { label: 'Mode de lever', options: ['Debout & assis', 'Debout, assis & allongé'] },
     ViewAngle: { label: 'Angle de vue', options: ['Standard', 'Bas', 'Plat'] },
@@ -916,7 +916,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Luz inteligente al girar la muñeca',
-      description: 'Mayor consumo: acelerómetro activo 24 h al día (también de noche). Baja la tasa tras 1 min inmóvil y vuelve al instante con el movimiento'
+      description: 'Mayor consumo: acelerómetro activo 24 h al día (también de noche). Baja la tasa tras ~20 s de reposo real y vuelve al instante con el movimiento; golpes con impulso breve de confirmación'
     },
     RaiseSensitivity: { label: 'Modo de elevación', options: ['De pie y sentado', 'De pie, sentado y tumbado'] },
     ViewAngle: { label: 'Ángulo de vista', options: ['Estándar', 'Bajo', 'Plano'] },
@@ -1031,7 +1031,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Luce intelligente al polso',
-      description: 'Massimo consumo: accelerometro attivo 24 ore al giorno, anche di notte. Riduce la frequenza dopo 1 min fermo, piena velocità al movimento'
+      description: 'Massimo consumo: accelerometro attivo 24 ore al giorno, anche di notte. Riduce la frequenza dopo ~20 s di fermo reale, piena velocità al movimento; tocchi con breve boost di conferma'
     },
     RaiseSensitivity: { label: 'Modalità di sollevamento', options: ['In piedi e seduti', 'In piedi, seduti e sdraiati'] },
     ViewAngle: { label: 'Angolo di vista', options: ['Standard', 'Basso', 'Piatto'] },
@@ -1146,7 +1146,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Luz inteligente ao levantar o pulso',
-      description: 'Maior consumo: acelerómetro ativo 24 h por dia (também à noite). Reduz a taxa após 1 min parado e recupera logo ao mover'
+      description: 'Maior consumo: acelerómetro ativo 24 h por dia (também à noite). Reduz a taxa após ~20 s de parada real e recupera logo ao mover; batidas com confirmação breve a toda velocidade'
     },
     RaiseSensitivity: { label: 'Modo de levantar', options: ['Em pé e sentado', 'Em pé, sentado e deitado'] },
     ViewAngle: { label: 'Ângulo de visão', options: ['Padrão', 'Baixo', 'Plano'] },
@@ -1261,7 +1261,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Slimme polslicht',
-      description: 'Hoog verbruik: versnellingsmeter 24 uur per dag actief, ook ’s nachts. Vertraagt na 1 min stilte, direct volledig bij beweging'
+      description: 'Hoog verbruik: versnellingsmeter 24 uur per dag actief, ook ’s nachts. Vertraagt na ~20 s echte stilte, direct volledig bij beweging; tikken kort volle snelheid voor bevestiging'
     },
     RaiseSensitivity: { label: 'Hefmodus', options: ['Staan & zitten', 'Staan, zitten & liggen'] },
     ViewAngle: { label: 'Kijkhoek', options: ['Standaard', 'Lager', 'Vlak'] },
@@ -1376,7 +1376,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Умная подсветка при взгляде',
-      description: 'Высокий расход: акселерометр активен 24 ч в сутки, включая ночь. Через 1 мин неподвижности снижает частоту, при движении — полная скорость'
+      description: 'Высокий расход: акселерометр активен 24 ч в сутки, включая ночь. Снижает частоту через ~20 с реального покоя, при движении — сразу полная скорость, стук проверяется коротким бустом'
     },
     RaiseSensitivity: { label: 'Режим подъёма', options: ['Стоя и сидя', 'Стоя, сидя и лёжа'] },
     ViewAngle: { label: 'Угол обзора', options: ['Стандартный', 'Ниже', 'Плоско'] },
@@ -1491,7 +1491,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Älykäs ranteen kääntövalo',
-      description: 'Suuri kulutus: kiihtyvyysanturi päällä 24 h vuorokaudessa myös yöllä. Hidastaa 1 min paikallaan, palautuu heti liikkeestä'
+      description: 'Suuri kulutus: kiihtyvyysanturi päällä 24 h vuorokaudessa myös yöllä. Hidastaa ~20 s todellisen paikallaanolon jälkeen, palautuu heti liikkeestä; naputus vahvistetaan lyhyellä täydellä nopeudella'
     },
     RaiseSensitivity: { label: 'Nostotila', options: ['Seisten & istuen', 'Seisten, istuen & maaten'] },
     ViewAngle: { label: 'Katselukulma', options: ['Vakio', 'Matala', 'Litteä'] },
@@ -1606,7 +1606,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Inteligentne podświetlenie nadgarstka',
-      description: 'Duże zużycie: akcelerometr aktywny 24 h na dobę, także w nocy. Zwalnia po 1 min bezruchu, wraca przy ruchu (bez przerwy nocnej)'
+      description: 'Duże zużycie: akcelerometr aktywny 24 h na dobę, także w nocy. Zwalnia po ~20 s prawdziwego bezruchu, wraca przy ruchu; stuk potwierdzany krótkim pełnym taktowaniem (bez przerwy nocnej)'
     },
     RaiseSensitivity: { label: 'Tryb uniesienia', options: ['Stojąc i siedząc', 'Stojąc, siedząc i leżąc'] },
     ViewAngle: { label: 'Kąt widzenia', options: ['Standardowy', 'Niski', 'Płaski'] },
