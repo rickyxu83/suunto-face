@@ -2,6 +2,7 @@ var Clay = require('@rebble/clay');
 var i18nData = require('./i18n');
 var CHIME_PRESETS = require('../common/chime-presets.json');
 var BatteryTelemetry = require('./battery_telemetry');  // SIDELOAD ONLY
+var ComplicationPlugin = require('./complication');
 var I18N = i18nData.I18N;
 var LANG_OPTIONS = i18nData.LANG_OPTIONS;
 
@@ -11,7 +12,8 @@ var topOptions = [
   { label: '电量', value: '2' },
   { label: '温度', value: '3' },
   { label: '日期', value: '4' },
-  { label: '不显示', value: '5' }
+  { label: '不显示', value: '5' },
+  { label: '插件(日程/手机)', value: '6' }
 ];
 
 var pageSlotOptions = [
@@ -481,6 +483,10 @@ var FxPreview = (function() {
     '..XXX...XXXXX','........XXXXX','..XXX...XXXXX','..XXX....XXX.',
     '..XX.........','........XXX..','........XXX..','.........XX..'
   ];
+  var CAL_ICON = [
+    '..X...X..','..X...X..','XXXXXXXXX','XXXXXXXXX','X.......X',
+    'X.XX.XX.X','X.......X','X.XX.XX.X','X.......X','XXXXXXXXX'
+  ];
   var AMPM_G = {
     A: ['XXX','X.X','X.X','XXX','X.X','X.X'],
     P: ['XXX','X.X','X.X','XXX','X..','X..'],
@@ -547,7 +553,8 @@ var FxPreview = (function() {
         else if (f === '4') t = '12-08';
         else if (f === '5') t = '12/08';
         else t = '12.08';
-      } else return;
+      } else if (kind === '6') { t = '14:30'; icon = CAL_ICON; }
+      else return;
       var iconW = icon ? icon[0].length : (isBatt ? 22 : 0);
       var tw = textW(t, 15, true);
       var group = (iconW ? iconW + 4 : 0) + tw + (degree ? 8 : 0);
@@ -1861,14 +1868,40 @@ Pebble.addEventListener('showConfiguration', function() {
   setTimeout(openNow, 2000);
 });
 
+// ---- Calendar/Phone top-bar complication (CELL_PLUGIN = 6) ----
+var s_topValues = ['0', '1', '2'];
+var complicationCtl = ComplicationPlugin.create({
+  Pebble: Pebble,
+  send: function(dict) { sendWatchMessage(dict); }
+});
+
+function readSavedTopValues() {
+  var vals = ['0', '1', '2'];
+  try {
+    var saved = JSON.parse(localStorage.getItem('clay-settings') || '{}');
+    if (saved && saved.Top1 !== undefined) vals[0] = String(ComplicationPlugin.unwrapClayValue(saved.Top1));
+    if (saved && saved.Top2 !== undefined) vals[1] = String(ComplicationPlugin.unwrapClayValue(saved.Top2));
+    if (saved && saved.Top3 !== undefined) vals[2] = String(ComplicationPlugin.unwrapClayValue(saved.Top3));
+  } catch (e) {}
+  return vals;
+}
+
+function syncComplicationEnabled() {
+  complicationCtl.setEnabled(ComplicationPlugin.hasPluginSlot(s_topValues));
+}
+
 Pebble.addEventListener('webviewclosed', function(e) {
   if (!e || !e.response) { return; }
   var raw = clay.getSettings(e.response, false);
   delete raw.Lang;
   delete raw.TrendFill;
   delete raw.VibeOnReturn;
+  if (raw.Top1 !== undefined) s_topValues[0] = String(ComplicationPlugin.unwrapClayValue(raw.Top1));
+  if (raw.Top2 !== undefined) s_topValues[1] = String(ComplicationPlugin.unwrapClayValue(raw.Top2));
+  if (raw.Top3 !== undefined) s_topValues[2] = String(ComplicationPlugin.unwrapClayValue(raw.Top3));
   var dict = Clay.prepareSettingsForAppMessage(raw);
   sendWatchMessage(dict);
+  syncComplicationEnabled();
 });
 
 function parseIsoMinutes(isoStr) {
@@ -2274,6 +2307,8 @@ function fetchWeatherOpenMeteo(trendOnly) {
 }
 
 Pebble.addEventListener('ready', function() {
+  s_topValues = readSavedTopValues();
+  syncComplicationEnabled();
   if (!subscribeOfficialWeather()) {
     fetchWeatherOpenMeteo(false);
   }
@@ -2284,6 +2319,7 @@ Pebble.addEventListener('appmessage', function(e) {
   if (e.payload && e.payload.TempRequest) {
     BatteryTelemetry.noteTempRequest();
     refreshWeatherIfNeeded();
+    complicationCtl.resendCached();
   }
 });
 

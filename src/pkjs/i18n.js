@@ -131,7 +131,7 @@ var I18N = {
     top1: '顶部左格',
     top2: '顶部中格',
     top3: '顶部右格',
-    topOpts: ['步数', '心率', '电量', '温度', '日期', '不显示'],
+    topOpts: ['步数', '心率', '电量', '温度', '日期', '不显示', '插件(日程/手机)'],
     Mid: {
       label: '中间大数字',
       options: ['时间', '步数', '心率']
@@ -246,7 +246,7 @@ var I18N = {
     top1: '頂部左格',
     top2: '頂部中格',
     top3: '頂部右格',
-    topOpts: ['步數', '心率', '電量', '溫度', '日期', '不顯示'],
+    topOpts: ['步數', '心率', '電量', '溫度', '日期', '不顯示', '外掛(日程/手機)'],
     Mid: {
       label: '中央大數字',
       options: ['時間', '步數', '心率']
@@ -361,7 +361,7 @@ var I18N = {
     top1: 'Top Left',
     top2: 'Top Center',
     top3: 'Top Right',
-    topOpts: ['Steps', 'Heart Rate', 'Battery', 'Temperature', 'Date', 'None'],
+    topOpts: ['Steps', 'Heart Rate', 'Battery', 'Temperature', 'Date', 'None', 'Plugin (Cal/Phone)'],
     Mid: {
       label: 'Main Display',
       options: ['Time', 'Steps', 'Heart Rate']
@@ -476,7 +476,7 @@ var I18N = {
     top1: '上部（左）',
     top2: '上部（中央）',
     top3: '上部（右）',
-    topOpts: ['歩数', '心拍数', 'バッテリー', '気温', '日付', '表示しない'],
+    topOpts: ['歩数', '心拍数', 'バッテリー', '気温', '日付', '表示しない', 'プラグイン(予定/電池)'],
     Mid: {
       label: '中央の大きな数字',
       options: ['時刻', '歩数', '心拍数']
@@ -591,7 +591,7 @@ var I18N = {
     top1: '상단 왼쪽',
     top2: '상단 가운데',
     top3: '상단 오른쪽',
-    topOpts: ['걸음 수', '심박수', '배터리', '기온', '날짜', '표시 안 함'],
+    topOpts: ['걸음 수', '심박수', '배터리', '기온', '날짜', '표시 안 함', '플러그인(일정/배터리)'],
     Mid: {
       label: '중앙 큰 숫자',
       options: ['시간', '걸음 수', '심박수']
@@ -706,7 +706,7 @@ var I18N = {
     top1: 'Oben links',
     top2: 'Oben Mitte',
     top3: 'Oben rechts',
-    topOpts: ['Schritte', 'Herzfrequenz', 'Akku', 'Temperatur', 'Datum', 'Ausblenden'],
+    topOpts: ['Schritte', 'Herzfrequenz', 'Akku', 'Temperatur', 'Datum', 'Ausblenden', 'Plugin (Termin/Akku)'],
     Mid: {
       label: 'Hauptanzeige',
       options: ['Uhrzeit', 'Schritte', 'Herzfrequenz']
@@ -823,7 +823,7 @@ var I18N = {
     top1: 'Haut gauche',
     top2: 'Haut centre',
     top3: 'Haut droite',
-    topOpts: ['Pas', 'Fréquence cardiaque', 'Batterie', 'Température', 'Date', 'Aucun'],
+    topOpts: ['Pas', 'Fréquence cardiaque', 'Batterie', 'Température', 'Date', 'Aucun', 'Plugin (Agenda/Batterie)'],
     Mid: {
       label: 'Affichage principal',
       options: ['Heure', 'Pas', 'Fréquence cardiaque']
@@ -938,7 +938,7 @@ var I18N = {
     top1: 'Superior izquierda',
     top2: 'Superior centro',
     top3: 'Superior derecha',
-    topOpts: ['Pasos', 'Frecuencia cardíaca', 'Batería', 'Temperatura', 'Fecha', 'Ninguno'],
+    topOpts: ['Pasos', 'Frecuencia cardíaca', 'Batería', 'Temperatura', 'Fecha', 'Ninguno', 'Plugin (Agenda/Batería)'],
     Mid: {
       label: 'Pantalla principal',
       options: ['Hora', 'Pasos', 'Frecuencia cardíaca']
@@ -1053,7 +1053,7 @@ var I18N = {
     top1: 'In alto a sinistra',
     top2: 'In alto al centro',
     top3: 'In alto a destra',
-    topOpts: ['Passi', 'Battito cardiaco', 'Batteria', 'Temperatura', 'Data', 'Nessuno'],
+    topOpts: ['Passi', 'Battito cardiaco', 'Batteria', 'Temperatura', 'Data', 'Nessuno', 'Plugin (Agenda/Batteria)'],
     Mid: {
       label: 'Display principale',
       options: ['Ora', 'Passi', 'Battito cardiaco']
@@ -1168,7 +1168,7 @@ var I18N = {
     top1: 'Topo esquerda',
     top2: 'Topo centro',
     top3: 'Topo direita',
-    topOpts: ['Passos', 'Batimentos', 'Bateria', 'Temperatura', 'Data', 'Nenhum'],
+    topOpts: ['Passos', 'Batimentos', 'Bateria', 'Temperatura', 'Data', 'Nenhum', 'Plugin (Agenda/Bateria)'],
     Mid: {
       label: 'Exibição principal',
       options: ['Hora', 'Passos', 'Batimentos']
@@ -1283,7 +1283,7 @@ var I18N = {
     top1: 'Linksboven',
     top2: 'Middenboven',
     top3: 'Rechtsboven',
-    topOpts: ['Stappen', 'Hartslag', 'Batterij', 'Temperatuur', 'Datum', 'Geen'],
+    topOpts: ['Stappen', 'Hartslag', 'Batterij', 'Temperatuur', 'Datum', 'Geen', 'Plugin (Agenda/Accu)'],
     Mid: {
       label: 'Hoofddisplay',
       options: ['Tijd', 'Stappen', 'Hartslag']
@@ -1398,7 +1398,7 @@ var I18N = {
     top1: 'Верх слева',
     top2: 'Верх по центру',
     top3: 'Верх справа',
-    topOpts: ['Шаги', 'Пульс', 'Батарея', 'Температура', 'Дата', 'Скрыть'],
+    topOpts: ['Шаги', 'Пульс', 'Батарея', 'Температура', 'Дата', 'Скрыть', 'Плагин (Календ./АКБ)'],
     Mid: {
       label: 'Крупные цифры',
       options: ['Время', 'Шаги', 'Пульс']
@@ -1513,7 +1513,7 @@ var I18N = {
     top1: 'Ylhäällä vasen',
     top2: 'Ylhäällä keski',
     top3: 'Ylhäällä oikea',
-    topOpts: ['Askeleet', 'Syke', 'Akku', 'Lämpötila', 'Päivämäärä', 'Ei mitään'],
+    topOpts: ['Askeleet', 'Syke', 'Akku', 'Lämpötila', 'Päivämäärä', 'Ei mitään', 'Liitännäinen (Kal./Akku)'],
     Mid: {
       label: 'Päänäyttö',
       options: ['Aika', 'Askeleet', 'Syke']
@@ -1628,7 +1628,7 @@ var I18N = {
     top1: 'Góra lewa',
     top2: 'Góra środek',
     top3: 'Góra prawa',
-    topOpts: ['Kroki', 'Tętno', 'Bateria', 'Temperatura', 'Data', 'Brak'],
+    topOpts: ['Kroki', 'Tętno', 'Bateria', 'Temperatura', 'Data', 'Brak', 'Wtyczka (Kalendarz/Bateria)'],
     Mid: {
       label: 'Główny wyświetlacz',
       options: ['Czas', 'Kroki', 'Tętno']
