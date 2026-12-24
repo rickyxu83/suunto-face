@@ -1939,6 +1939,9 @@ Pebble.addEventListener('webviewclosed', function(e) {
   delete raw.TrendFill;
   delete raw.VibeOnReturn;
   var dict = Clay.prepareSettingsForAppMessage(raw);
+  // One-shot save command, not a Clay setting/localStorage value. The watch
+  // auditions only if the valid sound differs from its current saved sound.
+  if (raw.ChimeSound !== undefined) dict.ChimePreview = 1;
   sendWatchMessage(dict);
   var pgSlots = [];
   for (var pi = 1; pi <= 4; pi++) {

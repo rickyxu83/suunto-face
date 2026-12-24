@@ -2954,6 +2954,7 @@ static int tuple_int(Tuple *tuple, int fallback) {
 
 static void inbox_received(DictionaryIterator *iter, void *context) {
   Tuple *tp;
+  bool chime_sound_changed = false;
   telemetry_add(TEL_APPMESSAGE_INBOX, 1);
   if (dict_find(iter, MESSAGE_KEY_TelRequest)) {
     telemetry_request_export();
@@ -3028,6 +3029,7 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
   if ((tp = dict_find(iter, MESSAGE_KEY_ChimeSound))) {
     int v = tuple_int(tp, s_chime_sound);
     if (chime_sound_allowed(v)) {
+      chime_sound_changed = (v != s_chime_sound);
       s_chime_sound = v;
       persist_write_int(PERSIST_CHIME_SOUND, v);
     }
@@ -3256,6 +3258,14 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
       s_trend_ts_valid = true;
       persist_write_data(PERSIST_TREND_TS, &s_trend_ts, sizeof(s_trend_ts));
     }
+  }
+  // Only a saved, actually changed sound auditions. Full Clay saves with the
+  // same sound and AppMessage retries stay silent. No hourly-enable gate:
+  // choosing a sound explicitly can audition while hourly chimes are disabled.
+  if (chime_sound_changed &&
+      tuple_int(dict_find(iter, MESSAGE_KEY_ChimePreview), 0) == 1) {
+    bool played = chime_play_sound(s_chime_sound);
+    APP_LOG(APP_LOG_LEVEL_INFO, "chime: save preview sound=%d ok=%d", s_chime_sound, (int)played);
   }
   // 保存设置（Clay submit 会带上全部 key）→ 表盘立即实播所选入场动效一遍。
   if (dict_find(iter, MESSAGE_KEY_IntroAnim)) {
