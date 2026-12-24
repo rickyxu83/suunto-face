@@ -12,7 +12,12 @@ def hist():
     for mm in re.finditer(r'\{"schema":1,"records":\[', raw):
         try:
             obj, _ = dec.raw_decode(raw[mm.start():])
-            best = obj
+            # dbm.dumb can reuse an earlier slot for a smaller value. Physical
+            # file order is not chronology; stale JSON may remain later in .dat.
+            stamp = obj['records'][-1]['received_at_ms'] if obj['records'] else -1
+            best_stamp = best['records'][-1]['received_at_ms'] if best and best['records'] else -1
+            if stamp > best_stamp:
+                best = obj
         except Exception:
             pass
     return best

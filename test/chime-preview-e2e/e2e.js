@@ -64,7 +64,11 @@ function screenshot(name) {
   const pws = new WebSocket('ws://localhost:' + PKJS_PORT + '/');
   pws.binaryType = 'arraybuffer';
   await new Promise((res, rej) => { pws.addEventListener('open', res); pws.addEventListener('error', rej); });
-  pws.addEventListener('message', () => {});
+  let openedConfigUrl = null;
+  pws.addEventListener('message', e => {
+    const b = Buffer.from(e.data);
+    if (b[0] === 0x0a && b[1] === 0x01) openedConfigUrl = b.subarray(6, 6 + b.readUInt32BE(2)).toString('utf8');
+  });
 
   const targets = JSON.parse(await getText('http://127.0.0.1:' + CDP_PORT + '/json'));
   const target = targets.find(t => t.type === 'page');
@@ -84,11 +88,20 @@ function screenshot(name) {
   await send('Network.enable');
 
   const localHtml = `${OUT_DIR}/clay-work-${PLATFORM}.html`;
-  const baseHtml = fs.readFileSync(OUT_DIR + '/clay-base.html', 'utf8')
-    .replace(/window\.returnTo\s*=\s*["'][^"']*["']/, 'window.returnTo="http://127.0.0.1:1/close?"');
-  fs.writeFileSync(localHtml, baseHtml);
-
   async function loadClay() {
+    // Reopen the REAL PKJS-generated page with its latest persisted settings,
+    // not a fixed defaults fixture: this proves the checkbox resets after save.
+    openedConfigUrl = null;
+    pws.send(new Uint8Array([0x0a, 0x01]));
+    for (let i = 0; i < 40 && !openedConfigUrl; i++) await sleep(200);
+    if (!openedConfigUrl) throw new Error('no real configuration URL');
+    const url = openedConfigUrl;
+    let html;
+    if (url.startsWith('data:')) html = decodeURIComponent(url.slice(url.indexOf(',') + 1));
+    else if (url.includes('#')) html = decodeURIComponent(url.slice(url.indexOf('#') + 1));
+    else html = await getText(url);
+    html = html.replace(/window\.returnTo\s*=\s*["'][^"']*["']/, 'window.returnTo="http://127.0.0.1:1/close?"');
+    fs.writeFileSync(localHtml, html);
     await send('Page.navigate', { url: 'file://' + localHtml });
     await sleep(6500);
   }
@@ -99,9 +112,7 @@ function screenshot(name) {
 
   async function saveClay() {
     lastCloseUrl = null;
-    // Arm real PKJS config_callback via showConfiguration handshake BEFORE close response
-    pws.send(new Uint8Array([0x0a, 0x01]));
-    await sleep(2500);
+    // loadClay already armed the real showConfiguration callback.
     const r = await send('Runtime.evaluate', { returnByValue: true, expression: `(function(){
       var bs = Array.prototype.slice.call(document.querySelectorAll('button')).filter(function(x){ return x.offsetParent !== null; });
       var b = bs.find(function(x){ return x.textContent === '保存'; }) || bs[bs.length - 1];
@@ -130,10 +141,25 @@ function screenshot(name) {
     })()` });
     if (r.result.exceptionDetails || r.result.result.value !== value) throw new Error('select failed: ' + JSON.stringify(r));
   }
-  async function saveCheck(name, sound, otherLabel, otherValue, expectedAttempts) {
+  async function checkbox(checked) {
+    const r = await send('Runtime.evaluate', { returnByValue: true, expression: `(function(){
+      var row = Array.prototype.find.call(document.querySelectorAll('.component-toggle'), function(x){
+        var label=x.querySelector('.label'); return label && label.textContent === '保存后在手表试听';
+      });
+      if (!row) throw new Error('missing preview checkbox');
+      var input=row.querySelector('input[type=checkbox]'); var before=input.checked;
+      if (${checked !== undefined}) { input.checked=${checked === true}; input.dispatchEvent(new Event('change',{bubbles:true})); }
+      return before;
+    })()` });
+    if (r.result.exceptionDetails) throw new Error('checkbox failed: ' + JSON.stringify(r));
+    return r.result.result.value;
+  }
+  async function saveCheck(name, sound, otherLabel, otherValue, expectedAttempts, checked = false) {
     await loadClay();
+    const defaultOff = (await checkbox()) === false;
     await changeSelect('报时音效', sound);
     if (otherLabel) await changeSelect(otherLabel, otherValue);
+    await checkbox(checked);
     const before = readSnap(), pos = fileSize();
     await saveClay();
     const after = readSnap(), logs = logFrom(pos);
@@ -141,24 +167,27 @@ function screenshot(name) {
     const pcm = logs.split('\n').filter(l => l.includes('chime: pcm one-shot'));
     const fallback = logs.includes('chime: PCM open failed, tone fallback');
     const attempts = after.chime_play_attempts - before.chime_play_attempts;
-    check(name, attempts === expectedAttempts && previews.length === expectedAttempts &&
+    check(name, defaultOff && attempts === expectedAttempts && previews.length === expectedAttempts &&
       (!expectedAttempts || previews[0].includes('sound=' + sound)) &&
       (!expectedAttempts || sound === '3' || (PLATFORM === 'emery' ? pcm.some(l => /wrote (\d+)\/\1 bytes/.test(l)) : (pcm.length > 0 || fallback))),
-      {attempts, previews, pcm, fallback, pcmSampleDelta: after.chime_pcm_samples - before.chime_pcm_samples});
+      {defaultOff, checked, attempts, previews, pcm, fallback, pcmSampleDelta: after.chime_pcm_samples - before.chime_pcm_samples});
   }
   sendApp(10042, 0); sendApp(10043, 0); // hourly disabled; direct sound update is NOT a save
   await sleep(1500);
   const initialChime = readSnap();
-  await saveCheck('声音0→6保存：整点关闭仍试听一次（emery完整PCM；gabbro原有tone兜底）', '6', null, null, 1);
-  await saveCheck('同音6再保存：不播放（全量设置／重试去重）', '6', null, null, 0);
-  await saveCheck('仅改固定页设置、声音仍6：不播放', '6', '默认首页', '1', 0);
+  await saveCheck('默认不勾，换音0→6保存：不试听', '6', null, null, 0);
+  await saveCheck('勾选同音6保存：整点关闭仍试听一次', '6', null, null, 1, true);
+  await saveCheck('勾选换音6→8保存：试听一次，开关打开前已复位', '8', null, null, 1, true);
+  await saveCheck('不勾同音8保存：不试听，前次勾选不残留', '8', null, null, 0);
+  await saveCheck('不勾换音8→6保存：不试听', '6', null, null, 0);
+  await saveCheck('仅改固定页设置、不勾选、声音仍6：不试听', '6', '默认首页', '1', 0);
   // New UI changes then returning to currently saved sound are not a real change.
   await loadClay(); await changeSelect('报时音效', '7'); await changeSelect('报时音效', '6');
   const revertedBefore = readSnap(), revertedPos = fileSize(); await saveClay(); const revertedAfter = readSnap();
   check('选别的音再改回原音6保存：不播放', revertedAfter.chime_play_attempts === revertedBefore.chime_play_attempts &&
     !logFrom(revertedPos).includes('chime: save preview'), {attempts: revertedAfter.chime_play_attempts - revertedBefore.chime_play_attempts});
-  await saveCheck('声音6→3保存：只震动一次', '3', null, null, 1);
-  await saveCheck('声音3→0保存：双响vol35仍走原播放链路', '0', null, null, 1);
+  await saveCheck('勾选声音6→3保存：只震动一次', '3', null, null, 1, true);
+  await saveCheck('勾选声音3→0保存：双响vol35仍走原播放链路', '0', null, null, 1, true);
   const directBefore = readSnap(), directPos = fileSize();
   sendApp(10043, 7); await sleep(1500); const directAfter = readSnap();
   check('无保存命令的直接ChimeSound更新：不试听', directAfter.chime_play_attempts === directBefore.chime_play_attempts &&

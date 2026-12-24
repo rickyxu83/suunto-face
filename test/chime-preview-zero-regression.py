@@ -44,14 +44,25 @@ for name in ['health_handler', 'hr_is_visible_now', 'accel_data_handler',
     assert base_main[a:b] == new_main[c:d], name
     print(name + ': IDENTICAL (P0/A/B, page pinning, chime chain)')
 
-hook = '''  // One-shot save command, not a Clay setting/localStorage value. The watch
-  // auditions only if the valid sound differs from its current saved sound.
-  if (raw.ChimeSound !== undefined) dict.ChimePreview = 1;
+toggle = '''      },
+      {
+        type: 'toggle',
+        messageKey: 'ChimePreview',
+        defaultValue: false,
+        label: '保存后在手表试听',
+        description: '仅本次保存试听所选音效，同音也可重听；再次打开默认关闭。整点报时关闭也可试听，系统静音或勿扰仍可能阻止发声。'
 '''
 new_js = (ROOT / 'src/pkjs/index.js').read_text()
-assert new_js.count(hook) == 1
-assert new_js.replace(hook, '').encode() == original('src/pkjs/index.js')
-print('PKJS index: ALL bytes outside one-shot webviewclosed hook IDENTICAL')
+base_js = original('src/pkjs/index.js').decode()
+assert new_js.count(toggle) == 1
+normalized = new_js.replace(toggle, '')
+start = normalized.index('// One token per explicit audition;')
+end = normalized.index('\n});', start) + len('\n});')
+bs = base_js.index("Pebble.addEventListener('webviewclosed', function(e) {")
+be = base_js.index('\n});', bs) + len('\n});')
+normalized = normalized[:start] + base_js[bs:be] + normalized[end:]
+assert normalized == base_js
+print('PKJS index: ALL bytes outside checkbox and one-shot webviewclosed hook IDENTICAL')
 paths = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', BASE, 'src'], cwd=ROOT).decode().splitlines()
 for path in paths:
     if path in ['src/c/main.c', 'src/pkjs/index.js']:

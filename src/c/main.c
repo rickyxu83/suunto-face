@@ -2954,7 +2954,8 @@ static int tuple_int(Tuple *tuple, int fallback) {
 
 static void inbox_received(DictionaryIterator *iter, void *context) {
   Tuple *tp;
-  bool chime_sound_changed = false;
+  bool chime_sound_valid = false;
+  static int last_preview_token = 0;  // RAM only; never persist a pending audition.
   telemetry_add(TEL_APPMESSAGE_INBOX, 1);
   if (dict_find(iter, MESSAGE_KEY_TelRequest)) {
     telemetry_request_export();
@@ -3029,7 +3030,7 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
   if ((tp = dict_find(iter, MESSAGE_KEY_ChimeSound))) {
     int v = tuple_int(tp, s_chime_sound);
     if (chime_sound_allowed(v)) {
-      chime_sound_changed = (v != s_chime_sound);
+      chime_sound_valid = true;
       s_chime_sound = v;
       persist_write_int(PERSIST_CHIME_SOUND, v);
     }
@@ -3259,11 +3260,11 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
       persist_write_data(PERSIST_TREND_TS, &s_trend_ts, sizeof(s_trend_ts));
     }
   }
-  // Only a saved, actually changed sound auditions. Full Clay saves with the
-  // same sound and AppMessage retries stay silent. No hourly-enable gate:
-  // choosing a sound explicitly can audition while hourly chimes are disabled.
-  if (chime_sound_changed &&
-      tuple_int(dict_find(iter, MESSAGE_KEY_ChimePreview), 0) == 1) {
+  // Explicit one-shot audition, including unchanged sound and hourly disabled.
+  // A new checked save gets a new token; transport retries must not play twice.
+  int preview_token = tuple_int(dict_find(iter, MESSAGE_KEY_ChimePreview), 0);
+  if (chime_sound_valid && preview_token > 0 && preview_token != last_preview_token) {
+    last_preview_token = preview_token;
     bool played = chime_play_sound(s_chime_sound);
     APP_LOG(APP_LOG_LEVEL_INFO, "chime: save preview sound=%d ok=%d", s_chime_sound, (int)played);
   }

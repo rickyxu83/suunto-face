@@ -381,6 +381,13 @@ var clayConfig = [
           { label: '机械滴答', value: '2' },
           { label: '只震动', value: '3' },
         ]
+      },
+      {
+        type: 'toggle',
+        messageKey: 'ChimePreview',
+        defaultValue: false,
+        label: '保存后在手表试听',
+        description: '仅本次保存试听所选音效，同音也可重听；再次打开默认关闭。整点报时关闭也可试听，系统静音或勿扰仍可能阻止发声。'
       }
     ]
   },
@@ -1932,16 +1939,23 @@ function syncPluginPageFromSlots(slots) {
   pluginPageCtl.setEnabled(PluginPagePlugin.hasPluginPage(slots));
 }
 
+// One token per explicit audition; retries reuse the same dictionary/token.
+var s_chime_preview_seq = Date.now() % 2147483647;
 Pebble.addEventListener('webviewclosed', function(e) {
   if (!e || !e.response) { return; }
-  var raw = clay.getSettings(e.response, false);
+  var response = JSON.parse(/^\{/.test(e.response) ? e.response : decodeURIComponent(e.response));
+  var preview = PluginPagePlugin.unwrapClayValue(response.ChimePreview);
+  // Strip the UI checkbox BEFORE Clay persists settings: next opening is off.
+  delete response.ChimePreview;
+  var raw = clay.getSettings(JSON.stringify(response), false);
   delete raw.Lang;
   delete raw.TrendFill;
   delete raw.VibeOnReturn;
   var dict = Clay.prepareSettingsForAppMessage(raw);
-  // One-shot save command, not a Clay setting/localStorage value. The watch
-  // auditions only if the valid sound differs from its current saved sound.
-  if (raw.ChimeSound !== undefined) dict.ChimePreview = 1;
+  if (raw.ChimeSound !== undefined && (preview === true || preview === 1 || preview === '1')) {
+    s_chime_preview_seq = (s_chime_preview_seq % 2147483647) + 1;
+    dict.ChimePreview = s_chime_preview_seq;
+  }
   sendWatchMessage(dict);
   var pgSlots = [];
   for (var pi = 1; pi <= 4; pi++) {
