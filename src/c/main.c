@@ -79,7 +79,7 @@ static void telemetry_mark_layer_dirty(Layer *layer, const char *caller) {
 
 // Hourly chime sound styles (brand-inspired names in settings UI only;
 // store listing copy stays generic):
-// 0 = Casio-style 2 kHz square double beep, 1 = Suunto-style long chime,
+// 0 = pure 3950 Hz sine double beep (descriptive label), retired id 1 = long chime,
 // 2 = mechanical tick-tock, 3 = vibration only (fixed value — do NOT renumber
 // persisted selections from earlier dev builds),
 // 4 = Garmin-style 4 kHz triple pip, 5 = Timex-style triple rise, 6 = Seiko-style crisp single,

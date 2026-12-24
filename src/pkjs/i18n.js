@@ -125,8 +125,8 @@ var I18N = {
     },
     ChimeSound: {
       label: '报时音效',
-      description: '命名说明：仅经真表录音校准的保留品牌名，其余均为声音特征名（非品牌原声）。选音效时手机试听参数与手表一致；只震动以手机震动代替',
-      options: ['卡西欧声（双响）', '柔和提示音', '三连响', '清脆单响', '短促单音', '叮咚', '机械滴答', '只震动']
+      description: '全部为声音特征命名（不含品牌名，非品牌原声）。选音效时手机试听参数与手表一致；只震动以手机震动代替',
+      options: ['双响提示音', '柔和提示音', '三连响', '清脆单响', '短促单音', '叮咚', '机械滴答', '只震动']
     },
     top1: '顶部左格',
     top2: '顶部中格',
@@ -240,8 +240,8 @@ var I18N = {
     },
     ChimeSound: {
       label: '報時音效',
-      description: '命名說明：僅經真表錄音校準的保留品牌名，其餘皆為聲音特徵名（非品牌原聲）。選音效時手機試聽參數與手錶一致；只震動以手機震動代替',
-      options: ['卡西歐聲（雙響）', '柔和提示音', '三連響', '清脆單響', '短促單音', '叮咚', '機械滴答', '只震動']
+      description: '全部為聲音特徵命名（不含品牌名，非品牌原聲）。選音效時手機試聽參數與手錶一致；只震動以手機震動代替',
+      options: ['雙響提示音', '柔和提示音', '三連響', '清脆單響', '短促單音', '叮咚', '機械滴答', '只震動']
     },
     top1: '頂部左格',
     top2: '頂部中格',
@@ -355,8 +355,8 @@ var I18N = {
     },
     ChimeSound: {
       label: 'Chime Sound',
-      description: 'Only the real-watch-calibrated option keeps a brand name; others describe the sound style, not a brand original. Same preview parameters as watch',
-      options: ['Casio Double Beep', 'Soft Alert Tone', 'Triple Beep', 'Crisp Single Beep', 'Short Single Beep', 'Ding-Dong', 'Mech Tick', 'Vibration Only']
+      description: 'All options use sound-style names with no brand labels (not brand originals). Preview parameters match the watch',
+      options: ['Double Beep Alert', 'Soft Alert Tone', 'Triple Beep', 'Crisp Single Beep', 'Short Single Beep', 'Ding-Dong', 'Mech Tick', 'Vibration Only']
     },
     top1: 'Top Left',
     top2: 'Top Center',
@@ -470,8 +470,8 @@ var I18N = {
     },
     ChimeSound: {
       label: '時報音',
-      description: '命名ルール：実機録音で校正済みのものだけブランド名を表示。他は音の特徴名（ブランド原音ではありません）。試聴パラメータは時計と共通',
-      options: ['カシオ式 2連ビープ', 'やわらかい提示音', '3連ビープ', 'クリアな単音', '短い単音', 'ピンポン', '機械式ティック', 'バイブのみ']
+      description: 'すべて音の特徴名（ブランド名なし、ブランド原音ではありません）。試聴パラメータは時計と共通です',
+      options: ['2連ビープ音', 'やわらかい提示音', '3連ビープ', 'クリアな単音', '短い単音', 'ピンポン', '機械式ティック', 'バイブのみ']
     },
     top1: '上部（左）',
     top2: '上部（中央）',
@@ -585,8 +585,8 @@ var I18N = {
     },
     ChimeSound: {
       label: '알림음',
-      description: '명명 규칙: 실기 녹음으로 보정된 항목만 브랜드명 표시, 나머지는 소리 특징명(브랜드 원음 아님). 미리듣기 값은 시계와 동일',
-      options: ['카시오식 2연음', '부드러운 알림음', '3연속음', '선명한 단음', '짧은 단음', '딩동', '기계식 틱', '진동만']
+      description: '모두 소리 특징명(브랜드명 없음, 브랜드 원음 아님). 미리듣기 값은 시계와 동일',
+      options: ['2연음 알림음', '부드러운 알림음', '3연속음', '선명한 단음', '짧은 단음', '딩동', '기계식 틱', '진동만']
     },
     top1: '상단 왼쪽',
     top2: '상단 가운데',
@@ -700,8 +700,8 @@ var I18N = {
     },
     ChimeSound: {
       label: 'Tonart',
-      description: 'Nur am Originalgerät kalibrierte Töne tragen Markennamen; andere beschreiben nur die Klangart. Gleiche Parameter für Vorschau und Uhr',
-      options: ['Casio Doppelton', 'Sanfter Hinweiston', 'Dreifachsignal', 'Klarer Einzelton', 'Kurzer Einzelton', 'Ding-Dong', 'Mechanisches Ticken', 'Nur Vibration']
+      description: 'Alle Optionen tragen reine Klangbeschreibungen ohne Markennamen (keine Markenoriginale). Gleiche Parameter für Vorschau und Uhr',
+      options: ['Doppel-Signalton', 'Sanfter Hinweiston', 'Dreifachsignal', 'Klarer Einzelton', 'Kurzer Einzelton', 'Ding-Dong', 'Mechanisches Ticken', 'Nur Vibration']
     },
     top1: 'Oben links',
     top2: 'Oben Mitte',
@@ -817,8 +817,8 @@ var I18N = {
     },
     ChimeSound: {
       label: 'Son du carillon',
-      description: 'Seule l’option calibrée sur une vraie montre garde la marque ; les autres décrivent le son (pas l’original de marque). Aperçu identique à la montre',
-      options: ['Style Casio double', 'Son doux', 'Triple bip', 'Bip simple net', 'Bip court', 'Ding-dong', 'Tic mécanique', 'Vibration seule']
+      description: 'Toutes les options décrivent le son sans nom de marque (pas l’original de marque). Aperçu identique à la montre',
+      options: ['Double bip d’alerte', 'Son doux', 'Triple bip', 'Bip simple net', 'Bip court', 'Ding-dong', 'Tic mécanique', 'Vibration seule']
     },
     top1: 'Haut gauche',
     top2: 'Haut centre',
@@ -932,8 +932,8 @@ var I18N = {
     },
     ChimeSound: {
       label: 'Sonido del aviso',
-      description: 'Solo la opción calibrada con reloj real muestra marca; las demás describen el sonido (no original de marca). Mismos parámetros de vista previa',
-      options: ['Estilo Casio doble', 'Sonido suave', 'Triple bip', 'Bip nítido', 'Bip corto', 'Ding-dong', 'Tic mecánico', 'Solo vibración']
+      description: 'Todas las opciones usan nombres descriptivos del sonido sin marcas (no originales de marca). Mismos parámetros de vista previa',
+      options: ['Doble pitido', 'Sonido suave', 'Triple bip', 'Bip nítido', 'Bip corto', 'Ding-dong', 'Tic mecánico', 'Solo vibración']
     },
     top1: 'Superior izquierda',
     top2: 'Superior centro',
@@ -1047,8 +1047,8 @@ var I18N = {
     },
     ChimeSound: {
       label: 'Suono',
-      description: 'Solo l’opzione calibrata su orologio reale mostra il marchio; le altre descrivono il suono. Anteprima con gli stessi parametri dell’orologio',
-      options: ['Stile Casio doppio', 'Suono morbido', 'Triplo bip', 'Bip nitido', 'Bip corto', 'Din-dong', 'Tic meccanico', 'Solo vibrazione']
+      description: 'Tutte le opzioni descrivono il suono senza nomi di marchi (non originali). Anteprima con gli stessi parametri dell’orologio',
+      options: ['Doppio segnale', 'Suono morbido', 'Triplo bip', 'Bip nitido', 'Bip corto', 'Din-dong', 'Tic meccanico', 'Solo vibrazione']
     },
     top1: 'In alto a sinistra',
     top2: 'In alto al centro',
@@ -1162,8 +1162,8 @@ var I18N = {
     },
     ChimeSound: {
       label: 'Som do aviso',
-      description: 'Só a opção calibrada com relógio real mostra a marca; as outras descrevem o som (não original). Mesmos parâmetros de pré-escuta',
-      options: ['Estilo Casio duplo', 'Som suave', 'Três bipes', 'Bipe nítido', 'Bipe curto', 'Ding-dong', 'Tique mecânico', 'Só vibração']
+      description: 'Todas as opções descrevem o som sem marcas (não originais). Mesmos parâmetros de pré-escuta',
+      options: ['Sinal duplo', 'Som suave', 'Três bipes', 'Bipe nítido', 'Bipe curto', 'Ding-dong', 'Tique mecânico', 'Só vibração']
     },
     top1: 'Topo esquerda',
     top2: 'Topo centro',
@@ -1277,8 +1277,8 @@ var I18N = {
     },
     ChimeSound: {
       label: 'Meldingstoon',
-      description: 'Alleen op echt horloge gekalibreerde optie toont merknaam; anderen beschrijven het geluid (geen merkorigineel). Zelfde voorproefparameters',
-      options: ['Casio-dubbeltoon', 'Zacht signaal', 'Drievoudige piep', 'Helder enkel signaal', 'Korte piep', 'Ding-dong', 'Mechanische tik', 'Alleen trillen']
+      description: 'Alle opties beschrijven het geluid zonder merknamen (geen merkorigineel). Zelfde voorproefparameters',
+      options: ['Dubbel signaal', 'Zacht signaal', 'Drievoudige piep', 'Helder enkel signaal', 'Korte piep', 'Ding-dong', 'Mechanische tik', 'Alleen trillen']
     },
     top1: 'Linksboven',
     top2: 'Middenboven',
@@ -1392,8 +1392,8 @@ var I18N = {
     },
     ChimeSound: {
       label: 'Звук сигнала',
-      description: 'Названия: только проверенный на реальных часах звук с брендом, остальные — описание тембра (не оригинал бренда). Параметры прослушивания те же',
-      options: ['Двойной бип (стиль Casio)', 'Мягкий сигнал', 'Тройной сигнал', 'Чистый одиночный сигнал', 'Короткий сигнал', 'Дин-дон', 'Механический тик', 'Только вибрация']
+      description: 'Все названия описывают тембр без брендов (не оригиналы брендов). Параметры прослушивания те же',
+      options: ['Двойной сигнал', 'Мягкий сигнал', 'Тройной сигнал', 'Чистый одиночный сигнал', 'Короткий сигнал', 'Дин-дон', 'Механический тик', 'Только вибрация']
     },
     top1: 'Верх слева',
     top2: 'Верх по центру',
@@ -1507,8 +1507,8 @@ var I18N = {
     },
     ChimeSound: {
       label: 'Merkin ääni',
-      description: 'Nimikäytäntö: vain oikealla kellolla kalibroitu säilyttää merkin nimen, muut kuvaavat ääntä (ei merkin alkuperäistä). Samat esikuunteluasetukset',
-      options: ['Casio-kaksoisääni', 'Pehmeä merkkiääni', 'Kolmoisääni', 'Kirkas yksittäisääni', 'Lyhyt ääni', 'Ding-dong', 'Mekaaninen tiksi', 'Vain värinä']
+      description: 'Kaikki nimet kuvaavat ääntä ilman merkkinimiä (ei merkin alkuperäisiä). Samat esikuunteluasetukset',
+      options: ['Kaksoisääni', 'Pehmeä merkkiääni', 'Kolmoisääni', 'Kirkas yksittäisääni', 'Lyhyt ääni', 'Ding-dong', 'Mekaaninen tiksi', 'Vain värinä']
     },
     top1: 'Ylhäällä vasen',
     top2: 'Ylhäällä keski',
@@ -1622,8 +1622,8 @@ var I18N = {
     },
     ChimeSound: {
       label: 'Dźwięk sygnału',
-      description: 'Zasada nazw: tylko skalibrowany na prawdziwym zegarku pokazuje markę; inne opisują barwę dźwięku. Te same parametry odsłuchu',
-      options: ['Podwójny sygnał (styl Casio)', 'Łagodny sygnał', 'Potrójny sygnał', 'Czysty pojedynczy sygnał', 'Krótki sygnał', 'Ding-dong', 'Mechaniczny tyt', 'Tylko wibracja']
+      description: 'Wszystkie nazwy opisują barwę dźwięku bez marek (nie oryginały). Te same parametry odsłuchu',
+      options: ['Podwójny ton', 'Łagodny sygnał', 'Potrójny sygnał', 'Czysty pojedynczy sygnał', 'Krótki sygnał', 'Ding-dong', 'Mechaniczny tyt', 'Tylko wibracja']
     },
     top1: 'Góra lewa',
     top2: 'Góra środek',

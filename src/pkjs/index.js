@@ -368,9 +368,9 @@ var clayConfig = [
         messageKey: 'ChimeSound',
         defaultValue: '0',
         label: '报时音效',
-        description: '除经真表校准的卡西欧保留品牌名外，其余均采用声音特征命名（不代表特定品牌原声）。选音效时手机试听与手表一致参数',
+        description: '全部采用声音特征命名（不含品牌名，非品牌原声）。选音效时手机试听与手表一致参数',
         options: [
-          { label: '卡西欧声（双响）', value: '0' },
+          { label: '双响提示音', value: '0' },
           { label: '柔和提示音', value: '4' },
           { label: '三连响', value: '5' },
           { label: '清脆单响', value: '6' },
