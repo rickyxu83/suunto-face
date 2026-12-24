@@ -2,7 +2,7 @@ var Clay = require('@rebble/clay');
 var i18nData = require('./i18n');
 var CHIME_PRESETS = require('../common/chime-presets.json');
 var BatteryTelemetry = require('./battery_telemetry');  // SIDELOAD ONLY
-var ComplicationPlugin = require('./complication');
+var PluginPagePlugin = require('./plugin_page');
 var I18N = i18nData.I18N;
 var LANG_OPTIONS = i18nData.LANG_OPTIONS;
 
@@ -12,8 +12,7 @@ var topOptions = [
   { label: '电量', value: '2' },
   { label: '温度', value: '3' },
   { label: '日期', value: '4' },
-  { label: '不显示', value: '5' },
-  { label: '插件(日程/手机)', value: '6' }
+  { label: '不显示', value: '5' }
 ];
 
 var pageSlotOptions = [
@@ -21,7 +20,8 @@ var pageSlotOptions = [
   { label: '天气详情 (WEATHER)', value: '1' },
   { label: '12小时温度趋势 (TREND)', value: '2' },
   { label: '运动健康 (FIT)', value: '3' },
-  { label: '关闭', value: '4' }
+  { label: '关闭', value: '4' },
+  { label: '插件', value: '5' }
 ];
 
 var clayConfig = [
@@ -207,7 +207,8 @@ var clayConfig = [
         messageKey: 'PageSlot1',
         defaultValue: '0',
         label: '第 1 页',
-        options: pageSlotOptions
+        options: pageSlotOptions,
+        description: '选「插件」后该页显示手机 Pebble App → Plugins → Complications 的第 1 项偏好内容（通用容器，支持日历/天气/手机等官方及第三方插件；在 Pebble App 调整顺序更换）。页标题直接显示插件名，多行展示插件数据；无数据/未授权显示 -- 或提示。未选插件页时零订阅不耗电。'
       },
       {
         type: 'select',
@@ -483,10 +484,6 @@ var FxPreview = (function() {
     '..XXX...XXXXX','........XXXXX','..XXX...XXXXX','..XXX....XXX.',
     '..XX.........','........XXX..','........XXX..','.........XX..'
   ];
-  var CAL_ICON = [
-    '..X...X..','..X...X..','XXXXXXXXX','XXXXXXXXX','X.......X',
-    'X.XX.XX.X','X.......X','X.XX.XX.X','X.......X','XXXXXXXXX'
-  ];
   var AMPM_G = {
     A: ['XXX','X.X','X.X','XXX','X.X','X.X'],
     P: ['XXX','X.X','X.X','XXX','X..','X..'],
@@ -553,8 +550,7 @@ var FxPreview = (function() {
         else if (f === '4') t = '12-08';
         else if (f === '5') t = '12/08';
         else t = '12.08';
-      } else if (kind === '6') { t = '14:30'; icon = CAL_ICON; }
-      else return;
+      } else return;
       var iconW = icon ? icon[0].length : (isBatt ? 22 : 0);
       var tw = textW(t, 15, true);
       var group = (iconW ? iconW + 4 : 0) + tw + (degree ? 8 : 0);
@@ -600,7 +596,7 @@ var FxPreview = (function() {
     // ---- 中间大数字 ----
     var slots = [S.slot1, S.slot2, S.slot3, S.slot4];
     var active = [];
-    slots.forEach(function(v) { var n = parseInt(v, 10); if (n >= 0 && n < 4 && active.indexOf(n) < 0) active.push(n); });
+    slots.forEach(function(v) { var n = parseInt(v, 10); if (((n >= 0 && n < 4) || n === 5) && active.indexOf(n) < 0) active.push(n); });
     var page = S.page;
     if (active.indexOf(page) < 0) page = active.length ? active[0] : -1;
 
@@ -701,15 +697,22 @@ var FxPreview = (function() {
       var bandY = S.round ? 154 : 131;
       var usableW = S.round ? 196 : 192;
       var isDefault = active.length === 4 && active[0] === 0 && active[1] === 1 && active[2] === 2 && active[3] === 3;
-      var bws = active.map(function(p) { return Math.ceil(textW(PAGE_LABELS[p], 11, true)) + 8; });
+      var bandLabels = active.map(function(p) { return p === 5 ? 'CALENDAR' : PAGE_LABELS[p]; });
+      var bws = bandLabels.map(function(lbl) { return Math.ceil(textW(lbl, 11, true)) + 8; });
       var sumW = bws.reduce(function(a, b) { return a + b; }, 0);
       var gap = Math.max(2, Math.floor((usableW - sumW) / (active.length - 1)));
       if (active.length < 4 && gap > 22) gap = 22;
+      var pIdx = active.indexOf(5);
+      while (pIdx >= 0 && (sumW + gap * (active.length - 1)) > usableW && bandLabels[pIdx].length > 3) {
+        bandLabels[pIdx] = bandLabels[pIdx].slice(0, -1);
+        bws[pIdx] = Math.ceil(textW(bandLabels[pIdx], 11, true)) + 8;
+        sumW = bws.reduce(function(a, b) { return a + b; }, 0);
+      }
       var curX = Math.floor((VW - (sumW + gap * (active.length - 1))) / 2);
       active.forEach(function(p, i) {
         var bw = bws[i];
         var bx = isDefault ? centers[i] - bw / 2 : curX;
-        text(PAGE_LABELS[p], bx + bw / 2, bandY + 9.5, 11, true, 'center');
+        text(bandLabels[i], bx + bw / 2, bandY + 9.5, 11, true, 'center');
         if (p === page) {
           x.lineWidth = 2;
           x.beginPath();
@@ -918,6 +921,25 @@ var FxPreview = (function() {
         }
       }
     }
+    else if (page === 5) { // PLUGIN (demo preview mirrors draw_page_plugin layout)
+      var heroT = '16:20';
+      var demoRows = ['NAME Review', 'LOC Hall A', 'END 16:45'];
+      var pHeroY, pDivY, pRowY = [], pTitleY = -1;
+      if (!single) {
+        if (S.round) { pHeroY = 170; pDivY = 192; pRowY = [195, 210, 224]; }
+        else { pHeroY = 153; pDivY = 178; pRowY = [180, 195, 210]; }
+      } else {
+        if (S.round) { pTitleY = 162; pHeroY = 179; pDivY = 200; pRowY = [203, 217, 230]; }
+        else { pTitleY = 140; pHeroY = 158; pDivY = 181; pRowY = [184, 199, 212]; }
+      }
+      if (pTitleY >= 0) text('CALENDAR', Math.floor(VW / 2), pTitleY + 8, 12, true, 'center');
+      text(heroT, Math.floor(VW / 2), pHeroY + 11, 16, true, 'center');
+      var pDx = single ? 24 : 16;
+      line(pDx, pDivY, VW - pDx, pDivY);
+      for (var ri2 = 0; ri2 < 3; ri2++) {
+        if (demoRows[ri2]) text(demoRows[ri2], Math.floor(VW / 2), pRowY[ri2] + 8, 12, true, 'center');
+      }
+    }
     return finish();
     function finish() {
       return { px: x.getImageData(0, 0, VW, VH), bg: bg, fg: fg, canvas: c, W: VW, H: VH };
@@ -1118,7 +1140,7 @@ var FxPreview = (function() {
 
   var clayConfig = this;
   var SLOT_KEYS = ['PageSlot1', 'PageSlot2', 'PageSlot3', 'PageSlot4'];
-  var SLOT_VALS = ['0', '1', '2', '3', '4'];
+  var SLOT_VALS = ['0', '1', '2', '3', '4', '5'];
   var currentLang = 'zh';
   var syncingSlots = false;
 
@@ -1129,7 +1151,7 @@ var FxPreview = (function() {
   function getSlotOptionLabel(val, lang) {
     var all = clayConfig.meta && clayConfig.meta.userData && clayConfig.meta.userData.i18n;
     var idx = parseInt(val, 10);
-    if (!all || isNaN(idx) || idx < 0 || idx > 4) { return val; }
+    if (!all || isNaN(idx) || idx < 0 || idx > 5) { return val; }
     var enOpts = all.en && all.en.PageSlot1 && all.en.PageSlot1.options;
     var d = all[lang] || all.en;
     var dOpts = d && d.PageSlot1 && d.PageSlot1.options;
@@ -1449,7 +1471,7 @@ var FxPreview = (function() {
         var slots = [val('PageSlot1','0'), val('PageSlot2','1'), val('PageSlot3','2'), val('PageSlot4','3')]
           .map(function(v) { return String(v); });
         var active = [];
-        slots.forEach(function(v) { var n = parseInt(v, 10); if (n >= 0 && n < 4 && active.indexOf(n) < 0) active.push(n); });
+        slots.forEach(function(v) { var n = parseInt(v, 10); if (((n >= 0 && n < 4) || n === 5) && active.indexOf(n) < 0) active.push(n); });
         var mode = String(val('BottomMode', '0'));
         var home = parseInt(val('BottomPage', '0'), 10);
         if (active.indexOf(home) < 0) home = active.length ? active[0] : -1;
@@ -1727,6 +1749,12 @@ var FxPreview = (function() {
           preview.refresh();
         });
       });
+      ['PageSlot1', 'PageSlot2', 'PageSlot3', 'PageSlot4'].forEach(function(sk) {
+        var sit = clayConfig.getItemByMessageKey(sk);
+        if (sit) sit.on('change', function() {
+          if (String(sit.get()) === '5') { preview.pinPage = 5; preview.refresh(); }
+        });
+      });
       if (introItem) introItem.on('change', replay);
       cv.addEventListener('click', replay);
       setTimeout(replay, 300);
@@ -1868,26 +1896,26 @@ Pebble.addEventListener('showConfiguration', function() {
   setTimeout(openNow, 2000);
 });
 
-// ---- Calendar/Phone top-bar complication (CELL_PLUGIN = 6) ----
-var s_topValues = ['0', '1', '2'];
-var complicationCtl = ComplicationPlugin.create({
+// ---- Generic complication page container (PageSlot value '5' = PAGE_PLUGIN) ----
+var pluginPageCtl = PluginPagePlugin.create({
   Pebble: Pebble,
   send: function(dict) { sendWatchMessage(dict); }
 });
 
-function readSavedTopValues() {
-  var vals = ['0', '1', '2'];
+function readSavedPageSlots() {
+  var slots = ['0', '1', '2', '3'];
   try {
     var saved = JSON.parse(localStorage.getItem('clay-settings') || '{}');
-    if (saved && saved.Top1 !== undefined) vals[0] = String(ComplicationPlugin.unwrapClayValue(saved.Top1));
-    if (saved && saved.Top2 !== undefined) vals[1] = String(ComplicationPlugin.unwrapClayValue(saved.Top2));
-    if (saved && saved.Top3 !== undefined) vals[2] = String(ComplicationPlugin.unwrapClayValue(saved.Top3));
+    for (var i = 0; i < 4; i++) {
+      var k = 'PageSlot' + (i + 1);
+      if (saved && saved[k] !== undefined) slots[i] = String(PluginPagePlugin.unwrapClayValue(saved[k]));
+    }
   } catch (e) {}
-  return vals;
+  return slots;
 }
 
-function syncComplicationEnabled() {
-  complicationCtl.setEnabled(ComplicationPlugin.hasPluginSlot(s_topValues));
+function syncPluginPageFromSlots(slots) {
+  pluginPageCtl.setEnabled(PluginPagePlugin.hasPluginPage(slots));
 }
 
 Pebble.addEventListener('webviewclosed', function(e) {
@@ -1896,12 +1924,14 @@ Pebble.addEventListener('webviewclosed', function(e) {
   delete raw.Lang;
   delete raw.TrendFill;
   delete raw.VibeOnReturn;
-  if (raw.Top1 !== undefined) s_topValues[0] = String(ComplicationPlugin.unwrapClayValue(raw.Top1));
-  if (raw.Top2 !== undefined) s_topValues[1] = String(ComplicationPlugin.unwrapClayValue(raw.Top2));
-  if (raw.Top3 !== undefined) s_topValues[2] = String(ComplicationPlugin.unwrapClayValue(raw.Top3));
   var dict = Clay.prepareSettingsForAppMessage(raw);
   sendWatchMessage(dict);
-  syncComplicationEnabled();
+  var pgSlots = [];
+  for (var pi = 1; pi <= 4; pi++) {
+    var rv = raw['PageSlot' + pi];
+    pgSlots.push(rv !== undefined ? String(PluginPagePlugin.unwrapClayValue(rv)) : '');
+  }
+  if (pgSlots.indexOf('') < 0) syncPluginPageFromSlots(pgSlots);
 });
 
 function parseIsoMinutes(isoStr) {
@@ -2307,8 +2337,7 @@ function fetchWeatherOpenMeteo(trendOnly) {
 }
 
 Pebble.addEventListener('ready', function() {
-  s_topValues = readSavedTopValues();
-  syncComplicationEnabled();
+  syncPluginPageFromSlots(readSavedPageSlots());
   if (!subscribeOfficialWeather()) {
     fetchWeatherOpenMeteo(false);
   }
@@ -2319,7 +2348,7 @@ Pebble.addEventListener('appmessage', function(e) {
   if (e.payload && e.payload.TempRequest) {
     BatteryTelemetry.noteTempRequest();
     refreshWeatherIfNeeded();
-    complicationCtl.resendCached();
+    pluginPageCtl.resendCached();
   }
 });
 

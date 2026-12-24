@@ -93,7 +93,7 @@ static bool chime_sound_allowed(int v) {
   return v >= 0 && v < CHIME_COUNT && v != 1;  // id=1 was Suunto, retired
 }
 
-enum { CELL_STEPS, CELL_HR, CELL_BATT, CELL_TEMP, CELL_DATE, CELL_NONE, CELL_PLUGIN };
+enum { CELL_STEPS, CELL_HR, CELL_BATT, CELL_TEMP, CELL_DATE, CELL_NONE };
 enum { MID_TIME, MID_STEPS, MID_HR };
 enum { TFMT_24H, TFMT_12H };
 enum { TEMP_UNIT_C = 0, TEMP_UNIT_F = 1 };
@@ -175,6 +175,7 @@ static void request_accel_mode(int target_mode);
 enum { WX_STYLE_SOLID = 0, WX_STYLE_SWISS = 1, WX_STYLE_COUNT };
 enum { PAGE_DATE, PAGE_WEATHER, PAGE_TREND, PAGE_FIT, PAGE_COUNT };
 #define PAGE_NONE PAGE_COUNT
+#define PAGE_PLUGIN 5   // PageSlot source value: generic complication page (not a 5th fixed page)
 enum {
   INTRO_ANIM_OFF = 0,
   // Return-FX final lineup (values preserved to keep old persist slots safe;
@@ -248,38 +249,6 @@ static const char *FOOT_MAP[] = {
 #define FOOT_ROWS 12
 #define FOOT_W 13
 
-static const char *CAL_MAP[] = {
-  "..X...X..",
-  "..X...X..",
-  "XXXXXXXXX",
-  "XXXXXXXXX",
-  "X.......X",
-  "X.XX.XX.X",
-  "X.......X",
-  "X.XX.XX.X",
-  "X.......X",
-  "XXXXXXXXX",
-};
-#define CAL_ROWS 10
-#define CAL_W 9
-
-static const char *PHONE_MAP[] = {
-  ".XXXXX.",
-  "X.....X",
-  "X.....X",
-  "X.....X",
-  "X.....X",
-  "X.....X",
-  "X.....X",
-  "X.....X",
-  "X.....X",
-  "X.....X",
-  "X..X..X",
-  ".XXXXX.",
-};
-#define PHONE_ROWS 12
-#define PHONE_W 7
-
 static Window *s_window;
 static Layer *s_canvas;
 static int s_style = 0;
@@ -289,8 +258,9 @@ static int s_top[3] = {CELL_NONE, CELL_BATT, CELL_NONE};
 #else
 static int s_top[3] = {CELL_STEPS, CELL_HR, CELL_BATT};
 #endif
-static char s_plugin_text[12] = "--";
-static int s_plugin_kind = 0;  // 0 = none, 1 = calendar, 2 = phone battery
+static char s_plugin_title[16] = "--";  // plugin name = page title
+static char s_plugin_lines[4][28] = {"--", "", "", ""};
+static int s_plugin_status = 1;          // 0 data, 1 no-data, 2 error/unauthorized
 static int s_mid = MID_TIME;
 static int s_last_drawn_hr_bpm = -1;  // HR P0: last BPM actually painted on screen
 static int s_bmode = BMODE_ROTATE;
@@ -844,11 +814,6 @@ static void draw_top_cell_at(GContext *ctx, int kind, int align, int y_center,
       } else {
         snprintf(text, sizeof(text), "--");
       }
-      break;
-    case CELL_PLUGIN:
-      snprintf(text, sizeof(text), "%s", s_plugin_text);
-      if (s_plugin_kind == 1) { icon = CAL_MAP; icon_rows = CAL_ROWS; icon_w = CAL_W; }
-      else if (s_plugin_kind == 2) { icon = PHONE_MAP; icon_rows = PHONE_ROWS; icon_w = PHONE_W; }
       break;
     case CELL_DATE:
       // Top-row date follows the DateFmt setting (month/day order +
@@ -1765,6 +1730,45 @@ static void draw_ampm_badge(GContext *ctx, bool is_pm, int x, int y) {
   draw_ampm_pixmap(ctx, GLYPH_M, x + 4 * AMPM_PITCH, y);
 }
 
+// Generic complication page in Suunto bottom deck: hero preferred value + hairline + up to 3
+// detail rows. Tab strip shows plugin name as page title; in single-page mode draw title header.
+static void draw_page_plugin(GContext *ctx, bool single_page) {
+  GFont f14b = fonts_get_system_font(FONT_KEY_GOTHIC_14_BOLD);
+  GFont f18b = fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD);
+  graphics_context_set_text_color(ctx, fg_color());
+
+  int hero_y, div_y, row_y[3], title_y = -1;
+  if (!single_page) {
+#ifdef PBL_ROUND
+    hero_y = 170; div_y = 192; row_y[0] = 195; row_y[1] = 210; row_y[2] = 224;
+#else
+    hero_y = 153; div_y = 178; row_y[0] = 180; row_y[1] = 195; row_y[2] = 210;
+#endif
+  } else {
+#ifdef PBL_ROUND
+    title_y = 162; hero_y = 179; div_y = 200; row_y[0] = 203; row_y[1] = 217; row_y[2] = 230;
+#else
+    title_y = 140; hero_y = 158; div_y = 181; row_y[0] = 184; row_y[1] = 199; row_y[2] = 212;
+#endif
+  }
+  if (title_y >= 0) {
+    graphics_draw_text(ctx, s_plugin_title, f14b,
+                       GRect(12, title_y, PBL_DISPLAY_WIDTH - 24, 16),
+                       GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+  }
+  graphics_draw_text(ctx, s_plugin_lines[0], f18b,
+                     GRect(8, hero_y, PBL_DISPLAY_WIDTH - 16, 22),
+                     GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+  int dx0 = single_page ? 24 : 16, dx1 = PBL_DISPLAY_WIDTH - (single_page ? 24 : 16);
+  graphics_draw_line(ctx, GPoint(dx0, div_y), GPoint(dx1, div_y));
+  for (int i = 0; i < 3; i++) {
+    if (!s_plugin_lines[i + 1][0]) continue;
+    graphics_draw_text(ctx, s_plugin_lines[i + 1], f14b,
+                       GRect(6, row_y[i], PBL_DISPLAY_WIDTH - 12, 16),
+                       GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+  }
+}
+
 static void canvas_update(Layer *layer, GContext *ctx) {
   telemetry_render_begin();
   GRect bounds = layer_get_bounds(layer);
@@ -1967,10 +1971,16 @@ static void canvas_update(Layer *layer, GContext *ctx) {
                             s_active_pages[1] == PAGE_WEATHER &&
                             s_active_pages[2] == PAGE_TREND &&
                             s_active_pages[3] == PAGE_FIT);
+    char fit_labels[PAGE_COUNT][16];
     int bws[PAGE_COUNT];
+    int plugin_idx = -1;
     int sum_w = 0;
     for (int i = 0; i < s_active_n; i++) {
-      bws[i] = text_width(PAGE_LABELS[s_active_pages[i]], band_font) + 8;
+      int p = s_active_pages[i];
+      snprintf(fit_labels[i], sizeof(fit_labels[i]), "%s",
+               (p == PAGE_PLUGIN) ? s_plugin_title : PAGE_LABELS[p]);
+      if (p == PAGE_PLUGIN) plugin_idx = i;
+      bws[i] = text_width(fit_labels[i], band_font) + 8;
       sum_w += bws[i];
     }
     int gap = 0;
@@ -1979,13 +1989,22 @@ static void canvas_update(Layer *layer, GContext *ctx) {
       if (gap < 2) gap = 2;
       if (s_active_n < PAGE_COUNT && gap > 22) gap = 22;
     }
+    // Fit plugin tab title inside usable_w by shortening its drawn copy only.
+    while (plugin_idx >= 0 && (sum_w + gap * (s_active_n - 1)) > usable_w) {
+      size_t len = strlen(fit_labels[plugin_idx]);
+      if (len <= 3) break;
+      fit_labels[plugin_idx][len - 1] = '\0';
+      bws[plugin_idx] = text_width(fit_labels[plugin_idx], band_font) + 8;
+      sum_w = 0;
+      for (int j = 0; j < s_active_n; j++) sum_w += bws[j];
+    }
     int total_strip_w = sum_w + gap * (s_active_n - 1);
     int cur_x = (bounds.size.w - total_strip_w) / 2;
     for (int i = 0; i < s_active_n; i++) {
       int p = s_active_pages[i];
       int bw = bws[i];
       int bx = is_default_band ? (default_centers[i] - bw / 2) : cur_x;
-      graphics_draw_text(ctx, PAGE_LABELS[p], band_font,
+      graphics_draw_text(ctx, fit_labels[i], band_font,
                          GRect(bx, band_y, bw, 18),
                          GTextOverflowModeFill, GTextAlignmentCenter, NULL);
       if (p == s_page) {
@@ -2013,6 +2032,8 @@ static void canvas_update(Layer *layer, GContext *ctx) {
     draw_page_trend(ctx, now, t, single_page);
   } else if (s_page == PAGE_FIT) {
     draw_page_fit(ctx, now, single_page);
+  } else if (s_page == PAGE_PLUGIN) {
+    draw_page_plugin(ctx, single_page);
   }
 
   if (intro_active) {
@@ -2028,7 +2049,7 @@ static void rebuild_active_pages(void) {
   uint8_t seen = 0;
   for (int i = 0; i < PAGE_COUNT; i++) {
     int p = s_page_slots[i];
-    if (p >= 0 && p < PAGE_COUNT && !(seen & (1 << p))) {
+    if (p >= 0 && (p < PAGE_COUNT || p == PAGE_PLUGIN) && !(seen & (1 << p))) {
       s_active_pages[n++] = p;
       seen |= (uint8_t)(1 << p);
     }
@@ -2961,23 +2982,28 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
   for (int i = 0; i < 3; i++) {
     if ((tp = dict_find(iter, top_keys[i]))) {
       int v = tuple_int(tp, s_top[i]);
-      if (v >= 0 && v <= CELL_PLUGIN) { s_top[i] = v; persist_write_int(top_persist[i], v); }
+      if (v >= 0 && v <= CELL_NONE) { s_top[i] = v; persist_write_int(top_persist[i], v); }
     }
   }
-  if (dict_find(iter, MESSAGE_KEY_PluginKind) || dict_find(iter, MESSAGE_KEY_PluginText)) {
-    char prev_text[12];
-    memcpy(prev_text, s_plugin_text, sizeof(prev_text));
-    int prev_kind = s_plugin_kind;
-    if ((tp = dict_find(iter, MESSAGE_KEY_PluginKind))) {
-      int k = tuple_int(tp, s_plugin_kind);
-      if (k >= 0 && k <= 2) s_plugin_kind = k;
+  if ((tp = dict_find(iter, MESSAGE_KEY_PluginTitle)) && tp->type == TUPLE_CSTRING) {
+    snprintf(s_plugin_title, sizeof(s_plugin_title), "%s", tp->value->cstring);
+  }
+  const int pg_l_keys[4] = {
+    MESSAGE_KEY_PluginL0, MESSAGE_KEY_PluginL1,
+    MESSAGE_KEY_PluginL2, MESSAGE_KEY_PluginL3
+  };
+  for (int i = 0; i < 4; i++) {
+    if ((tp = dict_find(iter, pg_l_keys[i])) && tp->type == TUPLE_CSTRING) {
+      snprintf(s_plugin_lines[i], sizeof(s_plugin_lines[i]), "%s", tp->value->cstring);
     }
-    if ((tp = dict_find(iter, MESSAGE_KEY_PluginText)) && tp->type == TUPLE_CSTRING) {
-      snprintf(s_plugin_text, sizeof(s_plugin_text), "%s", tp->value->cstring);
-    }
-    if (s_plugin_kind != prev_kind || strcmp(s_plugin_text, prev_text) != 0) {
-      APP_LOG(APP_LOG_LEVEL_INFO, "plugin cell: kind=%d text=%s", s_plugin_kind, s_plugin_text);
-    }
+  }
+  if ((tp = dict_find(iter, MESSAGE_KEY_PluginStatus))) {
+    int st = tuple_int(tp, s_plugin_status);
+    if (st >= 0 && st <= 3) s_plugin_status = st;
+  }
+  if (dict_find(iter, MESSAGE_KEY_PluginTitle)) {
+    APP_LOG(APP_LOG_LEVEL_INFO, "plugin page: status=%d title=%s l0=%s l1=%s",
+            s_plugin_status, s_plugin_title, s_plugin_lines[0], s_plugin_lines[1]);
   }
   if ((tp = dict_find(iter, MESSAGE_KEY_Mid))) {
     int v = tuple_int(tp, s_mid);
@@ -3034,7 +3060,7 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
   for (int i = 0; i < PAGE_COUNT; i++) {
     if ((tp = dict_find(iter, pslot_keys[i]))) {
       int v = tuple_int(tp, s_page_slots[i]);
-      if (v >= 0 && v <= PAGE_NONE) {
+      if (v >= 0 && (v <= PAGE_NONE || v == PAGE_PLUGIN)) {
         s_page_slots[i] = v;
         persist_write_int(pslot_persist[i], v);
         bottom_changed = true;
@@ -3355,23 +3381,23 @@ static void init(void) {
   telemetry_init();
   load_persist_int(PERSIST_STYLE, &s_style, 0, 1, 0);
 #ifdef PBL_ROUND
-  load_persist_int(PERSIST_TOP1, &s_top[0], 0, CELL_PLUGIN, CELL_NONE);
-  load_persist_int(PERSIST_TOP2, &s_top[1], 0, CELL_PLUGIN, CELL_BATT);
-  load_persist_int(PERSIST_TOP3, &s_top[2], 0, CELL_PLUGIN, CELL_NONE);
+  load_persist_int(PERSIST_TOP1, &s_top[0], 0, CELL_NONE, CELL_NONE);
+  load_persist_int(PERSIST_TOP2, &s_top[1], 0, CELL_NONE, CELL_BATT);
+  load_persist_int(PERSIST_TOP3, &s_top[2], 0, CELL_NONE, CELL_NONE);
 #else
-  load_persist_int(PERSIST_TOP1, &s_top[0], 0, CELL_PLUGIN, CELL_STEPS);
-  load_persist_int(PERSIST_TOP2, &s_top[1], 0, CELL_PLUGIN, CELL_HR);
-  load_persist_int(PERSIST_TOP3, &s_top[2], 0, CELL_PLUGIN, CELL_BATT);
+  load_persist_int(PERSIST_TOP1, &s_top[0], 0, CELL_NONE, CELL_STEPS);
+  load_persist_int(PERSIST_TOP2, &s_top[1], 0, CELL_NONE, CELL_HR);
+  load_persist_int(PERSIST_TOP3, &s_top[2], 0, CELL_NONE, CELL_BATT);
 #endif
   load_persist_int(PERSIST_MID, &s_mid, MID_TIME, MID_HR, MID_TIME);
   load_persist_int(PERSIST_BMODE, &s_bmode, BMODE_ROTATE, BMODE_AUTO_HOME, BMODE_ROTATE);
   if (s_bmode == 1) { s_bmode = BMODE_AUTO_HOME; persist_write_int(PERSIST_BMODE, s_bmode); }
   load_persist_int(PERSIST_TAP_MODE, &s_tap_mode, TAP_OFF, TAP_SINGLE, TAP_SINGLE);
   load_persist_int(PERSIST_BPAGE, &s_bpage, 0, PAGE_COUNT - 1, PAGE_DATE);
-  load_persist_int(PERSIST_PAGE_SLOT1, &s_page_slots[0], 0, PAGE_NONE, PAGE_DATE);
-  load_persist_int(PERSIST_PAGE_SLOT2, &s_page_slots[1], 0, PAGE_NONE, PAGE_WEATHER);
-  load_persist_int(PERSIST_PAGE_SLOT3, &s_page_slots[2], 0, PAGE_NONE, PAGE_TREND);
-  load_persist_int(PERSIST_PAGE_SLOT4, &s_page_slots[3], 0, PAGE_NONE, PAGE_FIT);
+  load_persist_int(PERSIST_PAGE_SLOT1, &s_page_slots[0], 0, PAGE_PLUGIN, PAGE_DATE);
+  load_persist_int(PERSIST_PAGE_SLOT2, &s_page_slots[1], 0, PAGE_PLUGIN, PAGE_WEATHER);
+  load_persist_int(PERSIST_PAGE_SLOT3, &s_page_slots[2], 0, PAGE_PLUGIN, PAGE_TREND);
+  load_persist_int(PERSIST_PAGE_SLOT4, &s_page_slots[3], 0, PAGE_PLUGIN, PAGE_FIT);
   rebuild_active_pages();
   load_persist_int(PERSIST_ROTATE_SEC, &s_rotate_sec, 3, 300, DEFAULT_ROTATE_SEC);
   load_persist_int(PERSIST_STEP_GOAL, &s_step_goal, 1000, 50000, DEFAULT_STEP_GOAL);

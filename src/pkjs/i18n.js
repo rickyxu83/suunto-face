@@ -12,7 +12,7 @@ function topLabels(l1, l2, l3, opts) {
 
 function makeLocale(cfg) {
   var tops = topLabels(cfg.top1, cfg.top2, cfg.top3, cfg.topOpts);
-  var slotOpts = cfg.BottomPage.options.concat([cfg.pageOff]);
+  var slotOpts = cfg.BottomPage.options.concat([cfg.pageOff, cfg.pagePlugin]);
   return {
     heading: cfg.heading,
     submit: cfg.submit,
@@ -33,7 +33,7 @@ function makeLocale(cfg) {
     Top2: tops.Top2,
     Top3: tops.Top3,
     Mid: cfg.Mid,
-    PageSlot1: { label: cfg.pageSlots[0], options: slotOpts },
+    PageSlot1: { label: cfg.pageSlots[0], options: slotOpts, description: cfg.pageSlotDesc },
     PageSlot2: { label: cfg.pageSlots[1], options: slotOpts },
     PageSlot3: { label: cfg.pageSlots[2], options: slotOpts },
     PageSlot4: { label: cfg.pageSlots[3], options: slotOpts },
@@ -131,7 +131,7 @@ var I18N = {
     top1: '顶部左格',
     top2: '顶部中格',
     top3: '顶部右格',
-    topOpts: ['步数', '心率', '电量', '温度', '日期', '不显示', '插件(日程/手机)'],
+    topOpts: ['步数', '心率', '电量', '温度', '日期', '不显示'],
     Mid: {
       label: '中间大数字',
       options: ['时间', '步数', '心率']
@@ -156,6 +156,8 @@ var I18N = {
     },
     pageSlots: ['第 1 页', '第 2 页', '第 3 页', '第 4 页'],
     pageOff: '关闭',
+    pagePlugin: '插件',
+    pageSlotDesc: '选「插件」后该页显示手机 Pebble App → Plugins → Complications 的第 1 项偏好内容（通用容器，支持日历/天气/手机等官方及第三方插件；在 Pebble App 调整顺序更换）。页标题直接显示插件名，多行展示插件数据；无数据/未授权显示 -- 或提示。未选插件页时零订阅不耗电。',
     DateFmt: {
       label: '日期显示格式 (DATE 页)',
       options: [
@@ -246,7 +248,7 @@ var I18N = {
     top1: '頂部左格',
     top2: '頂部中格',
     top3: '頂部右格',
-    topOpts: ['步數', '心率', '電量', '溫度', '日期', '不顯示', '外掛(日程/手機)'],
+    topOpts: ['步數', '心率', '電量', '溫度', '日期', '不顯示'],
     Mid: {
       label: '中央大數字',
       options: ['時間', '步數', '心率']
@@ -271,6 +273,8 @@ var I18N = {
     },
     pageSlots: ['第 1 頁', '第 2 頁', '第 3 頁', '第 4 頁'],
     pageOff: '關閉',
+    pagePlugin: '外掛',
+    pageSlotDesc: '選「外掛」後該頁顯示手機 Pebble App → Plugins → Complications 的第 1 項偏好內容（通用容器，支援行事曆/天氣/手機等官方與第三方外掛；在 Pebble App 調整順序更換）。頁標題直接顯示外掛名，多行顯示資料；無資料/未授權顯示 -- 或提示。未選外掛頁時零訂閱不耗電。',
     DateFmt: {
       label: '日期顯示格式 (DATE 頁)',
       options: [
@@ -361,7 +365,7 @@ var I18N = {
     top1: 'Top Left',
     top2: 'Top Center',
     top3: 'Top Right',
-    topOpts: ['Steps', 'Heart Rate', 'Battery', 'Temperature', 'Date', 'None', 'Plugin (Cal/Phone)'],
+    topOpts: ['Steps', 'Heart Rate', 'Battery', 'Temperature', 'Date', 'None'],
     Mid: {
       label: 'Main Display',
       options: ['Time', 'Steps', 'Heart Rate']
@@ -386,6 +390,8 @@ var I18N = {
     },
     pageSlots: ['Page 1', 'Page 2', 'Page 3', 'Page 4'],
     pageOff: 'Off',
+    pagePlugin: 'Plugin',
+    pageSlotDesc: 'Set a page to Plugin to show your 1st Pebble App Complications preference (generic container: Calendar/Weather/Phone and third-party plugins; reorder in Pebble App to switch). Title shows plugin name with multi-line data; -- or a hint when no data/denied. Zero subscriptions while no page uses it.',
     DateFmt: {
       label: 'Date Format (DATE Page)',
       options: [
@@ -476,7 +482,7 @@ var I18N = {
     top1: '上部（左）',
     top2: '上部（中央）',
     top3: '上部（右）',
-    topOpts: ['歩数', '心拍数', 'バッテリー', '気温', '日付', '表示しない', 'プラグイン(予定/電池)'],
+    topOpts: ['歩数', '心拍数', 'バッテリー', '気温', '日付', '表示しない'],
     Mid: {
       label: '中央の大きな数字',
       options: ['時刻', '歩数', '心拍数']
@@ -501,6 +507,8 @@ var I18N = {
     },
     pageSlots: ['1 ページ目', '2 ページ目', '3 ページ目', '4 ページ目'],
     pageOff: 'オフ',
+    pagePlugin: 'プラグイン',
+    pageSlotDesc: '「プラグイン」に設定したページは、Pebble App の Complications 第1項目を表示します（カレンダー/天気/スマホや他社プラグイン対応の汎用コンテナ。順番は Pebble App で変更）。タイトルはプラグイン名、複数行で表示。データなし・権限なしは -- またはヒント表示。未選択時は購読ゼロで省電。',
     DateFmt: {
       label: '日付形式 (DATE ページ)',
       options: [
@@ -591,7 +599,7 @@ var I18N = {
     top1: '상단 왼쪽',
     top2: '상단 가운데',
     top3: '상단 오른쪽',
-    topOpts: ['걸음 수', '심박수', '배터리', '기온', '날짜', '표시 안 함', '플러그인(일정/배터리)'],
+    topOpts: ['걸음 수', '심박수', '배터리', '기온', '날짜', '표시 안 함'],
     Mid: {
       label: '중앙 큰 숫자',
       options: ['시간', '걸음 수', '심박수']
@@ -616,6 +624,8 @@ var I18N = {
     },
     pageSlots: ['1번째 페이지', '2번째 페이지', '3번째 페이지', '4번째 페이지'],
     pageOff: '끄기',
+    pagePlugin: '플러그인',
+    pageSlotDesc: '페이지를 플러그인으로 설정하면 Pebble App Complications 첫 번째 항목을 표시합니다(캘린더/날씨/폰 및 타사 플러그인 지원 범용 컨테이너, 순서는 Pebble App에서 변경). 제목은 플러그인 이름, 여러 줄 표시. 데이터 없음/권한 거부 시 -- 또는 안내 표시. 선택하지 않으면 구독 0으로 절전.',
     DateFmt: {
       label: '날짜 형식 (DATE 페이지)',
       options: [
@@ -706,7 +716,7 @@ var I18N = {
     top1: 'Oben links',
     top2: 'Oben Mitte',
     top3: 'Oben rechts',
-    topOpts: ['Schritte', 'Herzfrequenz', 'Akku', 'Temperatur', 'Datum', 'Ausblenden', 'Plugin (Termin/Akku)'],
+    topOpts: ['Schritte', 'Herzfrequenz', 'Akku', 'Temperatur', 'Datum', 'Ausblenden'],
     Mid: {
       label: 'Hauptanzeige',
       options: ['Uhrzeit', 'Schritte', 'Herzfrequenz']
@@ -731,6 +741,8 @@ var I18N = {
     },
     pageSlots: ['Seite 1', 'Seite 2', 'Seite 3', 'Seite 4'],
     pageOff: 'Aus',
+    pagePlugin: 'Plugin',
+    pageSlotDesc: 'Stellt eine Seite auf Plugin und zeigt den 1. Pebble-App-Complication-Eintrag (generischer Container für Kalender/Wetter/Telefon & Drittanbieter-Plugins; Reihenfolge in der Pebble App ändern). Titel = Plugin-Name, mehrzeilige Anzeige; -- oder Hinweis ohne Daten/Recht. Ohne Plugin-Seite null Abos.',
     DateFmt: {
       label: 'Datumsformat (DATE-Seite)',
       options: [
@@ -823,7 +835,7 @@ var I18N = {
     top1: 'Haut gauche',
     top2: 'Haut centre',
     top3: 'Haut droite',
-    topOpts: ['Pas', 'Fréquence cardiaque', 'Batterie', 'Température', 'Date', 'Aucun', 'Plugin (Agenda/Batterie)'],
+    topOpts: ['Pas', 'Fréquence cardiaque', 'Batterie', 'Température', 'Date', 'Aucun'],
     Mid: {
       label: 'Affichage principal',
       options: ['Heure', 'Pas', 'Fréquence cardiaque']
@@ -848,6 +860,8 @@ var I18N = {
     },
     pageSlots: ['Page 1', 'Page 2', 'Page 3', 'Page 4'],
     pageOff: 'Désactivée',
+    pagePlugin: 'Plugin',
+    pageSlotDesc: 'Choisissez Plugin sur une page pour afficher le 1er élément des Complications de l’app Pebble (conteneur générique : Calendrier/Météo/Téléphone et plugins tiers ; réordonner dans l’app Pebble). Titre = nom du plugin, données sur plusieurs lignes ; -- ou indication si vide/refusé. Zéro abonnement sinon.',
     DateFmt: {
       label: 'Format de date (page DATE)',
       options: [
@@ -938,7 +952,7 @@ var I18N = {
     top1: 'Superior izquierda',
     top2: 'Superior centro',
     top3: 'Superior derecha',
-    topOpts: ['Pasos', 'Frecuencia cardíaca', 'Batería', 'Temperatura', 'Fecha', 'Ninguno', 'Plugin (Agenda/Batería)'],
+    topOpts: ['Pasos', 'Frecuencia cardíaca', 'Batería', 'Temperatura', 'Fecha', 'Ninguno'],
     Mid: {
       label: 'Pantalla principal',
       options: ['Hora', 'Pasos', 'Frecuencia cardíaca']
@@ -963,6 +977,8 @@ var I18N = {
     },
     pageSlots: ['Página 1', 'Página 2', 'Página 3', 'Página 4'],
     pageOff: 'Desactivada',
+    pagePlugin: 'Plugin',
+    pageSlotDesc: 'Al poner una página en Plugin muestra el 1.er elemento de Complications de la app Pebble (contenedor genérico: Calendario/Tiempo/Teléfono y plugins de terceros; reordena en la app Pebble). El título muestra el nombre del plugin y varias líneas; -- o aviso si no hay datos/permiso. Sin página plugin, cero suscripciones.',
     DateFmt: {
       label: 'Formato de fecha (página DATE)',
       options: [
@@ -1053,7 +1069,7 @@ var I18N = {
     top1: 'In alto a sinistra',
     top2: 'In alto al centro',
     top3: 'In alto a destra',
-    topOpts: ['Passi', 'Battito cardiaco', 'Batteria', 'Temperatura', 'Data', 'Nessuno', 'Plugin (Agenda/Batteria)'],
+    topOpts: ['Passi', 'Battito cardiaco', 'Batteria', 'Temperatura', 'Data', 'Nessuno'],
     Mid: {
       label: 'Display principale',
       options: ['Ora', 'Passi', 'Battito cardiaco']
@@ -1078,6 +1094,8 @@ var I18N = {
     },
     pageSlots: ['Pagina 1', 'Pagina 2', 'Pagina 3', 'Pagina 4'],
     pageOff: 'Disattiva',
+    pagePlugin: 'Plugin',
+    pageSlotDesc: 'Imposta una pagina su Plugin per mostrare la 1a voce Complications dell’app Pebble (contenitore generico: Calendario/Meteo/Telefono e plugin di terze parti; riordina nell’app Pebble). Il titolo mostra il nome del plugin, più righe di dati; -- o messaggio se assenti/negati. Zero sottoscrizioni se non usata.',
     DateFmt: {
       label: 'Formato data (pagina DATE)',
       options: [
@@ -1168,7 +1186,7 @@ var I18N = {
     top1: 'Topo esquerda',
     top2: 'Topo centro',
     top3: 'Topo direita',
-    topOpts: ['Passos', 'Batimentos', 'Bateria', 'Temperatura', 'Data', 'Nenhum', 'Plugin (Agenda/Bateria)'],
+    topOpts: ['Passos', 'Batimentos', 'Bateria', 'Temperatura', 'Data', 'Nenhum'],
     Mid: {
       label: 'Exibição principal',
       options: ['Hora', 'Passos', 'Batimentos']
@@ -1193,6 +1211,8 @@ var I18N = {
     },
     pageSlots: ['Página 1', 'Página 2', 'Página 3', 'Página 4'],
     pageOff: 'Desativada',
+    pagePlugin: 'Plugin',
+    pageSlotDesc: 'Defina uma página como Plugin para mostrar o 1.º item de Complications do app Pebble (recipiente genérico: Calendário/Tempo/Telefone e plugins de terceiros; reordene no app Pebble). O título mostra o nome do plugin em várias linhas; -- ou aviso sem dados/permissão. Sem página plugin, zero subscrições.',
     DateFmt: {
       label: 'Formato de data (página DATE)',
       options: [
@@ -1283,7 +1303,7 @@ var I18N = {
     top1: 'Linksboven',
     top2: 'Middenboven',
     top3: 'Rechtsboven',
-    topOpts: ['Stappen', 'Hartslag', 'Batterij', 'Temperatuur', 'Datum', 'Geen', 'Plugin (Agenda/Accu)'],
+    topOpts: ['Stappen', 'Hartslag', 'Batterij', 'Temperatuur', 'Datum', 'Geen'],
     Mid: {
       label: 'Hoofddisplay',
       options: ['Tijd', 'Stappen', 'Hartslag']
@@ -1308,6 +1328,8 @@ var I18N = {
     },
     pageSlots: ['Pagina 1', 'Pagina 2', 'Pagina 3', 'Pagina 4'],
     pageOff: 'Uit',
+    pagePlugin: 'Plugin',
+    pageSlotDesc: 'Zet een pagina op Plugin om je 1e Complications-voorkeur uit de Pebble-app te tonen (generieke container: Agenda/Weer/Telefoon en plug-ins van derden; volgorde aanpassen in Pebble-app). Titel toont plug-innaam, meerdere regels; -- of melding bij geen data/geweigerd. Geen abonnementen als geen pagina het gebruikt.',
     DateFmt: {
       label: 'Datumnotatie (DATE-pagina)',
       options: [
@@ -1398,7 +1420,7 @@ var I18N = {
     top1: 'Верх слева',
     top2: 'Верх по центру',
     top3: 'Верх справа',
-    topOpts: ['Шаги', 'Пульс', 'Батарея', 'Температура', 'Дата', 'Скрыть', 'Плагин (Календ./АКБ)'],
+    topOpts: ['Шаги', 'Пульс', 'Батарея', 'Температура', 'Дата', 'Скрыть'],
     Mid: {
       label: 'Крупные цифры',
       options: ['Время', 'Шаги', 'Пульс']
@@ -1423,6 +1445,8 @@ var I18N = {
     },
     pageSlots: ['Страница 1', 'Страница 2', 'Страница 3', 'Страница 4'],
     pageOff: 'Выкл',
+    pagePlugin: 'Плагин',
+    pageSlotDesc: 'Выберите «Плагин» для страницы, чтобы показать 1-й пункт Complications в приложении Pebble (универсальный контейнер: Календарь/Погода/Телефон и сторонние плагины; порядок меняется в Pebble). Заголовок — имя плагина, многострочные данные; -- или подсказка при отсутствии данных/прав. Без страницы плагина подписок нет.',
     DateFmt: {
       label: 'Формат даты (страница DATE)',
       options: [
@@ -1513,7 +1537,7 @@ var I18N = {
     top1: 'Ylhäällä vasen',
     top2: 'Ylhäällä keski',
     top3: 'Ylhäällä oikea',
-    topOpts: ['Askeleet', 'Syke', 'Akku', 'Lämpötila', 'Päivämäärä', 'Ei mitään', 'Liitännäinen (Kal./Akku)'],
+    topOpts: ['Askeleet', 'Syke', 'Akku', 'Lämpötila', 'Päivämäärä', 'Ei mitään'],
     Mid: {
       label: 'Päänäyttö',
       options: ['Aika', 'Askeleet', 'Syke']
@@ -1538,6 +1562,8 @@ var I18N = {
     },
     pageSlots: ['Sivu 1', 'Sivu 2', 'Sivu 3', 'Sivu 4'],
     pageOff: 'Pois',
+    pagePlugin: 'Liitännäinen',
+    pageSlotDesc: 'Aseta sivu liitännäiseksi näyttääksesi Pebble-sovelluksen Complications-listan 1. kohteen (yleiskontti: Kalenteri/Sää/Puhelin ja kolmansien osapuolten liitännäiset; järjestä Pebble-sovelluksessa). Otsikko on liitännäisen nimi, useita rivejä; -- tai kehote kun ei dataa/lupaa. Ei tilauksia kun mikään sivu ei käytä sitä.',
     DateFmt: {
       label: 'Päivämäärän muoto (DATE-sivu)',
       options: [
@@ -1628,7 +1654,7 @@ var I18N = {
     top1: 'Góra lewa',
     top2: 'Góra środek',
     top3: 'Góra prawa',
-    topOpts: ['Kroki', 'Tętno', 'Bateria', 'Temperatura', 'Data', 'Brak', 'Wtyczka (Kalendarz/Bateria)'],
+    topOpts: ['Kroki', 'Tętno', 'Bateria', 'Temperatura', 'Data', 'Brak'],
     Mid: {
       label: 'Główny wyświetlacz',
       options: ['Czas', 'Kroki', 'Tętno']
@@ -1653,6 +1679,8 @@ var I18N = {
     },
     pageSlots: ['Strona 1', 'Strona 2', 'Strona 3', 'Strona 4'],
     pageOff: 'Wył.',
+    pagePlugin: 'Wtyczka',
+    pageSlotDesc: 'Ustaw stronę na Wtyczka, aby pokazać 1. element Complications w aplikacji Pebble (uniwersalny kontener: Kalendarz/Pogoda/Telefon i wtyczki innych firm; zmień kolejność w aplikacji Pebble). Tytuł to nazwa wtyczki, wiele linii; -- lub wskazówka przy braku danych/uprawnień. Brak subskrypcji, gdy żadna strona jej nie używa.',
     DateFmt: {
       label: 'Format daty (strona DATE)',
       options: [
