@@ -937,7 +937,7 @@ var FxPreview = (function() {
       var pDx = single ? 24 : 16;
       line(pDx, pDivY, VW - pDx, pDivY);
       for (var ri2 = 0; ri2 < 3; ri2++) {
-        if (demoRows[ri2]) text(demoRows[ri2], Math.floor(VW / 2), pRowY[ri2] + 8, 12, true, 'center');
+        if (demoRows[ri2]) text(demoRows[ri2], Math.floor(VW / 2), pRowY[ri2] + 7.5, 11, false, 'center');
       }
     }
     return finish();
