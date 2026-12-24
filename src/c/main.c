@@ -2196,13 +2196,17 @@ static double vec_cos_angle(int32_t ax, int32_t ay, int32_t az,
   return dot / sqrt(da * db);
 }
 
+static uint64_t bezel_now_ms(void);
+
 // Verified bezel tap: keep the original debounce (350 ms) and page-switch order.
 static bool bezel_tap_verified(uint32_t now_ms) {
   if (s_has_tap && (uint32_t)(now_ms - s_last_tap_ms) < 350) return false;
   telemetry_add(TEL_VERIFIED_TAP_EVENTS, 1);
   s_last_tap_ms = now_ms;
   s_has_tap = true;
-  s_last_motion_ms = (uint64_t)now_ms;
+  // Full 64-bit epoch ms (now_ms param is uint32-truncated for debounce math;
+  // storing it directly into 64-bit s_last_motion_ms caused instant down-rate).
+  s_last_motion_ms = bezel_now_ms();
   mark_user_interaction();   // page switch = user interaction (lower-off guard)
   advance_page();
   return true;
