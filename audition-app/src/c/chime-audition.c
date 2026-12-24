@@ -62,7 +62,7 @@ static void draw(Layer *layer, GContext *ctx) {
   GRect b=layer_get_bounds(layer);graphics_context_set_fill_color(ctx,GColorBlack);
   graphics_fill_rect(ctx,b,0,GCornerNone);graphics_context_set_text_color(ctx,GColorWhite);
   char label[24];snprintf(label,sizeof(label),"%02d / 10",s_sel+1);
-  graphics_draw_text(ctx,"DOUBLE BEEP LAB",fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD),
+  graphics_draw_text(ctx,"TIMBRE BEEP LAB",fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD),
     GRect(15,20,b.size.w-30,22),GTextOverflowModeTrailingEllipsis,GTextAlignmentCenter,NULL);
   graphics_draw_text(ctx,label,fonts_get_system_font(FONT_KEY_BITHAM_42_BOLD),
     GRect(10,43,b.size.w-20,52),GTextOverflowModeTrailingEllipsis,GTextAlignmentCenter,NULL);

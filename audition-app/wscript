@@ -8,7 +8,7 @@ import os.path
 top = '.'
 out = 'build'
 
-AUDITION_VERSION_LABEL = '0.9.38-10-beeps'
+AUDITION_VERSION_LABEL = '0.9.38-10-timbres'
 
 
 def options(ctx):

@@ -1,23 +1,22 @@
-# Double Beep Lab：10个候选，等待徐选择
+# Timbre Beep Lab：10种双响音色，等待徐选择
 
-复用原独立试听 App 的 UUID 与按键操作，展示01–10编号及参数。
+复用原独立试听 App 的 UUID 与操作，替代上一个高低快慢版本。
 
-- UP/DOWN：选择编号（循环）
-- SELECT：立即播放当前双响，可反复试听
-- BACK：退出并停声
-- 版本：`0.9.38-10-beeps`；emery + gabbro
-- 10条资源为16kHz/8-bit PCM，最大8080B；一次性写入，失败尝试完整sample-track，不退化首段单音。
-- 不改Suunto表盘或其他7音，不合main、不定版。
+- UP/DOWN：选择01–10音色；SELECT立即播放；BACK退出并停声。
+- 版本 `0.9.38-10-timbres`，emery + gabbro。
+- 全部主载波3950Hz、100/100/100ms、共同5ms起/10ms收、峰值41；各模型的共振/自然衰减/非整数分音/低八度在参数JSON明确说明。
+- 10条资源均16k/8-bit、6400B；一次写入，不把手机高精度音源与手表粗音源混用。
+- 不改Suunto正式表盘或其他7音、事件Tap、RTW，不合main、不定版。
 
-生成音频/自包含网页和资源：
 ```bash
 cd ..
-python3 scripts/make-double-10.py /tmp/suunto-double-10-preview --write-resources \
-  --watch-recording ~/briefs/xu-watch-double-beep.m4a \
-  --casio-recording ~/projects/suunto-face/xu-casio-real.m4a
+python3 scripts/make-timbre-10.py /tmp/suunto-timbre-preview --write-resources \
+  --casio-recording ~/projects/suunto-face/xu-casio-real.m4a \
+  --watch-recording ~/briefs/xu-watch-double-beep.m4a
+python3 test/timbre_10_metrics.py /tmp/suunto-timbre-preview
 cd audition-app
 pebble build
-bash test-ten.sh   # 拒绝接管已运行emery，真模拟器按Select验证10次完整PCM写入
+OUT_DIR=/tmp/suunto-timbre-10-test bash test-ten.sh
 ```
 
-`variants.json` 是编号参数对照；`LISTEN.html` 可直接逐项播放（每次3组），WAV与手表资源是同一量化PCM。仅为调音候选，真实录音/手机/手表音量与扬声器不同，不承诺每项主观圆润度严格单调或已达到卡西欧听感。04保留真表节奏基准作为对照。
+LISTEN.html是自包含预听页，每次3组；WAV与App用相同8-bit样本。01真实录音采样，06是录音谱匹配加低八度共振实验，不冒称100%卡西欧复刻。4/6/9/10有1975Hz低八度底层，主峰仍3950，但数学基频/音高感可能改变；每项依靠真实波形/谱结构变化，不是高低快慢梯度。
