@@ -1733,6 +1733,7 @@ static void draw_ampm_badge(GContext *ctx, bool is_pm, int x, int y) {
 // Generic complication page in Suunto bottom deck: hero preferred value + hairline + up to 3
 // detail rows. Tab strip shows plugin name as page title; in single-page mode draw title header.
 static void draw_page_plugin(GContext *ctx, bool single_page) {
+  GFont f14 = fonts_get_system_font(FONT_KEY_GOTHIC_14);
   GFont f14b = fonts_get_system_font(FONT_KEY_GOTHIC_14_BOLD);
   GFont f18b = fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD);
   graphics_context_set_text_color(ctx, fg_color());
@@ -1763,7 +1764,7 @@ static void draw_page_plugin(GContext *ctx, bool single_page) {
   graphics_draw_line(ctx, GPoint(dx0, div_y), GPoint(dx1, div_y));
   for (int i = 0; i < 3; i++) {
     if (!s_plugin_lines[i + 1][0]) continue;
-    graphics_draw_text(ctx, s_plugin_lines[i + 1], f14b,
+    graphics_draw_text(ctx, s_plugin_lines[i + 1], f14,
                        GRect(6, row_y[i], PBL_DISPLAY_WIDTH - 12, 16),
                        GTextOverflowModeFill, GTextAlignmentCenter, NULL);
   }

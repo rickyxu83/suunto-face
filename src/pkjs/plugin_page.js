@@ -65,7 +65,9 @@ function formatShape(prop, nowMs) {
 function humanizeLabel(key) {
   var s = String(key || '').replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').trim();
   var first = s.split(' ')[0] || 'INFO';
-  return cleanAscii(first.toUpperCase(), 8) || 'INFO';
+  // Keep short words intact; abbreviate only very long words (>8 chars) to a 4-char prefix.
+  var lbl = first.length > 8 ? first.slice(0, 4) : first;
+  return cleanAscii(lbl.toUpperCase(), 8) || 'INFO';
 }
 
 function cleanTitle(name, fallbackCategory) {
