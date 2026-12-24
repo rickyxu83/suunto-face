@@ -1,0 +1,68 @@
+{
+  "source": "unmodified Clay WebAudio, Chromium OfflineAudioContext 48kHz -> 16kHz",
+  "presets_sha256": "1a1ef15c8927ef3d715fb70814b8715d5100f181cc8ab2b33cd7232ef6ae1e3a",
+  "clay_audio_sha256": "4468238f5e0123f25a5c9ebe2217e75f012ac559c08de2f706ed06eef1509e52",
+  "phone_sample_rate": 48000,
+  "watch_sample_rate": 16000,
+  "watch_format": "signed int8",
+  "global_scale": 285.7142857142857,
+  "vol_policy": "presets unchanged; no per-sound normalization",
+  "sounds": [
+    {
+      "id": 0,
+      "total_ms": 290,
+      "samples": 4640,
+      "sha256": "6e5399d8073f5773a5d2d79554ed63f7e92fceb554c0d2233cd9619f21ae359a",
+      "peak": 41,
+      "clipped_samples": 0
+    },
+    {
+      "id": 4,
+      "total_ms": 410,
+      "samples": 6560,
+      "sha256": "be1d29f5444e7096553a2eb4307e0bdf833e56a8ae9dd98ab7323dd285ee219a",
+      "peak": 112,
+      "clipped_samples": 0
+    },
+    {
+      "id": 5,
+      "total_ms": 490,
+      "samples": 7840,
+      "sha256": "e11a47bad45fab559a11d3a43fd7f5e123fdef49b3212693182a7ef479bc036c",
+      "peak": 119,
+      "clipped_samples": 0
+    },
+    {
+      "id": 6,
+      "total_ms": 150,
+      "samples": 2400,
+      "sha256": "9b529688c8c1d764d00b90d686ed39668e1606f42f12ac6f7ff6ad1792b5f95c",
+      "peak": 119,
+      "clipped_samples": 0
+    },
+    {
+      "id": 7,
+      "total_ms": 90,
+      "samples": 1440,
+      "sha256": "b944683452461d99f98fc337f6afbff87cfce88598ef97dda8e5f6ef47c4086e",
+      "peak": 119,
+      "clipped_samples": 0
+    },
+    {
+      "id": 8,
+      "total_ms": 465,
+      "samples": 7440,
+      "sha256": "87d046fd977a515ebf128819ca5aa22a23ae20512342fe2200479e604f91c1d0",
+      "peak": 109,
+      "clipped_samples": 0
+    },
+    {
+      "id": 2,
+      "total_ms": 220,
+      "samples": 3520,
+      "sha256": "c5b9ac8c6585794b2e06447610443d6d43bff31854bf6ee0083e0b3980ef5ca1",
+      "peak": 100,
+      "clipped_samples": 0
+    }
+  ]
+}

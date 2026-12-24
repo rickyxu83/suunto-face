@@ -165,12 +165,14 @@ function screenshot(name) {
     const after = readSnap(), logs = logFrom(pos);
     const previews = logs.split('\n').filter(l => l.includes('chime: save preview'));
     const pcm = logs.split('\n').filter(l => l.includes('chime: pcm one-shot'));
-    const fallback = logs.includes('chime: PCM open failed, tone fallback');
+    const fallback = logs.includes('chime: PCM open failed, full-sample fallback');
     const attempts = after.chime_play_attempts - before.chime_play_attempts;
+    const exported = expectedAttempts && sound !== '3' ? JSON.parse(execFileSync('python3',
+      [__dirname + '/dump_pcm.py', PLATFORM, sound, OUT_DIR], {encoding:'utf8', timeout:60000})) : null;
     check(name, defaultOff && attempts === expectedAttempts && previews.length === expectedAttempts &&
       (!expectedAttempts || previews[0].includes('sound=' + sound)) &&
       (!expectedAttempts || sound === '3' || (PLATFORM === 'emery' ? pcm.some(l => /wrote (\d+)\/\1 bytes/.test(l)) : (pcm.length > 0 || fallback))),
-      {defaultOff, checked, attempts, previews, pcm, fallback, pcmSampleDelta: after.chime_pcm_samples - before.chime_pcm_samples});
+      {defaultOff, checked, attempts, previews, pcm, fallback, exported, pcmSampleDelta: after.chime_pcm_samples - before.chime_pcm_samples});
   }
   sendApp(10042, 0); sendApp(10043, 0); // hourly disabled; direct sound update is NOT a save
   await sleep(1500);
@@ -187,7 +189,10 @@ function screenshot(name) {
   check('选别的音再改回原音6保存：不播放', revertedAfter.chime_play_attempts === revertedBefore.chime_play_attempts &&
     !logFrom(revertedPos).includes('chime: save preview'), {attempts: revertedAfter.chime_play_attempts - revertedBefore.chime_play_attempts});
   await saveCheck('勾选声音6→3保存：只震动一次', '3', null, null, 1, true);
-  await saveCheck('勾选声音3→0保存：双响vol35仍走原播放链路', '0', null, null, 1, true);
+  await saveCheck('勾选声音3→0保存：双响vol35采用手机参考PCM并导出', '0', null, null, 1, true);
+  for (const sound of ['4','5','7','2']) {
+    await saveCheck('手机参考音'+sound+'：勾选保存并从QEMU导出PCM', sound, null, null, 1, true);
+  }
   const directBefore = readSnap(), directPos = fileSize();
   sendApp(10043, 7); await sleep(1500); const directAfter = readSnap();
   check('无保存命令的直接ChimeSound更新：不试听', directAfter.chime_play_attempts === directBefore.chime_play_attempts &&

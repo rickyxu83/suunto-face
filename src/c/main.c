@@ -2693,131 +2693,23 @@ static void apply_tap_settings(void) {
   telemetry_set_accel_state(s_tap_subscribed, s_accel_mode == ACCEL_MODE_LOW, false);
 }
 
-// ---------------- Hourly chime (speaker PCM @ 8 kHz 8-bit mono) ----------------
-// Segment tables come from chime_presets_gen.h, auto-generated from the SAME
-// src/common/chime-presets.json that drives the WebAudio settings preview:
-// frequency / duration / gap / waveform / envelope / harmonic all 1:1 shared.
+// ---------------- Phone-reference chime (16 kHz signed 8-bit mono) ----------------
+// scripts/render-phone-chime.js executes the unchanged Clay WebAudio code and
+// browser-resamples its 48 kHz output to 16 kHz. Resource PCM preserves that
+// waveform/envelope/timing instead of approximating it with C oscillators.
+// Preset vols stay unchanged; common scale is 120 / phone previewGain (0.42).
 #include "chime_presets_gen.h"
-// Entire chime is synthesized up front and written in ONE call into the 8192-byte
-// kernel PCM ring buffer, then immediately closed (speaker_service.c:
-// PCM_STREAM_DEFAULT_SIZE_BYTES = 8192, refill = 512 output samples). Writing
-// via a 15ms app-timer pump starved the ring after the first 256-byte refill,
-// feeding zeros into the driver's 4-tap cubic interpolator and producing a
-// ~30 Hz gated "frog croak". Zero pump timers = zero underruns.
+// Load the whole <=7840-byte clip, write once, then close asynchronously.
+// No timer pump and no constant MCU-side synthesis/extra sensor subscriptions.
 static int8_t s_pcm_all[8192];
-static uint32_t s_seg_idx = 0, s_seg_pos = 0, s_nsegs = 0;
-static int s_pcm_sound = CHIME_DOUBLE;
+static volatile uint32_t s_pcm_sample_count = 0;  // Actual QEMU export length, excluding unused buffer tail.
 static bool s_pcm_active = false;
-
-#include "chime_sin512.h"
-
-// High-precision interpolated sine (Q15 output, quantization spur < -55 dB).
-// O(1) integer ops — fast on Cortex-M without per-sample floating point.
-static inline int32_t chime_sin_q15(uint16_t ph) {
-  uint32_t idx_fp = (uint32_t)ph << 9; // ph * 512 in 16.16 fixed-point
-  uint32_t idx = idx_fp >> 16;         // 0..511
-  uint32_t rem = (idx_fp & 0xFFFFU);   // fraction in 1/65536
-  int32_t s0 = CHIME_SIN512[idx];
-  int32_t s1 = CHIME_SIN512[idx + 1];
-  return s0 + (int32_t)(((int64_t)(s1 - s0) * rem) >> 16);
-}
-
-static uint16_t chime_phase(uint32_t freq_hz, uint32_t sample_idx) {
-  return (uint16_t)(((uint64_t)freq_hz * sample_idx * 65536ULL) / CHIME_PCM_SR) & 0xFFFFU;
-}
-
-// PolyBLEP square-edge anti-aliasing, ported 1:1 from PebbleOS
-// note_sequence.c (prv_polyblep_q15) — same algorithm as native SpeakerWaveformSquare.
-// Preserves audible harmonics all the way to Nyquist (crisp!) instead of
-// truncating square harmonics with a hard cutoff (which turned 4 kHz into a sine).
-static int32_t chime_polyblep(uint32_t t, uint32_t dt) {
-  if (dt == 0 || dt >= 32768U) return 0;
-  if (t < dt) {
-    int32_t tp = (int32_t)((t << 15) / dt);
-    return (tp << 1) - ((tp * tp) >> 15) - 32768;
-  }
-  if (t + dt > 65536U) {
-    uint32_t u = ((65536U - t) << 15) / dt;
-    int32_t om = 32768 - (int32_t)u;
-    return (om * om) >> 15;
-  }
-  return 0;
-}
-
-static int32_t chime_next_sample(void) {
-  const ChimeSegDef *seg = &CHIME_PRESET_SEGS[s_pcm_sound][s_seg_idx];
-  uint32_t pos = s_seg_pos;
-  uint32_t tone_s = (uint32_t)seg->ms * (CHIME_PCM_SR / 1000U);
-  uint32_t win_s = (uint32_t)(seg->ms + seg->gap) * (CHIME_PCM_SR / 1000U);
-  int32_t v = 0;
-  if (pos < tone_s) {
-    int32_t env;
-    uint32_t spm = CHIME_PCM_SR / 1000U;
-    uint32_t atk_s = (uint32_t)seg->atk * spm;
-    uint32_t rel_s = (uint32_t)seg->rel * spm;
-    double t_ms = (double)pos / (double)spm;
-    if (atk_s > 0 && pos < atk_s) {
-      env = (int32_t)(pos * 1024U / atk_s);
-    } else if (seg->dec == 2 && seg->tau > 0) {
-      env = (int32_t)(exp(-t_ms / (double)seg->tau) * 1024.0 + 0.5);
-    } else if (seg->dec == 1) {
-      double denom = (tone_s > atk_s) ? (double)(tone_s - atk_s) : 1.0;
-      double r = (double)((tone_s > pos) ? (tone_s - pos) : 0) / denom;
-      env = (int32_t)(r * r * 1024.0 + 0.5);
-    } else {
-      env = 1024;
-    }
-    // Final linear release over rel_ms so both sustain and exponential tails end cleanly at 0.
-    if (rel_s > 0 && tone_s > rel_s && pos > tone_s - rel_s) {
-      int32_t cut = (int32_t)((tone_s - pos) * 1024ULL / rel_s);
-      if (cut < env) env = cut;
-    }
-    int32_t amp_base = 0;
-    uint16_t ph1 = chime_phase(seg->f, pos);
-    if (seg->w == 1) {
-      amp_base = chime_sin_q15(ph1 );
-    } else if (seg->w == 0) {
-      // PolyBLEP square (PebbleOS note_synth_sample algorithm; used for f < 3.8 kHz)
-      uint32_t t = (uint32_t)(((uint64_t)seg->f * pos * 65536ULL) / CHIME_PCM_SR) & 0xFFFFU;
-      uint32_t dt = (uint32_t)(((uint64_t)seg->f * 65536ULL) / CHIME_PCM_SR);
-      int32_t sq = (t < 32768U) ? 32767 : -32767;
-      if (dt > 0 && dt < 32768U) {
-        sq += chime_polyblep(t, dt);
-        sq -= chime_polyblep(t ^ 0x8000U, dt);
-      }
-      if (sq > 32767) sq = 32767;
-      if (sq < -32768) sq = -32768;
-      amp_base = sq;
-    } else {
-      amp_base = (ph1 < 32768) ? ((int32_t)ph1 * 2 - 32768) : (98303 - (int32_t)ph1 * 2);
-    }
-    // Weighted harmonic components sharing the SAME envelope, normalized by sum of weights.
-    int32_t w_base = 100;
-    int32_t h_abs = seg->h < 0 ? -(int32_t)seg->h : (int32_t)seg->h;
-    int32_t f2g = (int32_t)seg->f2Gain;
-    int64_t wsum = w_base + h_abs + f2g;
-    int64_t acc = (int64_t)amp_base * w_base;
-    if (h_abs > 0) {
-      uint32_t hfreq = (seg->h < 0) ? (seg->f / 2U) : (seg->f * 2U);
-      int32_t hq = chime_sin_q15(chime_phase(hfreq, pos) );
-      acc += (int64_t)hq * h_abs;
-    }
-    if (seg->f2 > 0 && f2g > 0) {
-      int32_t f2q = chime_sin_q15(chime_phase(seg->f2, pos) );
-      acc += (int64_t)f2q * f2g;
-    }
-    // Full-scale peak = vol% of 120/127 (120 max); int64 divide BEFORE int32 cast.
-    v = (int32_t)((acc * env * (seg->vol * 120)) / (32768LL * 1024LL * wsum * 100LL));
-  }
-  s_seg_pos++;
-  if (s_seg_pos >= win_s) {
-    s_seg_pos = 0;
-    s_seg_idx++;
-  }
-  if (v > 120) v = 120;
-  if (v < -120) v = -120;
-  return v;
-}
+static const uint32_t CHIME_PHONE_RESOURCE_IDS[CHIME_COUNT] = {
+  [0] = RESOURCE_ID_CHIME_PHONE_0, [2] = RESOURCE_ID_CHIME_PHONE_2,
+  [4] = RESOURCE_ID_CHIME_PHONE_4, [5] = RESOURCE_ID_CHIME_PHONE_5,
+  [6] = RESOURCE_ID_CHIME_PHONE_6, [7] = RESOURCE_ID_CHIME_PHONE_7,
+  [8] = RESOURCE_ID_CHIME_PHONE_8
+};
 
 static void chime_stop_now(void) {
   if (s_pcm_active) {
@@ -2831,20 +2723,17 @@ static bool chime_play_sound(int sound) {
   chime_stop_now();
   if (sound < CHIME_DOUBLE || sound >= CHIME_COUNT) sound = CHIME_DOUBLE;
   if (sound == CHIME_VIBE || !CHIME_PRESET_SEGS[sound]) {
-    vibes_double_pulse();
-    APP_LOG(APP_LOG_LEVEL_INFO, "chime: vibe pulse");
+    static const uint32_t phone_vibe_ms[] = { 70, 90, 140 };
+    vibes_enqueue_custom_pattern((VibePattern){ .durations = phone_vibe_ms, .num_segments = 3 });
+    APP_LOG(APP_LOG_LEVEL_INFO, "chime: phone vibe 70/90/140ms");
     return true;
   }
   if (speaker_is_muted()) {
     APP_LOG(APP_LOG_LEVEL_INFO, "chime: speaker muted by system/QT, skip");
     return false;
   }
-  s_pcm_sound = sound;
-  s_seg_idx = 0;
-  s_seg_pos = 0;
-  s_nsegs = CHIME_PRESET_NSEGS[sound];
   uint32_t total_samples = 0;
-  for (uint32_t i = 0; i < s_nsegs; i++) {
+  for (uint32_t i = 0; i < CHIME_PRESET_NSEGS[sound]; i++) {
     total_samples += (uint32_t)(CHIME_PRESET_SEGS[sound][i].ms +
                                 CHIME_PRESET_SEGS[sound][i].gap) * (CHIME_PCM_SR / 1000U);
   }
@@ -2853,9 +2742,13 @@ static bool chime_play_sound(int sound) {
     return false;
   }
   uint64_t synth_start_ms = bezel_now_ms();
-  for (uint32_t i = 0; i < total_samples; i++) {
-    s_pcm_all[i] = (int8_t)chime_next_sample();
+  ResHandle pcm = resource_get_handle(CHIME_PHONE_RESOURCE_IDS[sound]);
+  uint32_t loaded = resource_load(pcm, (uint8_t *)s_pcm_all, total_samples);
+  if (resource_size(pcm) != total_samples || loaded != total_samples) {
+    APP_LOG(APP_LOG_LEVEL_ERROR, "chime: phone PCM resource invalid sound=%d bytes=%lu", sound, (unsigned long)loaded);
+    return false;
   }
+  s_pcm_sample_count = total_samples;
   uint64_t synth_end_ms = bezel_now_ms();
   telemetry_add(TEL_CHIME_PCM_SAMPLES, total_samples);
   if (synth_end_ms >= synth_start_ms) {
@@ -2864,11 +2757,19 @@ static bool chime_play_sound(int sound) {
     telemetry_add(TEL_DURATION_UNKNOWN_INTERVALS, 1);
   }
   if (!speaker_stream_open(SpeakerPcmFormat_16kHz_8bit, 100)) {
-    APP_LOG(APP_LOG_LEVEL_WARNING, "chime: PCM open failed, tone fallback");
-    const ChimeSegDef *s0 = CHIME_PRESET_SEGS[sound];
-    SpeakerWaveform wf = (s0->w == 0) ? SpeakerWaveformSquare : (s0->w == 1 ? SpeakerWaveformSine : SpeakerWaveformTriangle);
-    speaker_play_tone(s0->f, s0->ms, s0->vol, wf);
-    return false;
+    // Preserve the ENTIRE phone sample if the native sample-track path works.
+    // Never pretend a first-segment tone is the same double/triple/Ding-Dong.
+    SpeakerSample sample = {
+      .data = s_pcm_all, .num_bytes = total_samples,
+      .format = SpeakerPcmFormat_16kHz_8bit, .base_midi_note = 60, .loop = false
+    };
+    SpeakerNote note = { .midi_note = 60, .duration_ms = total_samples / 16,
+                         .velocity = 127, .reserved = 0 };
+    SpeakerTrack track = { .notes = &note, .num_notes = 1, .sample = &sample };
+    bool played = speaker_play_tracks(&track, 1, 100);
+    s_pcm_active = played;
+    APP_LOG(APP_LOG_LEVEL_WARNING, "chime: PCM open failed, full-sample fallback ok=%d", (int)played);
+    return played;
   }
   uint32_t written = speaker_stream_write(s_pcm_all, total_samples);
   s_pcm_active = (written == total_samples);
