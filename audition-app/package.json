@@ -1,27 +1,29 @@
 {
-  "name": "chime-audition",
+  "name": "double-beep-lab",
   "author": "MakeAwesomeHappen",
   "version": "0.9.38",
-  "keywords": [
-    "pebble-app"
-  ],
+  "keywords": ["pebble-app"],
   "private": true,
   "dependencies": {},
   "pebble": {
-    "displayName": "Chime Audition",
+    "displayName": "Double Beep Lab (10)",
     "uuid": "d6352a54-c9c0-4a07-ad6a-5e670eb90fbd",
     "sdkVersion": "3",
     "enableMultiJS": false,
-    "targetPlatforms": [
-      "emery",
-      "gabbro"
-    ],
-    "watchapp": {
-      "watchface": false
-    },
+    "targetPlatforms": ["emery", "gabbro"],
+    "watchapp": {"watchface": false},
     "messageKeys": [],
-    "resources": {
-      "media": []
-    }
+    "resources": {"media": [
+      {"type":"raw","name":"DOUBLE_01","file":"double-variants/v01.raw"},
+      {"type":"raw","name":"DOUBLE_02","file":"double-variants/v02.raw"},
+      {"type":"raw","name":"DOUBLE_03","file":"double-variants/v03.raw"},
+      {"type":"raw","name":"DOUBLE_04","file":"double-variants/v04.raw"},
+      {"type":"raw","name":"DOUBLE_05","file":"double-variants/v05.raw"},
+      {"type":"raw","name":"DOUBLE_06","file":"double-variants/v06.raw"},
+      {"type":"raw","name":"DOUBLE_07","file":"double-variants/v07.raw"},
+      {"type":"raw","name":"DOUBLE_08","file":"double-variants/v08.raw"},
+      {"type":"raw","name":"DOUBLE_09","file":"double-variants/v09.raw"},
+      {"type":"raw","name":"DOUBLE_10","file":"double-variants/v10.raw"}
+    ]}
   }
 }
