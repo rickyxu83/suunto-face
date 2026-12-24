@@ -157,6 +157,7 @@ static uint64_t s_last_motion_ms = 0;   // last active interaction/motion (epoch
 static int32_t s_calm_gx = 0, s_calm_gy = 0, s_calm_gz = 0;
 static bool s_calm_g_valid = false;
 static uint64_t s_boost_start_ms = 0;
+static bool s_boost_extended = false;  // one-time tail-starvation grace window
 static TbBoostAcc s_boost_acc;
 static bool s_light_owned = false;
 static uint64_t s_light_owned_ms = 0;
@@ -2543,6 +2544,7 @@ static void rate_change_cb(void *ctx) {
   if (target == s_accel_mode) return;
 
   if (s_boost_timer) { app_timer_cancel(s_boost_timer); s_boost_timer = NULL; }
+  s_boost_extended = false;
   AccelSamplingRate rate = (target == ACCEL_MODE_LOW) ? ACCEL_SAMPLING_10HZ : ACCEL_SAMPLING_25HZ;
   uint32_t batch = (target == ACCEL_MODE_LOW) ? TB_LOW_BATCH :
                    (target == ACCEL_MODE_BOOST) ? TB_BOOST_BATCH : BEZEL_ACCEL_BATCH_SIZE;
@@ -2569,6 +2571,7 @@ static void rate_change_cb(void *ctx) {
               (unsigned long)s_accel_batch);
     } else {
       s_boost_start_ms = bezel_now_ms();
+      s_boost_extended = false;
       tb_boost_acc_init(&s_boost_acc, s_calm_gx, s_calm_gy, s_calm_gz, s_calm_g_valid);
       s_boost_timer = app_timer_register((uint32_t)TB_BOOST_DURATION_MS, boost_end_cb, NULL);
       APP_LOG(APP_LOG_LEVEL_INFO, "battery: rate -> 25Hz batch=%lu mode=boost",
@@ -2586,6 +2589,15 @@ static void boost_end_cb(void *ctx) {
   (void)ctx;
   s_boost_timer = NULL;
   if (s_accel_mode != ACCEL_MODE_BOOST || !s_tap_subscribed) return;
+  // Batch/queue jitter (observed on QEMU where accel delivery can pause) must not
+  // reject a tap solely because fewer than 3 tail samples arrived yet. Extend once.
+  if (s_boost_acc.tail_cnt < 3 && !s_boost_extended) {
+    s_boost_extended = true;
+    s_boost_timer = app_timer_register(350, boost_end_cb, NULL);
+    APP_LOG(APP_LOG_LEVEL_INFO, "battery: boost extend (tail cnt=%d)", s_boost_acc.tail_cnt);
+    if (s_boost_timer) return;
+    s_boost_timer = NULL;  // alloc failed: fall through to normal verdict now
+  }
   bool tap_ok = tb_boost_acc_is_tap(&s_boost_acc);
   bool verified = false;
   if (tap_ok) verified = bezel_tap_verified((uint32_t)bezel_now_ms());
