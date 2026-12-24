@@ -93,7 +93,7 @@ static bool chime_sound_allowed(int v) {
   return v >= 0 && v < CHIME_COUNT && v != 1;  // id=1 was Suunto, retired
 }
 
-enum { CELL_STEPS, CELL_HR, CELL_BATT, CELL_TEMP, CELL_DATE, CELL_NONE };
+enum { CELL_STEPS, CELL_HR, CELL_BATT, CELL_TEMP, CELL_DATE, CELL_NONE, CELL_PLUGIN };
 enum { MID_TIME, MID_STEPS, MID_HR };
 enum { TFMT_24H, TFMT_12H };
 enum { TEMP_UNIT_C = 0, TEMP_UNIT_F = 1 };
@@ -247,6 +247,38 @@ static const char *FOOT_MAP[] = {
 #define FOOT_ROWS 12
 #define FOOT_W 13
 
+static const char *CAL_MAP[] = {
+  "..X...X..",
+  "..X...X..",
+  "XXXXXXXXX",
+  "XXXXXXXXX",
+  "X.......X",
+  "X.XX.XX.X",
+  "X.......X",
+  "X.XX.XX.X",
+  "X.......X",
+  "XXXXXXXXX",
+};
+#define CAL_ROWS 10
+#define CAL_W 9
+
+static const char *PHONE_MAP[] = {
+  ".XXXXX.",
+  "X.....X",
+  "X.....X",
+  "X.....X",
+  "X.....X",
+  "X.....X",
+  "X.....X",
+  "X.....X",
+  "X.....X",
+  "X.....X",
+  "X..X..X",
+  ".XXXXX.",
+};
+#define PHONE_ROWS 12
+#define PHONE_W 7
+
 static Window *s_window;
 static Layer *s_canvas;
 static int s_style = 0;
@@ -256,6 +288,8 @@ static int s_top[3] = {CELL_NONE, CELL_BATT, CELL_NONE};
 #else
 static int s_top[3] = {CELL_STEPS, CELL_HR, CELL_BATT};
 #endif
+static char s_plugin_text[12] = "--";
+static int s_plugin_kind = 0;  // 0 = none, 1 = calendar, 2 = phone battery
 static int s_mid = MID_TIME;
 static int s_last_drawn_hr_bpm = -1;  // HR P0: last BPM actually painted on screen
 static int s_bmode = BMODE_ROTATE;
@@ -809,6 +843,11 @@ static void draw_top_cell_at(GContext *ctx, int kind, int align, int y_center,
       } else {
         snprintf(text, sizeof(text), "--");
       }
+      break;
+    case CELL_PLUGIN:
+      snprintf(text, sizeof(text), "%s", s_plugin_text);
+      if (s_plugin_kind == 1) { icon = CAL_MAP; icon_rows = CAL_ROWS; icon_w = CAL_W; }
+      else if (s_plugin_kind == 2) { icon = PHONE_MAP; icon_rows = PHONE_ROWS; icon_w = PHONE_W; }
       break;
     case CELL_DATE:
       // Top-row date follows the DateFmt setting (month/day order +
@@ -2906,7 +2945,22 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
   for (int i = 0; i < 3; i++) {
     if ((tp = dict_find(iter, top_keys[i]))) {
       int v = tuple_int(tp, s_top[i]);
-      if (v >= 0 && v <= CELL_NONE) { s_top[i] = v; persist_write_int(top_persist[i], v); }
+      if (v >= 0 && v <= CELL_PLUGIN) { s_top[i] = v; persist_write_int(top_persist[i], v); }
+    }
+  }
+  if (dict_find(iter, MESSAGE_KEY_PluginKind) || dict_find(iter, MESSAGE_KEY_PluginText)) {
+    char prev_text[12];
+    memcpy(prev_text, s_plugin_text, sizeof(prev_text));
+    int prev_kind = s_plugin_kind;
+    if ((tp = dict_find(iter, MESSAGE_KEY_PluginKind))) {
+      int k = tuple_int(tp, s_plugin_kind);
+      if (k >= 0 && k <= 2) s_plugin_kind = k;
+    }
+    if ((tp = dict_find(iter, MESSAGE_KEY_PluginText)) && tp->type == TUPLE_CSTRING) {
+      snprintf(s_plugin_text, sizeof(s_plugin_text), "%s", tp->value->cstring);
+    }
+    if (s_plugin_kind != prev_kind || strcmp(s_plugin_text, prev_text) != 0) {
+      APP_LOG(APP_LOG_LEVEL_INFO, "plugin cell: kind=%d text=%s", s_plugin_kind, s_plugin_text);
     }
   }
   if ((tp = dict_find(iter, MESSAGE_KEY_Mid))) {
@@ -3285,13 +3339,13 @@ static void init(void) {
   telemetry_init();
   load_persist_int(PERSIST_STYLE, &s_style, 0, 1, 0);
 #ifdef PBL_ROUND
-  load_persist_int(PERSIST_TOP1, &s_top[0], 0, CELL_NONE, CELL_NONE);
-  load_persist_int(PERSIST_TOP2, &s_top[1], 0, CELL_NONE, CELL_BATT);
-  load_persist_int(PERSIST_TOP3, &s_top[2], 0, CELL_NONE, CELL_NONE);
+  load_persist_int(PERSIST_TOP1, &s_top[0], 0, CELL_PLUGIN, CELL_NONE);
+  load_persist_int(PERSIST_TOP2, &s_top[1], 0, CELL_PLUGIN, CELL_BATT);
+  load_persist_int(PERSIST_TOP3, &s_top[2], 0, CELL_PLUGIN, CELL_NONE);
 #else
-  load_persist_int(PERSIST_TOP1, &s_top[0], 0, CELL_NONE, CELL_STEPS);
-  load_persist_int(PERSIST_TOP2, &s_top[1], 0, CELL_NONE, CELL_HR);
-  load_persist_int(PERSIST_TOP3, &s_top[2], 0, CELL_NONE, CELL_BATT);
+  load_persist_int(PERSIST_TOP1, &s_top[0], 0, CELL_PLUGIN, CELL_STEPS);
+  load_persist_int(PERSIST_TOP2, &s_top[1], 0, CELL_PLUGIN, CELL_HR);
+  load_persist_int(PERSIST_TOP3, &s_top[2], 0, CELL_PLUGIN, CELL_BATT);
 #endif
   load_persist_int(PERSIST_MID, &s_mid, MID_TIME, MID_HR, MID_TIME);
   load_persist_int(PERSIST_BMODE, &s_bmode, BMODE_ROTATE, BMODE_AUTO_HOME, BMODE_ROTATE);
