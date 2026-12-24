@@ -3011,6 +3011,7 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
     if (v >= MID_TIME && v <= MID_HR) { s_mid = v; persist_write_int(PERSIST_MID, v); }
   }
   bool bottom_changed = false;
+  bool bpage_changed = false;
   if ((tp = dict_find(iter, MESSAGE_KEY_Blink))) {
     int v = tuple_int(tp, s_blink);
     if (v == 0 || v == 1) {
@@ -3046,8 +3047,9 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
   }
   if ((tp = dict_find(iter, MESSAGE_KEY_BottomPage))) {
     int v = tuple_int(tp, s_bpage);
-    if (v >= 0 && v < PAGE_COUNT) {
+    if (v >= 0 && (v < PAGE_COUNT || v == PAGE_PLUGIN)) {
       s_bpage = v; persist_write_int(PERSIST_BPAGE, v); bottom_changed = true;
+      bpage_changed = true;
     }
   }
   const int pslot_keys[PAGE_COUNT] = {
@@ -3154,6 +3156,11 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
     persist_write_int(PERSIST_INTRO_ANIM, s_intro_anim);
   }
   if (bottom_changed) apply_bottom_settings();
+  // Selecting a fixed/home page immediately shows it (including plugin page value 5);
+  // in Auto-Home mode it also stays pinned.
+  if (bpage_changed && active_page_index(s_bpage) >= 0) {
+    s_page = s_bpage;
+  }
 
   if ((tp = dict_find(iter, MESSAGE_KEY_Temp))) {
     s_temp = tuple_int(tp, s_temp);
@@ -3394,7 +3401,7 @@ static void init(void) {
   load_persist_int(PERSIST_BMODE, &s_bmode, BMODE_ROTATE, BMODE_AUTO_HOME, BMODE_ROTATE);
   if (s_bmode == 1) { s_bmode = BMODE_AUTO_HOME; persist_write_int(PERSIST_BMODE, s_bmode); }
   load_persist_int(PERSIST_TAP_MODE, &s_tap_mode, TAP_OFF, TAP_SINGLE, TAP_SINGLE);
-  load_persist_int(PERSIST_BPAGE, &s_bpage, 0, PAGE_COUNT - 1, PAGE_DATE);
+  load_persist_int(PERSIST_BPAGE, &s_bpage, 0, PAGE_PLUGIN, PAGE_DATE);
   load_persist_int(PERSIST_PAGE_SLOT1, &s_page_slots[0], 0, PAGE_PLUGIN, PAGE_DATE);
   load_persist_int(PERSIST_PAGE_SLOT2, &s_page_slots[1], 0, PAGE_PLUGIN, PAGE_WEATHER);
   load_persist_int(PERSIST_PAGE_SLOT3, &s_page_slots[2], 0, PAGE_PLUGIN, PAGE_TREND);

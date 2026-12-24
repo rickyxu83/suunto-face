@@ -13,6 +13,11 @@ function topLabels(l1, l2, l3, opts) {
 function makeLocale(cfg) {
   var tops = topLabels(cfg.top1, cfg.top2, cfg.top3, cfg.topOpts);
   var slotOpts = cfg.BottomPage.options.concat([cfg.pageOff, cfg.pagePlugin]);
+  var bpEntry = {
+    label: cfg.BottomPage.label,
+    options: cfg.BottomPage.options.concat([cfg.pagePlugin])
+  };
+  if (cfg.BottomPage.description) bpEntry.description = cfg.BottomPage.description;
   return {
     heading: cfg.heading,
     submit: cfg.submit,
@@ -40,7 +45,7 @@ function makeLocale(cfg) {
     BottomMode: cfg.BottomMode,
     TapMode: cfg.TapMode,
     RotateSec: cfg.RotateSec,
-    BottomPage: cfg.BottomPage,
+    BottomPage: bpEntry,
     DateFmt: cfg.DateFmt,
     StepGoal: cfg.StepGoal,
     WxIcon: cfg.WxIcon,

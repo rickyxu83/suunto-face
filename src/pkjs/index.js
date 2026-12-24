@@ -250,7 +250,8 @@ var clayConfig = [
           { label: '日期 (DATE)', value: '0' },
           { label: '天气详情 (WEATHER)', value: '1' },
           { label: '12小时温度趋势 (TREND)', value: '2' },
-          { label: '运动健康 (FIT)', value: '3' }
+          { label: '运动健康 (FIT)', value: '3' },
+          { label: '插件', value: '5' }
         ]
       },
       {
@@ -1704,21 +1705,34 @@ var FxPreview = (function() {
         if (it) it.on('change', syncModeRows);
       });
       syncModeRows();
-      // BottomPage 选项随槽位启用情况过滤(已删页不给选)
+      // BottomPage 选项随槽位启用情况过滤(已删页不给选；支持插件页 value '5')
       function syncBottomPageOpts() {
         var bp = clayConfig.getItemByMessageKey('BottomPage');
         if (!bp || !bp.$element || !bp.$element[0]) return;
         var seen = {};
         ['PageSlot1','PageSlot2','PageSlot3','PageSlot4'].forEach(function(k) {
           var v = parseInt(val(k, '4'), 10);
-          if (v >= 0 && v < 4) seen[v] = 1;
+          if ((v >= 0 && v < 4) || v === 5) seen[v] = 1;
         });
-        var opts = bp.$element[0].querySelectorAll('option');
+        var el = bp.$element[0];
+        var sel = el.querySelector('select');
+        var opts = el.querySelectorAll('option');
         for (var i = 0; i < opts.length; i++) {
           opts[i].disabled = !seen[parseInt(opts[i].value, 10)];
         }
         if (!seen[parseInt(bp.get(), 10)]) {
-          for (var p = 0; p < 4; p++) if (seen[p]) { bp.set(String(p)); break; }
+          // Fallback to first active slot (matches watch effective_home_page -> s_active_pages[0])
+          for (var si = 1; si <= 4; si++) {
+            var sv = parseInt(val('PageSlot' + si, '4'), 10);
+            if ((sv >= 0 && sv < 4) || sv === 5) { bp.set(String(sv)); break; }
+          }
+        }
+        if (sel) {
+          sel.value = String(bp.get());
+          var valSpan = el.querySelector('.value');
+          if (valSpan && sel.selectedIndex >= 0 && sel.options[sel.selectedIndex]) {
+            valSpan.textContent = sel.options[sel.selectedIndex].textContent;
+          }
         }
       }
       ['PageSlot1','PageSlot2','PageSlot3','PageSlot4'].forEach(function(k) {
