@@ -1662,22 +1662,40 @@ var FxPreview = (function() {
         if (it) it.on('change', syncBottomRows);
       });
       syncBottomRows();
-      // 天气/健康设置随功能页选择显隐（2026-12-25 徐拍板；同日收紧：
-      // TempUnit 仅随天气详情页展开，不再并入趋势页——徐定）。
+      // 天气/健康设置跟随槽位就地展开（2026-12-25 徐原话）：哪个槽位选天气
+      // 详情，温度单位/天气图标就挪到哪个槽位下面；选运动健康，步数/闹钟
+      // 同理。多个槽位同选时跟随第一个；未选时隐藏并原位驻留。
       function syncWeatherHealth() {
-        var slots = ['PageSlot1','PageSlot2','PageSlot3','PageSlot4'].map(function(k) {
-          return String(val(k, '4'));
-        });
-        var hasWx = slots.indexOf('1') >= 0;
-        var hasFit = slots.indexOf('3') >= 0;
-        function setShow(item, show) {
-          if (!item || !item.$element || !item.$element[0]) return;
-          item.$element[0].style.display = show ? '' : 'none';
+        var keys = ['PageSlot1','PageSlot2','PageSlot3','PageSlot4'];
+        var slots = keys.map(function(k) { return String(val(k, '4')); });
+        var wxIdx = slots.indexOf('1');
+        var fitIdx = slots.indexOf('3');
+        var tempIt = clayConfig.getItemByMessageKey('TempUnit');
+        var iconIt = clayConfig.getItemByMessageKey('WxIcon');
+        var stepIt = clayConfig.getItemByMessageKey('StepGoal');
+        var alarmIt = clayConfig.getItemByMessageKey('ShowAlarm');
+        function el(it) { return it && it.$element && it.$element[0]; }
+        function setShow(it, show) { var e = el(it); if (e) e.style.display = show ? '' : 'none'; }
+        function moveAfter(it, anchorIt) {
+          var e = el(it), a = el(anchorIt);
+          if (e && a && a.parentNode) a.parentNode.insertBefore(e, a.nextSibling);
         }
-        setShow(clayConfig.getItemByMessageKey('TempUnit'), hasWx);
-        setShow(clayConfig.getItemByMessageKey('WxIcon'), hasWx);
-        setShow(clayConfig.getItemByMessageKey('StepGoal'), hasFit);
-        setShow(clayConfig.getItemByMessageKey('ShowAlarm'), hasFit);
+        if (wxIdx >= 0) {
+          var wxAnchor = clayConfig.getItemByMessageKey(keys[wxIdx]);
+          moveAfter(tempIt, wxAnchor);
+          moveAfter(iconIt, tempIt);
+          setShow(tempIt, true); setShow(iconIt, true);
+        } else {
+          setShow(tempIt, false); setShow(iconIt, false);
+        }
+        if (fitIdx >= 0) {
+          var fitAnchor = clayConfig.getItemByMessageKey(keys[fitIdx]);
+          moveAfter(stepIt, fitAnchor);
+          moveAfter(alarmIt, stepIt);
+          setShow(stepIt, true); setShow(alarmIt, true);
+        } else {
+          setShow(stepIt, false); setShow(alarmIt, false);
+        }
       }
       ['PageSlot1','PageSlot2','PageSlot3','PageSlot4'].forEach(function(k) {
         var it = clayConfig.getItemByMessageKey(k);
