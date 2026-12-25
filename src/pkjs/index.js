@@ -1235,10 +1235,10 @@ var FxPreview = (function() {
     if (v == null || !isFinite(v)) return '~?%' + perDay;
     return '~' + (v >= 1 ? v.toFixed(1) : v.toFixed(2)) + '%' + perDay;
   }
-  // 2026-12-25 徐令：耗电排行与行内徽章口径对齐同一估算。
+  // 2026-12-25 徐令：徽章与排行榜统一同口径总账（不显示孤立小增量）。
   // 一级 6 因子（原线性归因校准系数不变）供排行条形图使用；5 个设置徽章
-  // 严格作为对应一级因子的「子账本」按计数权重归一分摊，共享同一窗口、
-  // 同一 delta、同一 scale（折算 /天）——徽章不会再出现数倍于所属排行因子的值。
+  // 直接取对应一级因子的总账或其主来源占总重绘的比例份额，共享同一窗口、
+  // 同一 delta、同一 scale（折算 /天）与同一格式化函数。
   function computePowerEstimates(d, scale) {
     var f = {
       accel: (d.accel_full_rate_ms * 0.394 + d.accel_low_rate_ms * 0.157) / 3600000 * scale,
@@ -1248,31 +1248,19 @@ var FxPreview = (function() {
       weather: d.weather_requests * 0.013 * scale,
       chime: (d.chime_pcm_samples / 16000) * 0.002 * scale
     };
-    // 背光子账本：抬腕点亮占背光点亮事件比例（上限 100%）。
-    var rtwRatio = Math.min(1, Math.max(0, (d.rtw_light_fired || 0) / Math.max(1, d.backlight_on_events || 0)));
-    // 重绘子账本：闪烁 / 自动轮询切页 / 动画帧 / 已验证敲击切页 按权重归一，四项之和=f.redraw。
-    var wBlink = Math.max(0, d.dirty_blink || 0);
-    var wRot = Math.max(0, d.redraws_with_rotate || 0);
-    var wAnim = Math.max(0, d.animation_frames || 0);
-    var wTap = Math.max(0, d.verified_tap_events || 0);
-    var wSum = wBlink + wRot + wAnim + wTap;
-    var redrawSub = null;
-    if (wSum > 0) {
-      redrawSub = {
-        Blink: f.redraw * wBlink / wSum,
-        RotateSec: f.redraw * wRot / wSum,
-        IntroAnim: f.redraw * wAnim / wSum,
-        TapMode: f.redraw * wTap / wSum
-      };
-    } else if (f.redraw === 0) {
-      redrawSub = { Blink: 0, RotateSec: 0, IntroAnim: 0, TapMode: 0 };
+    // 抬腕亮屏：直接对应排行榜「抬腕与敲击（加速度）」因子总账（~8%量级），
+    // 数值与排行该行完全一致；重绘类：取「画面刷新」总账中对应来源份额（同池≤100%）。
+    function redrawPart(cnt) {
+      if (f.redraw <= 0) return 0;
+      if (!(d.redraws > 0)) return null;
+      return f.redraw * Math.min(1, Math.max(0, (cnt || 0) / d.redraws));
     }
     var badges = {
-      SmartRaiseLight: f.backlight * rtwRatio,
-      Blink: redrawSub ? redrawSub.Blink : null,
-      RotateSec: redrawSub ? redrawSub.RotateSec : null,
-      IntroAnim: redrawSub ? redrawSub.IntroAnim : null,
-      TapMode: redrawSub ? redrawSub.TapMode : null
+      SmartRaiseLight: f.accel,
+      Blink: redrawPart(d.dirty_blink),
+      RotateSec: redrawPart(d.redraws_with_rotate),
+      IntroAnim: redrawPart(d.animation_frames),
+      TapMode: redrawPart(d.verified_tap_events)
     };
     var ranked = ['accel', 'backlight', 'redraw', 'hr', 'weather', 'chime']
       .map(function(id) { return { id: id, v: f[id] }; })
