@@ -81,7 +81,6 @@ var I18N = {
     sections: {
         SecDisplay: '显示',
         SecRaiseTap: '抬腕与敲击',
-        SecWeatherHealth: '天气与健康',
         SecChime: '整点报时',
       },
     Lang: {
@@ -200,7 +199,6 @@ var I18N = {
     sections: {
         SecDisplay: '顯示',
         SecRaiseTap: '抬腕與敲擊',
-        SecWeatherHealth: '天氣與健康',
         SecChime: '整點報時',
       },
     Lang: {
@@ -319,7 +317,6 @@ var I18N = {
     sections: {
         SecDisplay: 'Display',
         SecRaiseTap: 'Raise & tap',
-        SecWeatherHealth: 'Weather & health',
         SecChime: 'Hourly Chime',
       },
     Lang: {
@@ -438,7 +435,6 @@ var I18N = {
     sections: {
         SecDisplay: '表示',
         SecRaiseTap: '手首上げとタップ',
-        SecWeatherHealth: '天気と健康',
         SecChime: '時報',
       },
     Lang: {
@@ -557,7 +553,6 @@ var I18N = {
     sections: {
         SecDisplay: '표시',
         SecRaiseTap: '손목 들기와 탭',
-        SecWeatherHealth: '날씨와 건강',
         SecChime: '정시 알림',
       },
     Lang: {
@@ -676,7 +671,6 @@ var I18N = {
     sections: {
         SecDisplay: 'Anzeige',
         SecRaiseTap: 'Anheben & Tippen',
-        SecWeatherHealth: 'Wetter & Gesundheit',
         SecChime: 'Stündliches Zeichen',
       },
     Lang: {
@@ -797,7 +791,6 @@ var I18N = {
     sections: {
         SecDisplay: 'Affichage',
         SecRaiseTap: 'Geste et tapotement',
-        SecWeatherHealth: 'Météo & santé',
         SecChime: 'Carillon horaire',
       },
     Lang: {
@@ -916,7 +909,6 @@ var I18N = {
     sections: {
         SecDisplay: 'Pantalla',
         SecRaiseTap: 'Gesto y toques',
-        SecWeatherHealth: 'Tiempo y salud',
         SecChime: 'Aviso de hora',
       },
     Lang: {
@@ -1035,7 +1027,6 @@ var I18N = {
     sections: {
         SecDisplay: 'Visualizzazione',
         SecRaiseTap: 'Gesto e tocchi',
-        SecWeatherHealth: 'Meteo e salute',
         SecChime: 'Segnalazione oraria',
       },
     Lang: {
@@ -1154,7 +1145,6 @@ var I18N = {
     sections: {
         SecDisplay: 'Exibição',
         SecRaiseTap: 'Gesto e toques',
-        SecWeatherHealth: 'Tempo e saúde',
         SecChime: 'Aviso de hora cheia',
       },
     Lang: {
@@ -1273,7 +1263,6 @@ var I18N = {
     sections: {
         SecDisplay: 'Weergave',
         SecRaiseTap: 'Pols & tikken',
-        SecWeatherHealth: 'Weer & gezondheid',
         SecChime: 'Uurlijkse melding',
       },
     Lang: {
@@ -1392,7 +1381,6 @@ var I18N = {
     sections: {
         SecDisplay: 'Экран',
         SecRaiseTap: 'Поднятие и касания',
-        SecWeatherHealth: 'Погода и здоровье',
         SecChime: 'Сигнал каждый час',
       },
     Lang: {
@@ -1511,7 +1499,6 @@ var I18N = {
     sections: {
         SecDisplay: 'Näyttö',
         SecRaiseTap: 'Nosto & napautus',
-        SecWeatherHealth: 'Sää & terveys',
         SecChime: 'Tuntimerkki',
       },
     Lang: {
@@ -1630,7 +1617,6 @@ var I18N = {
     sections: {
         SecDisplay: 'Wyświetlanie',
         SecRaiseTap: 'Uniesienie i stukanie',
-        SecWeatherHealth: 'Pogoda i zdrowie',
         SecChime: 'Sygnał pełnej godziny',
       },
     Lang: {

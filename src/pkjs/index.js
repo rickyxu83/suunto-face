@@ -156,6 +156,45 @@ var clayConfig = [
       },
       {
         type: 'radiogroup',
+        messageKey: 'TempUnit',
+        defaultValue: '0',
+        label: '温度单位',
+        options: [
+          { label: '摄氏 (°C)', value: '0' },
+          { label: '华氏 (°F)', value: '1' }
+        ]
+      },
+      {
+        type: 'radiogroup',
+        messageKey: 'WxIcon',
+        defaultValue: '1',
+        label: '天气图标风格',
+        options: [
+          { label: '实心剪影风', value: '0' },
+          { label: '极简几何线条风', value: '1' }
+        ]
+      },
+      {
+        type: 'select',
+        messageKey: 'StepGoal',
+        defaultValue: '10000',
+        label: '每日步数目标 (FIT 页)',
+        options: [
+          { label: '6,000 步', value: '6000' },
+          { label: '8,000 步', value: '8000' },
+          { label: '10,000 步', value: '10000' },
+          { label: '12,000 步', value: '12000' },
+          { label: '15,000 步', value: '15000' }
+        ]
+      },
+      {
+        type: 'toggle',
+        messageKey: 'ShowAlarm',
+        defaultValue: false,
+        label: '显示下一个闹钟 (FIT 页)'
+      },
+      {
+        type: 'radiogroup',
         messageKey: 'BottomMode',
         defaultValue: '0',
         label: '底部功能区模式',
@@ -340,55 +379,6 @@ var clayConfig = [
         defaultValue: false,
         label: '保存后在手表试听',
         description: '开启状态会记住，无需每次重开：之后每次保存设置都在手表按当前音量试听所选音效，同音也可重听；不需要时关掉即可。整点报时关闭也可试听，系统静音或勿扰仍可能阻止发声。'
-      }
-    ]
-  },
-  {
-    type: 'section',
-    items: [
-      {
-        type: 'heading',
-        id: 'SecWeatherHealth',
-        defaultValue: '天气与健康'
-      },
-      {
-        type: 'radiogroup',
-        messageKey: 'TempUnit',
-        defaultValue: '0',
-        label: '温度单位',
-        options: [
-          { label: '摄氏 (°C)', value: '0' },
-          { label: '华氏 (°F)', value: '1' }
-        ]
-      },
-      {
-        type: 'radiogroup',
-        messageKey: 'WxIcon',
-        defaultValue: '1',
-        label: '天气图标风格',
-        options: [
-          { label: '实心剪影风', value: '0' },
-          { label: '极简几何线条风', value: '1' }
-        ]
-      },
-      {
-        type: 'select',
-        messageKey: 'StepGoal',
-        defaultValue: '10000',
-        label: '每日步数目标 (FIT 页)',
-        options: [
-          { label: '6,000 步', value: '6000' },
-          { label: '8,000 步', value: '8000' },
-          { label: '10,000 步', value: '10000' },
-          { label: '12,000 步', value: '12000' },
-          { label: '15,000 步', value: '15000' }
-        ]
-      },
-      {
-        type: 'toggle',
-        messageKey: 'ShowAlarm',
-        defaultValue: false,
-        label: '显示下一个闹钟 (FIT 页)'
       }
     ]
   },
@@ -1690,7 +1680,6 @@ var FxPreview = (function() {
         setShow(clayConfig.getItemByMessageKey('WxIcon'), hasWx);
         setShow(clayConfig.getItemByMessageKey('StepGoal'), hasFit);
         setShow(clayConfig.getItemByMessageKey('ShowAlarm'), hasFit);
-        setShow(clayConfig.getItemById('SecWeatherHealth'), hasWx || hasTrend || hasFit);
       }
       ['PageSlot1','PageSlot2','PageSlot3','PageSlot4'].forEach(function(k) {
         var it = clayConfig.getItemByMessageKey(k);
