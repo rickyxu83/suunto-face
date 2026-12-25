@@ -54,7 +54,10 @@ function makeLocale(cfg) {
     HourlyChime: cfg.HourlyChime,
     ChimeSound: cfg.ChimeSound,
     ChimeVolume: cfg.ChimeVolume,
+    ChimePreview: cfg.ChimePreview,
     TelConsent: cfg.TelConsent,
+    TelReset: cfg.TelReset,
+    batteryExport: cfg.batteryExport,
     powerRank: cfg.powerRank,
     privacy: cfg.privacy
   };
@@ -145,6 +148,9 @@ var I18N = {
       label: '报时音量',
       description: '作用于全部报时音效；保存并勾选试听即按新音量播放'
     },
+    ChimePreview: { label: "保存后在手表试听", description: "记住开关：之后每次保存都在手表试听所选音效" },
+    TelReset: { label: "保存时重置遥测代次", description: "保留手机历史记录；手表从新一代次重新统计，不覆写旧记录" },
+    batteryExport: {"section":"耗电遥测导出（仅侧载测试）","download":"下载 JSON","copy":"复制 JSON","share":"分享 JSON","show":"显示 / 全选 JSON","help":"若无法直接复制，请在下方 JSON 文本框使用系统全选 / 复制 / 分享。"},
     top1: '顶部左格',
     top2: '顶部中格',
     top3: '顶部右格',
@@ -282,6 +288,9 @@ powerRank: {
       label: '報時音量',
       description: '作用於全部報時音效；保存並勾選試聽即按新音量播放'
     },
+    ChimePreview: { label: "儲存後在手錶試聽", description: "記住開關：之後每次儲存都在手錶試聽所選音效" },
+    TelReset: { label: "儲存時重設遙測代次", description: "保留手機歷史記錄；手錶以新代次重新統計，不覆寫舊記錄" },
+    batteryExport: {"section":"耗電遙測匯出（僅側載測試）","download":"下載 JSON","copy":"複製 JSON","share":"分享 JSON","show":"顯示 / 全選 JSON","help":"若無法直接複製，請在下方 JSON 文字框使用系統全選 / 複製 / 分享。"},
     top1: '頂部左格',
     top2: '頂部中格',
     top3: '頂部右格',
@@ -419,6 +428,9 @@ powerRank: {
       label: 'Chime volume',
       description: 'Applies to all chime sounds; save with preview ticked to hear the new volume.'
     },
+    ChimePreview: { label: "Play on watch after saving", description: "Remembers the toggle: every later save plays the chosen sound on the watch." },
+    TelReset: { label: "Reset telemetry generation on save", description: "Phone history is kept; the watch starts a new generation without overwriting old records." },
+    batteryExport: {"section":"Power telemetry export (sideload only)","download":"Download JSON","copy":"Copy JSON","share":"Share JSON","show":"Show / Select JSON","help":"If direct copy is unavailable, use system Select All / Copy / Share on the JSON text box below."},
     top1: 'Top Left',
     top2: 'Top Center',
     top3: 'Top Right',
@@ -556,6 +568,9 @@ powerRank: {
       label: '時報音量',
       description: '全報時音に適用。試聴にチェックを付けて保存すると新しい音量で再生'
     },
+    ChimePreview: { label: "保存後に時計で試聴", description: "オン/オフを記憶。以後、保存するたびに時計で選択した音を試聴します" },
+    TelReset: { label: "保存時にテレメトリ世代をリセット", description: "スマホの履歴は保持し、時計は新しい世代で再集計します（古い記録は上書きしません）" },
+    batteryExport: {"section":"電力テレメトリ書き出し（サイドロードのみ）","download":"JSON をダウンロード","copy":"JSON をコピー","share":"JSON を共有","show":"JSON を表示 / 全選択","help":"直接コピーできない場合は、下の JSON 欄でシステムの全選択・コピー・共有をご利用ください。"},
     top1: '上部（左）',
     top2: '上部（中央）',
     top3: '上部（右）',
@@ -693,6 +708,9 @@ powerRank: {
       label: '정시 알림 음량',
       description: '모든 시보 소리에 적용. 미리 듣기 체크 후 저장하면 새 음량으로 재생'
     },
+    ChimePreview: { label: "저장 후 시계에서 미리 듣기", description: "스위치를 기억합니다. 이후 저장할 때마다 시계에서 선택한 소리를 재생합니다" },
+    TelReset: { label: "저장 시 텔레메트리 세대 초기화", description: "폰 기록은 유지하고 시계는 새 세대로 다시 집계합니다(기존 기록 덮어쓰지 않음)" },
+    batteryExport: {"section":"전력 텔레메트리 JSON(사이드로드 전용)","download":"JSON 다운로드","copy":"JSON 복사","share":"JSON 공유","show":"JSON 보기 / 전체 선택","help":"직접 복사할 수 없으면 아래 JSON 상자에서 시스템 전체 선택 / 복사 / 공유를 사용하세요."},
     top1: '상단 왼쪽',
     top2: '상단 가운데',
     top3: '상단 오른쪽',
@@ -830,6 +848,9 @@ powerRank: {
       label: 'Signalton-Lautstärke',
       description: 'Gilt für alle Stundentöne; mit Vorschau beim Speichern in neuer Lautstärke hören.'
     },
+    ChimePreview: { label: "Nach dem Speichern auf der Uhr anhören", description: "Merkt sich den Schalter: jeder spätere Speichervorgang spielt den gewählten Ton auf der Uhr ab." },
+    TelReset: { label: "Telemetrie-Generation beim Speichern zurücksetzen", description: "Verlauf auf dem Handy bleibt erhalten; die Uhr startet eine neue Generation ohne Überschreiben alter Daten." },
+    batteryExport: {"section":"Telemetrie-Export (nur Sideload)","download":"JSON herunterladen","copy":"JSON kopieren","share":"JSON teilen","show":"JSON anzeigen / auswählen","help":"Falls Kopieren nicht direkt geht, unten im JSON-Feld die Systemfunktionen Alles auswählen / Kopieren / Teilen nutzen."},
     top1: 'Oben links',
     top2: 'Oben Mitte',
     top3: 'Oben rechts',
@@ -927,7 +948,7 @@ powerRank: {
     IntroAnim: {
       label: 'Style d’animation',
       description: 'Modérée. Jouée une fois au retour ; désactivée = le plus économe.',
-      options: ['Arrêt', 'Pluie de pixels', 'Balayage radar', 'Damier', 'Poussière d\'étoiles', 'Verrou signal']
+      options: ['Arrêt', 'Balayage radar', 'Damier', 'Retour des étoiles', 'Verrou signal']
     },
     TimeFmt: {
       label: 'Format de l’heure',
@@ -969,6 +990,9 @@ powerRank: {
       label: 'Volume du carillon',
       description: 'S’applique à toutes les sonneries ; cochez l’écoute et enregistrez pour le nouveau volume.'
     },
+    ChimePreview: { label: "Écouter sur la montre après enregistrement", description: "Retient le réglage : chaque enregistrement suivant joue la sonnerie choisie sur la montre." },
+    TelReset: { label: "Réinitialiser la génération de télémétrie à l’enregistrement", description: "L’historique du téléphone est conservé ; la montre repart sur une nouvelle génération sans écraser les anciens relevés." },
+    batteryExport: {"section":"Export de télémétrie (sideload uniquement)","download":"Télécharger JSON","copy":"Copier JSON","share":"Partager JSON","show":"Afficher / sélectionner JSON","help":"Si la copie directe échoue, utilisez Sélectionner tout / Copier / Partager du système dans le champ JSON ci-dessous."},
     top1: 'Haut gauche',
     top2: 'Haut centre',
     top3: 'Haut droite',
@@ -1106,6 +1130,9 @@ powerRank: {
       label: 'Volumen del aviso',
       description: 'Aplica a todos los sonidos; guarda con la escucha marcada para oír el nuevo volumen.'
     },
+    ChimePreview: { label: "Reproducir en el reloj al guardar", description: "Recuerda el interruptor: cada guardado posterior reproduce el sonido elegido en el reloj." },
+    TelReset: { label: "Restablecer generación de telemetría al guardar", description: "Se conserva el historial del teléfono; el reloj inicia una nueva generación sin sobrescribir registros antiguos." },
+    batteryExport: {"section":"Exportar telemetría (solo sideload)","download":"Descargar JSON","copy":"Copiar JSON","share":"Compartir JSON","show":"Mostrar / seleccionar JSON","help":"Si no se puede copiar directamente, usa Seleccionar todo / Copiar / Compartir del sistema en el cuadro JSON inferior."},
     top1: 'Superior izquierda',
     top2: 'Superior centro',
     top3: 'Superior derecha',
@@ -1243,6 +1270,9 @@ powerRank: {
       label: 'Volume del segnale',
       description: 'Si applica a tutti i suoni; salva con l’anteprima spuntata per il nuovo volume.'
     },
+    ChimePreview: { label: "Ascolta sull’orologio dopo il salvataggio", description: "Ricorda l’interruttore: ogni salvataggio successivo riproduce il suono scelto sull’orologio." },
+    TelReset: { label: "Reimposta generazione telemetria al salvataggio", description: "La cronologia del telefono resta salvata; l’orologio avvia una nuova generazione senza sovrascrivere i vecchi dati." },
+    batteryExport: {"section":"Esportazione telemetria (solo sideload)","download":"Scarica JSON","copy":"Copia JSON","share":"Condividi JSON","show":"Mostra / seleziona JSON","help":"Se la copia diretta non è disponibile, usa Seleziona tutto / Copia / Condividi del sistema nella casella JSON qui sotto."},
     top1: 'In alto a sinistra',
     top2: 'In alto al centro',
     top3: 'In alto a destra',
@@ -1380,6 +1410,9 @@ powerRank: {
       label: 'Volume do aviso',
       description: 'Aplica-se a todos os sons; guarde com a audição marcada para ouvir o novo volume.'
     },
+    ChimePreview: { label: "Ouvir no relógio após guardar", description: "Lembra o interruptor: cada gravação seguinte toca o som escolhido no relógio." },
+    TelReset: { label: "Repor geração da telemetria ao guardar", description: "O histórico do telemóvel é mantido; o relógio inicia uma nova geração sem substituir registos antigos." },
+    batteryExport: {"section":"Exportação de telemetria (apenas sideload)","download":"Descarregar JSON","copy":"Copiar JSON","share":"Partilhar JSON","show":"Mostrar / selecionar JSON","help":"Se não for possível copiar diretamente, use Selecionar tudo / Copiar / Partilhar do sistema na caixa JSON abaixo."},
     top1: 'Topo esquerda',
     top2: 'Topo centro',
     top3: 'Topo direita',
@@ -1517,6 +1550,9 @@ powerRank: {
       label: 'Signaalvolume',
       description: 'Geldt voor alle uursignalen; bewaar met voorbeluisteren aan voor het nieuwe volume.'
     },
+    ChimePreview: { label: "Op horloge afspelen na opslaan", description: "Onthoudt de schakelaar: elke latere keer opslaan speelt het gekozen geluid af op de klok." },
+    TelReset: { label: "Telemetrie-generatie resetten bij opslaan", description: "Telefoongeschiedenis blijft bewaard; het horloge start een nieuwe generatie zonder oude gegevens te overschrijven." },
+    batteryExport: {"section":"Telemetrie-export (alleen sideload)","download":"JSON downloaden","copy":"JSON kopiëren","share":"JSON delen","show":"JSON tonen / selecteren","help":"Als direct kopiëren niet lukt, gebruik in het JSON-veld hieronder Alles selecteren / Kopiëren / Delen van het systeem."},
     top1: 'Linksboven',
     top2: 'Middenboven',
     top3: 'Rechtsboven',
@@ -1654,6 +1690,9 @@ powerRank: {
       label: 'Громкость сигнала',
       description: 'Действует на все звуки; сохраните с прослушиванием, чтобы услышать новую громкость.'
     },
+    ChimePreview: { label: "Прослушать на часах после сохранения", description: "Запоминает переключатель: каждое следующее сохранение воспроизводит выбранный звук на часах." },
+    TelReset: { label: "Сбросить поколение телеметрии при сохранении", description: "История на телефоне сохраняется; часы начинают новое поколение, не перезаписывая старые записи." },
+    batteryExport: {"section":"Экспорт телеметрии (только sideload)","download":"Скачать JSON","copy":"Копировать JSON","share":"Поделиться JSON","show":"Показать / выбрать JSON","help":"Если копирование недоступно, используйте системные команды Выбрать всё / Копировать / Поделиться в поле JSON ниже."},
     top1: 'Верх слева',
     top2: 'Верх по центру',
     top3: 'Верх справа',
@@ -1791,6 +1830,9 @@ powerRank: {
       label: 'Kellosoiton voimakkuus',
       description: 'Vaikuttaa kaikkiin ääniin; tallenna esikatselu päällä kuullaksesi uuden äänenvoimakkuuden.'
     },
+    ChimePreview: { label: "Kuuntele kellossa tallennuksen jälkeen", description: "Muistaa kytkimen: jokainen myöhempi tallennus toistaa valitun äänen kelloon." },
+    TelReset: { label: "Nollaa telemetrian sukupolvi tallennuksella", description: "Puhelimen historia säilyy; kello aloittaa uuden sukupolven kirjoittamatta vanhoja tietoja yli." },
+    batteryExport: {"section":"Telemetrian vienti (vain sideload)","download":"Lataa JSON","copy":"Kopioi JSON","share":"Jaa JSON","show":"Näytä / valitse JSON","help":"Jos suora kopiointi ei onnistu, käytä alla olevassa JSON-kentässä järjestelmän kaiken valintaa / kopiointia / jakamista."},
     top1: 'Ylhäällä vasen',
     top2: 'Ylhäällä keski',
     top3: 'Ylhäällä oikea',
@@ -1928,6 +1970,9 @@ powerRank: {
       label: 'Głośność sygnału',
       description: 'Dotyczy wszystkich dźwięków; zapisz z zaznaczonym odsłuchem, aby usłyszeć nową głośność.'
     },
+    ChimePreview: { label: "Odtwórz na zegarku po zapisaniu", description: "Zapamiętuje przełącznik: każdy kolejny zapis odtwarza wybrany dźwięk na zegarku." },
+    TelReset: { label: "Zresetuj generację telemetrii przy zapisie", description: "Historia na telefonie jest zachowywana; zegarek zaczyna nową generację bez nadpisywania starych rekordów." },
+    batteryExport: {"section":"Eksport telemetrii (tylko sideload)","download":"Pobierz JSON","copy":"Kopiuj JSON","share":"Udostępnij JSON","show":"Pokaż / zaznacz JSON","help":"Jeśli bezpośrednie kopiowanie nie działa, użyj opcji systemowych Zaznacz wszystko / Kopiuj / Udostępnij w polu JSON poniżej."},
     top1: 'Góra lewa',
     top2: 'Góra środek',
     top3: 'Góra prawa',

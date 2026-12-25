@@ -3614,7 +3614,7 @@ static void init(void) {
     s_health_subscribed = true;
   }
   apply_tap_settings();
-  APP_LOG(APP_LOG_LEVEL_INFO, "init: v0.9.42 smart=%d mode=%d angle=%d", (int)s_smart_light, raise_mode(), s_view_angle);
+  APP_LOG(APP_LOG_LEVEL_INFO, "init: v0.9.43 smart=%d mode=%d angle=%d", (int)s_smart_light, raise_mode(), s_view_angle);
   if (s_bmode == BMODE_ROTATE && s_active_n > 1) {
     s_rot_timer = app_timer_register(rotate_interval_ms(), rotate_callback, NULL);
   }

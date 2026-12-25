@@ -1223,6 +1223,23 @@ var FxPreview = (function() {
   // 2026-12-25 徐令：耗电标签不写死典型值。mountPowerRank 算出实测估算后
   // 更新全部 tier 徽章；未开遥测/数据陈旧/不足时显示 ~?。
   var tierBadgeEstimate = null;
+  var expDomRefs = null;
+  var mountPowerRankFn = function() {};
+  function refreshBatteryExportLabels() {
+    var all = clayConfig.meta && clayConfig.meta.userData && clayConfig.meta.userData.i18n || {};
+    var dict = all[currentLang] || all.en || {};
+    var enBe = (all.en && all.en.batteryExport) || {};
+    var be = dict.batteryExport || enBe;
+    var pickBe = function(k) { return pick(be[k], enBe[k]); };
+    var beSec = clayConfig.getItemById && clayConfig.getItemById('SecBatteryTelemetry');
+    if (beSec && pickBe('section')) beSec.set(pickBe('section'));
+    if (!expDomRefs) return;
+    if (pickBe('download')) expDomRefs.download.textContent = pickBe('download');
+    if (pickBe('copy')) expDomRefs.copy.textContent = pickBe('copy');
+    if (pickBe('share')) expDomRefs.share.textContent = pickBe('share');
+    if (pickBe('show')) expDomRefs.show.textContent = pickBe('show');
+    if (pickBe('help')) expDomRefs.help.textContent = pickBe('help');
+  }
   function isTelConsentOn() {
     var item = clayConfig.getItemByMessageKey('TelConsent');
     if (!item) return false;
@@ -1366,11 +1383,16 @@ var FxPreview = (function() {
     }
     syncPageSlots(currentLang);
     var pv = clayConfig.getItemById && clayConfig.getItemById('PrivacyNote');
-    if (pv && pv.$element && pv.$element[0] && dict.privacy) {
-      var pvContent = pv.$element[0].querySelector('div');
-      if (pvContent) pvContent.textContent = dict.privacy;
+    // PrivacyNote 是 text 组件（<p data-manipulator-target>，不是 div），用 Clay set() 更新；
+    // 旧代码 querySelector('div') 恒为 null 导致隐私/用途说明在非中文下一直留中文。
+    if (pv && dict.privacy) {
+      pv.set(dict.privacy);
     }
+    // 耗电排行文案也随语言重建（初次 AFTER_BUILD 时 mountPowerRank 在 applyLang 前跑，
+    // 旧代码 currentLang 仍是默认 zh 导致排行标题/提示在非中文下一直是中文）。
+    mountPowerRankFn();
     refreshTierBadges();
+    refreshBatteryExportLabels();
   }
 
   clayConfig.on(clayConfig.EVENTS.AFTER_BUILD, function() {
@@ -1426,6 +1448,8 @@ var FxPreview = (function() {
       help.style.cssText = 'display:none;font:12px monospace;margin:6px 0';
       help.textContent = 'WebView fallback: use system Select All / Copy / Share on the visible JSON.';
       root.appendChild(help);
+      expDomRefs = { download: download, copy: copy, share: share, show: show, help: help };
+      refreshBatteryExportLabels();
       var textArea = document.createElement('textarea');
       textArea.id = 'batteryTelemetryJsonText';
       textArea.readOnly = true;
@@ -1521,7 +1545,7 @@ var FxPreview = (function() {
         manualFallback('Ready for system Select All / Copy / Share.');
       });
     })();
-    (function mountPowerRank() {
+    mountPowerRankFn = function() {
       var item = clayConfig.getItemById('PowerRankBody');
       if (!item || !item.$element || !item.$element[0]) return;
       var root = item.$element[0];
@@ -1604,7 +1628,8 @@ var FxPreview = (function() {
         }(bar, pctW, head), 60);
       });
       root.appendChild(wrap);
-    })();
+    };
+    mountPowerRankFn();
     if (clayConfig.meta && clayConfig.meta.userData && clayConfig.meta.userData.isNewRound) {
       var t1 = clayConfig.getItemByMessageKey('Top1');
       var t2 = clayConfig.getItemByMessageKey('Top2');
@@ -2122,6 +2147,7 @@ var FxPreview = (function() {
     var langItem = clayConfig.getItemByMessageKey('Lang');
     if (!langItem) {
       syncPageSlots(currentLang);
+      mountPowerRankFn();
       setTimeout(setupDescTips, 50);
       return;
     }
