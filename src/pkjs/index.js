@@ -1502,11 +1502,35 @@ var FxPreview = (function() {
       var scale = 86400000 / spanMs;
       var ranked = MODEL.map(function(m) { return { id: m.id, v: m.calc(d) * scale }; })
         .sort(function(x, y) { return y.v - x.v; }).slice(0, 5);
-      list.innerHTML = ranked.map(function(r, i) {
+      // 条形图 + 入场动画（2026-12-25 徐令）：各行头部「序号 名称 ~%/天」，
+      // 条长按最大值归一，从 0 过渡到目标宽度，逐行错峰。
+      var maxV = ranked.length ? ranked[0].v : 1;
+      if (maxV <= 0) maxV = 1;
+      var wrap = document.createElement('div');
+      wrap.style.cssText = 'margin:6px 0;font:12px sans-serif;';
+      ranked.forEach(function(r, i) {
         var approx = r.v >= 1 ? r.v.toFixed(1) : r.v.toFixed(2);
-        return (i + 1) + '. ' + (rows[r.id] || r.id) + ' ~' + approx + '%' + perDay;
-      }).join('<br>');
-      root.appendChild(list);
+        var head = document.createElement('div');
+        head.style.cssText = 'display:flex;justify-content:space-between;opacity:0;transition:opacity .4s ease ' + (i * 120) + 'ms;';
+        var name = document.createElement('span');
+        name.textContent = (i + 1) + '. ' + (rows[r.id] || r.id);
+        var val = document.createElement('span');
+        val.textContent = '~' + approx + '%' + perDay;
+        val.style.cssText = 'font-weight:bold;';
+        head.appendChild(name); head.appendChild(val);
+        var track = document.createElement('div');
+        track.style.cssText = 'height:8px;background:rgba(128,128,128,0.18);border-radius:4px;margin:2px 0 8px;overflow:hidden;';
+        var bar = document.createElement('div');
+        var pctW = Math.max(2, Math.round(r.v / maxV * 100));
+        bar.style.cssText = 'height:100%;width:0;border-radius:4px;background:#2f7fd6;' +
+          'transition:width .8s cubic-bezier(.22,.8,.32,1) ' + (i * 120) + 'ms;';
+        track.appendChild(bar);
+        wrap.appendChild(head); wrap.appendChild(track);
+        setTimeout(function(b, w, h) {
+          return function() { b.style.width = w + '%'; h.style.opacity = '1'; };
+        }(bar, pctW, head), 60);
+      });
+      root.appendChild(wrap);
     })();
     if (clayConfig.meta && clayConfig.meta.userData && clayConfig.meta.userData.isNewRound) {
       var t1 = clayConfig.getItemByMessageKey('Top1');
