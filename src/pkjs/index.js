@@ -67,7 +67,7 @@ var clayConfig = [
         messageKey: 'ColorAccents',
         defaultValue: false,
         label: '彩色点缀',
-        description: '开启后为趋势图填充、趋势极值、状态图标、进度条与告警添加克制仪器配色，默认纯黑白'
+        description: '趋势、图标与进度条着色；关闭为纯黑白'
       },
       {
         type: 'radiogroup',
@@ -84,14 +84,14 @@ var clayConfig = [
         messageKey: 'ShowAmPm',
         defaultValue: true,
         label: '显示 AM/PM',
-        description: '仅 12 小时制下生效；关闭后大时间按无徽章宽度居中'
+        description: '仅 12 小时制生效'
       },
       {
         type: 'toggle',
         messageKey: 'Blink',
         defaultValue: false,
         label: '冒号闪烁',
-        description: '开启后屏幕每秒刷新一次，耗电明显增加'
+        description: '耗电。屏幕每秒刷新一次'
       },
       {
         type: 'select',
@@ -124,6 +124,31 @@ var clayConfig = [
           { label: '步数', value: '1' },
           { label: '心率', value: '2' }
         ]
+      },
+      {
+        type: 'select',
+        messageKey: 'IntroAnim',
+        id: 'IntroAnim',
+        defaultValue: '9',
+        label: '动画效果',
+        description: '适中。返回表盘时播放一次，关闭最省电',
+        options: [
+          { label: '关', value: '0' },
+          { label: '雷达扫描', value: '9' },
+          { label: '棋盘觉醒', value: '10' },
+          { label: '星尘归位', value: '14' },
+          { label: '信号锁定', value: '15' }
+        ]
+      }
+    ]
+  },
+  {
+    type: 'section',
+    items: [
+      {
+        type: 'heading',
+        id: 'SecPages',
+        defaultValue: '功能页'
       },
       {
         type: 'select',
@@ -221,7 +246,7 @@ var clayConfig = [
         messageKey: 'RotateSec',
         defaultValue: '30',  // v0.9.38 battery: was 8 s
         label: '轮询 / 自动返回间隔',
-        description: '间隔越短，屏幕刷新越频繁，耗电越高；30 秒及以上影响很小',
+        description: '适中。间隔越短越耗电，30 秒及以上影响小',
         options: [
           { label: '5 秒', value: '5' },
           { label: '8 秒', value: '8' },
@@ -244,21 +269,6 @@ var clayConfig = [
           { label: 'Sun 11/29（周几 月/日）', value: '5' }
         ]
       },
-      {
-        type: 'select',
-        messageKey: 'IntroAnim',
-        id: 'IntroAnim',
-        defaultValue: '9',
-        label: '动画效果',
-        description: '适中。返回表盘时播放一次，关闭最省电',
-        options: [
-          { label: '关', value: '0' },
-          { label: '雷达扫描', value: '9' },
-          { label: '棋盘觉醒', value: '10' },
-          { label: '星尘归位', value: '14' },
-          { label: '信号锁定', value: '15' }
-        ]
-      }
     ]
   },
   {
@@ -274,7 +284,7 @@ var clayConfig = [
         messageKey: 'SmartRaiseLight',
         defaultValue: true,
         label: '智能抬腕亮屏',
-        description: '耗电。抬腕自动亮屏；真正静止约 20 秒自动省电'
+        description: '耗电。抬腕自动亮屏；真正静止约 10 秒自动省电'
       },
       {
         type: 'select',
@@ -344,14 +354,14 @@ var clayConfig = [
         messageKey: 'HourlyChime',
         defaultValue: false,
         label: '整点报时',
-        description: '默认关闭。开启后每整点响一次，全天 24 小时（含夜间）均可报时，无固定夜间静默；若手表系统开启勿扰或全局静音，扬声器可能被系统静音（系统勿扰默认常为 22:00–07:00）。'
+        description: '整点响一次，全天 24 小时（含夜间）；系统勿扰/静音时可能被系统静音'
       },
       {
         type: 'select',
         messageKey: 'ChimeSound',
         defaultValue: '0',
         label: '报时音效',
-        description: '全部采用声音特征命名（不含品牌名，非品牌原声）。选音效时手机试听与手表一致参数',
+        description: '选音效即手机试听（与手表同参数）',
         options: [
           { label: '双响提示音', value: '0' },
           { label: '柔和提示音', value: '4' },
@@ -371,14 +381,14 @@ var clayConfig = [
         max: 100,
         step: 1,
         label: '报时音量',
-        description: '全局音量，作用于全部报时音效（0-100，默认 100）。保存后如勾选试听，手表即按新音量播放；系统勿扰或静音仍可能阻止发声。'
+        description: '作用于全部报时音效；保存并勾选试听即按新音量播放'
       },
       {
         type: 'toggle',
         messageKey: 'ChimePreview',
         defaultValue: false,
         label: '保存后在手表试听',
-        description: '开启状态会记住，无需每次重开：之后每次保存设置都在手表按当前音量试听所选音效，同音也可重听；不需要时关掉即可。整点报时关闭也可试听，系统静音或勿扰仍可能阻止发声。'
+        description: '记住开关：之后每次保存都在手表试听所选音效'
       }
     ]
   },
@@ -1877,14 +1887,64 @@ var FxPreview = (function() {
         });
       }
     }
+    // 描述问号化（2026-12-25 徐令）：描述文本默认隐藏，行内仅留耗电标签
+    // （省电/适中/耗电首句），点击 ? 图标展开/收起完整描述。applyLang 重设
+    // 文本后重跑本函数刷新 tier 徽章（幂等）。
+    var TIER_RE = /^(省电|省電|适中|適中|適度|耗电|耗電|Efficient|Moderate|High|Sparsam|Mittel|Hoch|Économe|Modérée|Élevée|Eficiente|Medio|Alto|Económico|Médio|Zuinig|Gemiddeld|Hoog|Экономно|Средне|Высокий|Säästävä|Keskitaso|Suuri|Oszczędnie|Średnie|Wysokie|절전|보통|고전력)\s*[。.．:：]?\s*/;
+    function setupDescTips() {
+      var comps = document.querySelectorAll('.component');
+      for (var ci = 0; ci < comps.length; ci++) {
+        var comp = comps[ci];
+        var desc = comp.querySelector('.description');
+        if (!desc) continue;
+        var m = desc.textContent.trim().match(TIER_RE);
+        var oldBtn = comp.querySelector('.tip-btn');
+        if (oldBtn) {
+          var badge0 = comp.querySelector('.tip-tier');
+          if (badge0) badge0.textContent = m ? '· ' + m[1] : '';
+          desc.style.display = 'none';
+          continue;
+        }
+        if (!desc.textContent.trim()) continue;
+        var labelEl = comp.querySelector('label') || comp;
+        var spanLabel = comp.querySelector('span.label');
+        if (m) {
+          var badge = document.createElement('span');
+          badge.className = 'tip-tier';
+          badge.textContent = '· ' + m[1];
+          badge.style.cssText = 'font-size:11px;opacity:0.65;font-weight:normal;margin-left:4px;';
+          (spanLabel || labelEl).appendChild(badge);
+        }
+        var btn = document.createElement('span');
+        btn.className = 'tip-btn';
+        btn.textContent = '?';
+        btn.style.cssText = 'margin-left:6px;font-size:11px;opacity:0.6;cursor:pointer;border:1px solid;border-radius:50%;padding:0 4px;';
+        labelEl.appendChild(btn);
+        desc.style.display = 'none';
+      }
+      if (!document._tipDelegate) {
+        document._tipDelegate = true;
+        document.addEventListener('click', function(e) {
+          var btn = e.target && e.target.closest ? e.target.closest('.tip-btn') : null;
+          if (!btn) return;
+          e.preventDefault(); e.stopPropagation();
+          var comp = btn.closest('.component');
+          var d = comp && comp.querySelector('.description');
+          if (d) d.style.display = d.style.display === 'none' ? '' : 'none';
+        });
+      }
+    }
     var langItem = clayConfig.getItemByMessageKey('Lang');
     if (!langItem) {
       syncPageSlots(currentLang);
+      setTimeout(setupDescTips, 50);
       return;
     }
     applyLang(langItem.get() || 'zh');
+    setTimeout(setupDescTips, 50);
     langItem.on('change', function() {
       applyLang(langItem.get() || 'zh');
+      setTimeout(setupDescTips, 50);
     });
     // v0.9.29 migration: legacy sensitivity tier 2 (Aggressive) -> mode 1
     var modeItem = clayConfig.getItemByMessageKey('RaiseSensitivity');

@@ -79,9 +79,10 @@ var I18N = {
     heading: '颂拓 Core Like 表盘设置',
     submit: '保存',
     sections: {
-        SecDisplay: '显示',
-        SecRaiseTap: '抬腕与敲击',
+        SecDisplay: '外观',
+        SecRaiseTap: '抬腕敲击',
         SecChime: '整点报时',
+          SecPages: '功能页',
       },
     Lang: {
       label: '菜单语言 / Menu Language',
@@ -93,7 +94,7 @@ var I18N = {
     },
     ColorAccents: {
       label: '彩色点缀',
-      description: '开启后为趋势图填充、趋势极值、状态图标、进度条与告警添加克制仪器配色，默认纯黑白'
+      description: '趋势、图标与进度条着色；关闭为纯黑白'
     },
     IntroAnim: {
       label: '动画效果',
@@ -106,11 +107,11 @@ var I18N = {
     },
     ShowAmPm: {
       label: '显示 AM/PM',
-      description: '仅 12 小时制下生效；关闭后大时间按无徽章宽度居中'
+      description: '仅 12 小时制生效'
     },
     SmartRaiseLight: {
       label: '智能抬腕亮屏',
-      description: '耗电。抬腕自动亮屏；真正静止约 20 秒自动省电'
+      description: '耗电。抬腕自动亮屏；真正静止约 10 秒自动省电'
     },
     RaiseSensitivity: { label: '抬腕模式',
       description: '「站坐+躺姿」夜间躺看也能亮；范围越大误亮越多、越耗电', options: ['站坐', '站坐+躺姿'] },
@@ -120,20 +121,20 @@ var I18N = {
     RespectQuietTime: { label: '勿扰时段不亮' },
     Blink: {
       label: '冒号闪烁',
-      description: '开启后屏幕每秒刷新一次，耗电明显增加'
+      description: '耗电。屏幕每秒刷新一次'
     },
     HourlyChime: {
       label: '整点报时',
-      description: '默认关闭。开启后每整点响一次，全天 24 小时（含夜间）均可报时，无固定夜间静默；若手表系统开启勿扰或全局静音，扬声器可能被系统静音（系统勿扰默认常为 22:00–07:00）。'
+      description: '整点响一次，全天 24 小时（含夜间）；系统勿扰/静音时可能被系统静音'
     },
     ChimeSound: {
       label: '报时音效',
-      description: '全部为声音特征命名（不含品牌名，非品牌原声）。选音效时手机试听参数与手表一致；只震动以手机震动代替',
+      description: '选音效即手机试听（与手表同参数）',
       options: ['双响提示音', '柔和提示音', '三连响', '清脆单响', '短促单音', '叮咚', '机械滴答', '只震动']
     },
     ChimeVolume: {
       label: '报时音量',
-      description: '全局音量，作用于全部报时音效（0–100，默认 100）；保存并勾选试听时手表按新音量播放'
+      description: '作用于全部报时音效；保存并勾选试听即按新音量播放'
     },
     top1: '顶部左格',
     top2: '顶部中格',
@@ -154,7 +155,7 @@ var I18N = {
     },
     RotateSec: {
       label: '轮询 / 自动返回间隔',
-      description: '间隔越短，屏幕刷新越频繁，耗电越高；30 秒及以上影响很小',
+      description: '适中。间隔越短越耗电，30 秒及以上影响小',
       options: ['5 秒', '8 秒', '15 秒', '30 秒', '60 秒']
     },
     BottomPage: {
@@ -197,9 +198,10 @@ var I18N = {
     heading: 'Suunto Core Like 錶面設定',
     submit: '儲存',
     sections: {
-        SecDisplay: '顯示',
-        SecRaiseTap: '抬腕與敲擊',
+        SecDisplay: '外觀',
+        SecRaiseTap: '抬腕敲擊',
         SecChime: '整點報時',
+          SecPages: '功能頁',
       },
     Lang: {
       label: '選單語言 / Menu Language',
@@ -211,7 +213,7 @@ var I18N = {
     },
     ColorAccents: {
       label: '彩色點綴',
-      description: '開啟後為趨勢圖填滿、極值標記、狀態圖示、進度條與警示增添克制儀器配色，預設純黑白'
+      description: '趨勢、圖示與進度條著色；關閉為純黑白'
     },
     IntroAnim: {
       label: '動畫效果',
@@ -224,11 +226,11 @@ var I18N = {
     },
     ShowAmPm: {
       label: '顯示 AM/PM',
-      description: '僅 12 小時制下生效；關閉後大時間依無徽章寬度置中'
+      description: '僅 12 小時制生效'
     },
     SmartRaiseLight: {
       label: '智慧抬腕亮屏',
-      description: '耗電。抬腕自動亮屏；真正靜止約 20 秒自動省電'
+      description: '耗電。抬腕自動亮屏；真正靜止約 10 秒自動省電'
     },
     RaiseSensitivity: { label: '抬腕模式',
       description: '「站坐+躺姿」夜間躺看也能亮；範圍越大誤亮越多、越耗電', options: ['站坐', '站坐+躺姿'] },
@@ -238,20 +240,20 @@ var I18N = {
     RespectQuietTime: { label: '勿擾時段不亮' },
     Blink: {
       label: '冒號閃爍',
-      description: '開啟後螢幕每秒更新一次，耗電明顯增加'
+      description: '耗電。螢幕每秒刷新一次'
     },
     HourlyChime: {
       label: '整點報時',
-      description: '預設關閉。開啟後每整點響一次，全天 24 小時（含夜間）均可報時，無固定夜間靜默；若手錶系統開啟勿擾或靜音，揚聲器可能被系統靜音（系統勿擾常為 22:00–07:00）。'
+      description: '整點響一次，全天 24 小時（含夜間）；系統勿擾/靜音時可能被系統靜音'
     },
     ChimeSound: {
       label: '報時音效',
-      description: '全部為聲音特徵命名（不含品牌名，非品牌原聲）。選音效時手機試聽參數與手錶一致；只震動以手機震動代替',
+      description: '選音效即手機試聽（與手錶同參數）',
       options: ['雙響提示音', '柔和提示音', '三連響', '清脆單響', '短促單音', '叮咚', '機械滴答', '只震動']
     },
     ChimeVolume: {
       label: '報時音量',
-      description: '全域音量，套用於全部報時音效（0–100，預設 100）；儲存並勾選試聽時手錶依新音量播放'
+      description: '作用於全部報時音效；保存並勾選試聽即按新音量播放'
     },
     top1: '頂部左格',
     top2: '頂部中格',
@@ -272,7 +274,7 @@ var I18N = {
     },
     RotateSec: {
       label: '輪換 / 自動返回間隔',
-      description: '間隔越短，螢幕更新越頻繁，耗電越高；30 秒及以上影響很小',
+      description: '適中。間隔越短越耗電，30 秒以上影響小',
       options: ['5 秒', '8 秒', '15 秒', '30 秒', '60 秒']
     },
     BottomPage: {
@@ -315,9 +317,10 @@ var I18N = {
     heading: 'Suunto Core Like Settings',
     submit: 'Save',
     sections: {
-        SecDisplay: 'Display',
+        SecDisplay: 'Appearance',
         SecRaiseTap: 'Raise & tap',
         SecChime: 'Hourly Chime',
+          SecPages: 'Pages',
       },
     Lang: {
       label: 'Menu Language',
@@ -329,7 +332,7 @@ var I18N = {
     },
     ColorAccents: {
       label: 'Color Accents',
-      description: 'Adds subtle instrument colors to trend area fill, trend markers, icons, progress bar, and alerts; monochrome by default.'
+      description: 'Colors trends, icons and progress bars; off = pure black & white.'
     },
     IntroAnim: {
       label: 'Animation Style',
@@ -342,11 +345,11 @@ var I18N = {
     },
     ShowAmPm: {
       label: 'Show AM/PM',
-      description: 'Only applies in 12-hour mode; when off, the time is centered without the badge'
+      description: 'Only applies in 12-hour mode.'
     },
     SmartRaiseLight: {
       label: 'Smart Raise Light',
-      description: 'High. Auto backlight on raise; auto-saves after ~20 s of stillness.'
+      description: 'High. Auto backlight on raise; auto-saves after ~10 s of stillness.'
     },
     RaiseSensitivity: { label: 'Raise Mode',
       description: '"Stand/sit + lying" also lights up when lying at night; wider range means more false wakes and more power.', options: ['Stand & Sit', 'Stand, Sit & Lying'] },
@@ -356,20 +359,20 @@ var I18N = {
     RespectQuietTime: { label: 'Respect Quiet Time' },
     Blink: {
       label: 'Blinking Colon',
-      description: 'When on, the screen refreshes every second — battery use increases noticeably.'
+      description: 'High. Refreshes the screen every second.'
     },
     HourlyChime: {
       label: 'Hourly Chime',
-      description: 'Off by default. Chimes every hour 24 hours a day (including at night) with no fixed night silence. If the watch OS Do Not Disturb (default often 22:00–07:00) or master mute is on, the system may mute the speaker.'
+      description: 'Chimes once per hour, 24 h a day including night; system DND/mute may silence it.'
     },
     ChimeSound: {
       label: 'Chime Sound',
-      description: 'All options use sound-style names with no brand labels (not brand originals). Preview parameters match the watch',
+      description: 'Picking a sound plays it on the phone (same parameters as the watch).',
       options: ['Double Beep Alert', 'Soft Alert Tone', 'Triple Beep', 'Crisp Single Beep', 'Short Single Beep', 'Ding-Dong', 'Mech Tick', 'Vibration Only']
     },
     ChimeVolume: {
       label: 'Chime volume',
-      description: 'Global volume for all chime sounds (0–100, default 100); with preview-on-save enabled, the watch plays at the new volume.'
+      description: 'Applies to all chime sounds; save with preview ticked to hear the new volume.'
     },
     top1: 'Top Left',
     top2: 'Top Center',
@@ -390,7 +393,7 @@ var I18N = {
     },
     RotateSec: {
       label: 'Rotate / Return Interval',
-      description: 'Shorter intervals refresh the screen more often and use more battery; 30s or longer has little impact.',
+      description: 'Moderate. Shorter intervals use more power; 30 s and up has little impact.',
       options: ['5 sec', '8 sec', '15 sec', '30 sec', '60 sec']
     },
     BottomPage: {
@@ -433,9 +436,10 @@ var I18N = {
     heading: 'Suunto Core Like 設定',
     submit: '保存',
     sections: {
-        SecDisplay: '表示',
-        SecRaiseTap: '手首上げとタップ',
+        SecDisplay: '外観',
+        SecRaiseTap: '手首上げ・タップ',
         SecChime: '時報',
+          SecPages: '機能ページ',
       },
     Lang: {
       label: 'メニュー言語 / Menu Language',
@@ -447,7 +451,7 @@ var I18N = {
     },
     ColorAccents: {
       label: 'カラーアクセント',
-      description: 'トレンド塗りつぶし、極値マーカー、アイコン、進捗バー、警告に控えめな計器カラーを追加します（標準はモノクロ）。'
+      description: 'トレンド・アイコン・進捗バーを着色。オフは白黒'
     },
     IntroAnim: {
       label: 'アニメーション効果',
@@ -460,11 +464,11 @@ var I18N = {
     },
     ShowAmPm: {
       label: 'AM/PM を表示',
-      description: '12時間制の場合のみ有効。オフ時はバッジなしの幅で中央配置'
+      description: '12時間制でのみ有効'
     },
     SmartRaiseLight: {
       label: 'スマート手首上げライト',
-      description: '消費電力高。手首を上げると自動点灯。約20秒の静止で自動節電'
+      description: '消費電力高。手首を上げると自動点灯。約10秒の静止で自動節電'
     },
     RaiseSensitivity: { label: '点灯モード',
       description: '「立位・座位＋横たわり」は夜間の寝姿勢でも点灯。範囲が広いほど誤点灯・消費増', options: ['立ち・座り', '立ち・座り・寝姿'] },
@@ -474,20 +478,20 @@ var I18N = {
     RespectQuietTime: { label: 'おやすみ時間は点灯しない' },
     Blink: {
       label: 'コロンの点滅',
-      description: 'オンにすると毎秒画面を更新するため、バッテリー消費が大幅に増えます。'
+      description: '消費電力高。画面を毎秒更新'
     },
     HourlyChime: {
       label: '時報',
-      description: '初期設定オフ。夜間含む24時間いつでも毎時に鳴ります（固定の夜間サイレントなし）。システムのおやすみモード（初期値22:00–07:00のことが多い）や消音設定中はスピーカーがミュートされます。'
+      description: '毎正時に1回、24時間（夜間含む）。システムのDND/消音で鳴らない場合あり'
     },
     ChimeSound: {
       label: '時報音',
-      description: 'すべて音の特徴名（ブランド名なし、ブランド原音ではありません）。試聴パラメータは時計と共通です',
+      description: '選択するとスマホで試聴（時計と同じパラメータ）',
       options: ['2連ビープ音', 'やわらかい提示音', '3連ビープ', 'クリアな単音', '短い単音', 'ピンポン', '機械式ティック', 'バイブのみ']
     },
     ChimeVolume: {
       label: '時報音量',
-      description: 'すべての時報音に適用される共通音量（0–100、既定 100）。保存時の試聴をオンにすると新しい音量で再生されます。'
+      description: '全報時音に適用。試聴にチェックを付けて保存すると新しい音量で再生'
     },
     top1: '上部（左）',
     top2: '上部（中央）',
@@ -508,7 +512,7 @@ var I18N = {
     },
     RotateSec: {
       label: '自動切替 / 復帰間隔',
-      description: '間隔が短いほど更新回数が増え消費電力が上がります。30秒以上なら影響はわずかです。',
+      description: '適度。間隔が短いほど消費増。30秒以上なら影響小',
       options: ['5秒', '8秒', '15秒', '30秒', '60秒']
     },
     BottomPage: {
@@ -551,9 +555,10 @@ var I18N = {
     heading: 'Suunto Core Like 설정',
     submit: '저장',
     sections: {
-        SecDisplay: '표시',
-        SecRaiseTap: '손목 들기와 탭',
+        SecDisplay: '외관',
+        SecRaiseTap: '손목 들기·탭',
         SecChime: '정시 알림',
+          SecPages: '기능 페이지',
       },
     Lang: {
       label: '메뉴 언어 / Menu Language',
@@ -565,7 +570,7 @@ var I18N = {
     },
     ColorAccents: {
       label: '컬러 포인트',
-      description: '트렌드 영역 채우기, 극값 표시, 아이콘, 진행률 바 및 경고에 절제된 계기판 색상을 추가합니다(기본은 흑백).'
+      description: '추세·아이콘·진행 막대 색상. 끄면 흑백'
     },
     IntroAnim: {
       label: '애니메이션 효과',
@@ -578,11 +583,11 @@ var I18N = {
     },
     ShowAmPm: {
       label: 'AM/PM 표시',
-      description: '12시간제에서만 적용. 끄면 배지 없는 너비로 가운데 정렬'
+      description: '12시간제에서만 적용'
     },
     SmartRaiseLight: {
       label: '스마트 손목 들기 라이트',
-      description: '고전력. 손목 들면 자동 켜짐. 약 20초 정지 시 자동 절전'
+      description: '고전력. 손목 들면 자동 켜짐. 약 10초 정지 시 자동 절전'
     },
     RaiseSensitivity: { label: '점등 모드',
       description: '「앉기/서기+눕기」는 누워서도 켜짐. 범위가 넓을수록 오점등·소모 증가', options: ['서기·앉기', '서기·앉기·눕기'] },
@@ -592,20 +597,20 @@ var I18N = {
     RespectQuietTime: { label: '방해금지 중 점등 안 함' },
     Blink: {
       label: '콜론 깜박임',
-      description: '켜면 매초 화면을 새로 고치므로 배터리 소모가 눈에 띄게 증가합니다.'
+      description: '고전력. 화면을 매초 새로 고침'
     },
     HourlyChime: {
       label: '정시 알림',
-      description: '기본 꺼짐. 밤을 포함한 24시간 모두 매시간 울립니다(고정 야간 무음 없음). 시계의 방해 금지(기본값 22:00–07:00인 경우 등) 또는 음소거가 켜져 있으면 시스템이 스피커를 무음 처리할 수 있습니다.'
+      description: '매 정각 1회, 24시간(야간 포함). 시스템 방해금지/음소거 시 무음 가능'
     },
     ChimeSound: {
       label: '알림음',
-      description: '모두 소리 특징명(브랜드명 없음, 브랜드 원음 아님). 미리듣기 값은 시계와 동일',
+      description: '선택 시 폰에서 미리 듣기(시계와 동일 파라미터)',
       options: ['2연음 알림음', '부드러운 알림음', '3연속음', '선명한 단음', '짧은 단음', '딩동', '기계식 틱', '진동만']
     },
     ChimeVolume: {
       label: '정시 알림 음량',
-      description: '모든 알림음에 적용되는 전역 음량(0–100, 기본값 100). 저장 후 듣기를 켜면 새 음량으로 재생됩니다.'
+      description: '모든 시보 소리에 적용. 미리 듣기 체크 후 저장하면 새 음량으로 재생'
     },
     top1: '상단 왼쪽',
     top2: '상단 가운데',
@@ -626,7 +631,7 @@ var I18N = {
     },
     RotateSec: {
       label: '순환 / 자동 복귀 간격',
-      description: '간격이 짧을수록 화면 갱신이 잦아 배터리 소모가 늘어납니다. 30초 이상은 영향이 거의 없습니다.',
+      description: '보통. 간격이 짧을수록 소모 증가. 30초 이상은 영향 적음',
       options: ['5초', '8초', '15초', '30초', '60초']
     },
     BottomPage: {
@@ -669,9 +674,10 @@ var I18N = {
     heading: 'Suunto Core Like Einstellungen',
     submit: 'Speichern',
     sections: {
-        SecDisplay: 'Anzeige',
+        SecDisplay: 'Design',
         SecRaiseTap: 'Anheben & Tippen',
         SecChime: 'Stündliches Zeichen',
+          SecPages: 'Seiten',
       },
     Lang: {
       label: 'Menüsprache / Menu Language',
@@ -683,7 +689,7 @@ var I18N = {
     },
     ColorAccents: {
       label: 'Farbakzente',
-      description: 'Fügt dezente Instrumentenfarben für Trendfläche, Extrempunkte, Symbole, Fortschrittsbalken und Warnungen hinzu; standardmäßig monochrom.'
+      description: 'Färbt Trends, Symbole und Fortschrittsbalken; aus = rein schwarz-weiß.'
     },
     IntroAnim: {
       label: 'Animationseffekt',
@@ -696,11 +702,11 @@ var I18N = {
     },
     ShowAmPm: {
       label: 'AM/PM anzeigen',
-      description: 'Nur im 12-Stunden-Format wirksam; bei Aus wird ohne Abzeichen zentriert'
+      description: 'Nur im 12-Stunden-Modus.'
     },
     SmartRaiseLight: {
       label: 'Smart Raise Light',
-      description: 'Hoch. Licht bei Anheben; nach ca. 20 s Ruhe automatisch sparsam.'
+      description: 'Hoch. Licht bei Anheben; nach ca. 10 s Ruhe automatisch sparsam.'
     },
     RaiseSensitivity: { label: 'Hebemodus',
       description: '„Stehen/Sitzen + Liegen“ leuchtet auch im Liegen; mehr Bereich = mehr Fehlauslösungen = mehr Verbrauch.', options: ['Stehen & Sitzen', 'Stehen, Sitzen & Liegen'] },
@@ -710,20 +716,20 @@ var I18N = {
     RespectQuietTime: { label: 'Bei Ruhezeit nicht leuchten' },
     Blink: {
       label: 'Blinkender Doppelpunkt',
-      description: 'Aktualisiert das Display jede Sekunde — erhöht den Akkuverbrauch spürbar.'
+      description: 'Hoch. Aktualisiert die Anzeige jede Sekunde.'
     },
     HourlyChime: {
       label: 'Stündliches Zeichen',
-      description: 'Standard aus. Läuft 24 Stunden täglich (auch nachts) jede Stunde, ohne feste Nachtruhe. Bei aktivem System-Nicht-stören-Modus (oft standard 22–7 Uhr) oder Stumm kann der Lautsprecher systemseitig stummgeschaltet sein.'
+      description: 'Schlägt jede volle Stunde, 24 h inkl. Nacht; System-Stummschaltung kann sie stumm schalten.'
     },
     ChimeSound: {
       label: 'Tonart',
-      description: 'Alle Optionen tragen reine Klangbeschreibungen ohne Markennamen (keine Markenoriginale). Gleiche Parameter für Vorschau und Uhr',
+      description: 'Auswahl spielt den Klang am Telefon (gleiche Parameter wie auf der Uhr).',
       options: ['Doppel-Signalton', 'Sanfter Hinweiston', 'Dreifachsignal', 'Klarer Einzelton', 'Kurzer Einzelton', 'Ding-Dong', 'Mechanisches Ticken', 'Nur Vibration']
     },
     ChimeVolume: {
       label: 'Signalton-Lautstärke',
-      description: 'Globale Lautstärke für alle Signaltöne (0–100, Standard 100); mit Hörprobe nach dem Speichern spielt die Uhr mit der neuen Lautstärke.'
+      description: 'Gilt für alle Stundentöne; mit Vorschau beim Speichern in neuer Lautstärke hören.'
     },
     top1: 'Oben links',
     top2: 'Oben Mitte',
@@ -744,7 +750,7 @@ var I18N = {
     },
     RotateSec: {
       label: 'Wechsel- / Rückkehrintervall',
-      description: 'Kürzere Intervalle aktualisieren häufiger und brauchen mehr Akku; ab 30 Sek. kaum Auswirkung.',
+      description: 'Mittel. Kürzere Intervalle verbrauchen mehr; ab 30 s kaum Einfluss.',
       options: ['5 Sek.', '8 Sek.', '15 Sek.', '30 Sek.', '60 Sek.']
     },
     BottomPage: {
@@ -789,9 +795,10 @@ var I18N = {
     raiseSensInfo0: 'Prudente : idéale debout et assis ; ne s\'allume pas allongé, quasi aucun déclenchement intempestif.',
     raiseSensInfo2: 'Agressive : s\'allume au moindre lever de poignet ; les mouvements de bras peuvent aussi la déclencher.',
     sections: {
-        SecDisplay: 'Affichage',
-        SecRaiseTap: 'Geste et tapotement',
+        SecDisplay: 'Apparence',
+        SecRaiseTap: 'Lever & taper',
         SecChime: 'Carillon horaire',
+          SecPages: 'Pages',
       },
     Lang: {
       label: 'Langue du menu / Menu Language',
@@ -803,7 +810,7 @@ var I18N = {
     },
     ColorAccents: {
       label: 'Touches de couleur',
-      description: 'Ajoute des couleurs d’instrument sobres au graphique de tendance, marqueurs, icônes, barre de progression et alertes ; monochrome par défaut.'
+      description: 'Colore tendances, icônes et barres de progression ; désactivé = noir et blanc pur.'
     },
     IntroAnim: {
       label: 'Style d’animation',
@@ -816,11 +823,11 @@ var I18N = {
     },
     ShowAmPm: {
       label: 'Afficher AM/PM',
-      description: 'Actif uniquement au format 12 h ; sinon l’heure est centrée sans badge'
+      description: 'Uniquement en format 12 h.'
     },
     SmartRaiseLight: {
       label: 'Éclairage intelligent au poignet',
-      description: 'Élevée. Allumage au lever du poignet ; économie auto après ~20 s d’immobilité.'
+      description: 'Élevée. Allumage au lever du poignet ; économie auto après ~10 s d’immobilité.'
     },
     RaiseSensitivity: { label: 'Mode de lever',
       description: '« Debout/assis + allongé » s’allume aussi allongé ; plus la plage est large, plus il y a de faux allumages et de conso.', options: ['Debout & assis', 'Debout, assis & allongé'] },
@@ -830,20 +837,20 @@ var I18N = {
     RespectQuietTime: { label: 'Ne pas allumer en mode silencieux' },
     Blink: {
       label: 'Deux-points clignotants',
-      description: 'Rafraîchit l’écran chaque seconde — augmente sensiblement la consommation de batterie.'
+      description: 'Élevée. Rafraîchit l’écran chaque seconde.'
     },
     HourlyChime: {
       label: 'Carillon horaire',
-      description: 'Désactivé par défaut. Sonne chaque heure 24 h/24, la nuit comprise, sans silence nocturne fixe. Si le mode Ne pas déranger système (souvent 22h–7h) ou la sourdine est actif, le système peut couper le haut-parleur.'
+      description: 'Sonnerie à chaque heure, 24 h/24, nuit comprise ; ne pas déranger/muet peut la couper.'
     },
     ChimeSound: {
       label: 'Son du carillon',
-      description: 'Toutes les options décrivent le son sans nom de marque (pas l’original de marque). Aperçu identique à la montre',
+      description: 'Choisir un son le joue sur le téléphone (mêmes paramètres que la montre).',
       options: ['Double bip d’alerte', 'Son doux', 'Triple bip', 'Bip simple net', 'Bip court', 'Ding-dong', 'Tic mécanique', 'Vibration seule']
     },
     ChimeVolume: {
       label: 'Volume du carillon',
-      description: 'Volume global pour tous les sons du carillon (0–100, défaut 100) ; avec l’écoute après enregistrement, la montre joue au nouveau volume.'
+      description: 'S’applique à toutes les sonneries ; cochez l’écoute et enregistrez pour le nouveau volume.'
     },
     top1: 'Haut gauche',
     top2: 'Haut centre',
@@ -864,7 +871,7 @@ var I18N = {
     },
     RotateSec: {
       label: 'Intervalle de rotation / retour',
-      description: 'Des intervalles courts rafraîchissent plus souvent et consomment davantage ; 30 s ou plus ont peu d’impact.',
+      description: 'Modérée. Intervalles courts = plus de conso ; au-delà de 30 s, impact faible.',
       options: ['5 s', '8 s', '15 s', '30 s', '60 s']
     },
     BottomPage: {
@@ -907,9 +914,10 @@ var I18N = {
     heading: 'Ajustes de Suunto Core Like',
     submit: 'Guardar',
     sections: {
-        SecDisplay: 'Pantalla',
-        SecRaiseTap: 'Gesto y toques',
+        SecDisplay: 'Apariencia',
+        SecRaiseTap: 'Levantar y tocar',
         SecChime: 'Aviso de hora',
+          SecPages: 'Páginas',
       },
     Lang: {
       label: 'Idioma del menú / Menu Language',
@@ -921,7 +929,7 @@ var I18N = {
     },
     ColorAccents: {
       label: 'Acentos de color',
-      description: 'Añade colores sobrios de instrumento al relleno de tendencia, extremos, iconos, barra de progreso y alertas; monocromo por defecto.'
+      description: 'Colorea tendencias, iconos y barras de progreso; apagado = blanco y negro puro.'
     },
     IntroAnim: {
       label: 'Estilo de animación',
@@ -934,11 +942,11 @@ var I18N = {
     },
     ShowAmPm: {
       label: 'Mostrar AM/PM',
-      description: 'Solo en formato de 12 horas; al desactivar, la hora se centra sin insignia'
+      description: 'Solo en formato de 12 h.'
     },
     SmartRaiseLight: {
       label: 'Luz inteligente al girar la muñeca',
-      description: 'Alto. Luz al levantar la muñeca; ahorro auto tras ~20 s quieto.'
+      description: 'Alto. Luz al levantar la muñeca; ahorro auto tras ~10 s quieto.'
     },
     RaiseSensitivity: { label: 'Modo de elevación',
       description: '«De pie/sentado + tumbado» también se enciende tumbado; más rango = más falsos encendidos y más consumo.', options: ['De pie y sentado', 'De pie, sentado y tumbado'] },
@@ -948,20 +956,20 @@ var I18N = {
     RespectQuietTime: { label: 'No encender en modo no molestar' },
     Blink: {
       label: 'Dos puntos parpadeantes',
-      description: 'Actualiza la pantalla cada segundo; aumenta notablemente el consumo de batería.'
+      description: 'Alto. Actualiza la pantalla cada segundo.'
     },
     HourlyChime: {
       label: 'Aviso de hora',
-      description: 'Desactivado por defecto. Suena cada hora 24 h al día (también de noche), sin silencio nocturno fijo. Si el No molestar del sistema (a menudo 22:00–07:00) o el silencio está activos, el sistema puede silenciar el altavoz.'
+      description: 'Suena una vez por hora, 24 h incluida la noche; no molestar/silencio puede silenciarla.'
     },
     ChimeSound: {
       label: 'Sonido del aviso',
-      description: 'Todas las opciones usan nombres descriptivos del sonido sin marcas (no originales de marca). Mismos parámetros de vista previa',
+      description: 'Al elegir un sonido suena en el teléfono (mismos parámetros que el reloj).',
       options: ['Doble pitido', 'Sonido suave', 'Triple bip', 'Bip nítido', 'Bip corto', 'Ding-dong', 'Tic mecánico', 'Solo vibración']
     },
     ChimeVolume: {
       label: 'Volumen del aviso',
-      description: 'Volumen global para todos los sonidos del aviso (0–100, predeterminado 100); con la escucha al guardar, el reloj suena con el nuevo volumen.'
+      description: 'Aplica a todos los sonidos; guarda con la escucha marcada para oír el nuevo volumen.'
     },
     top1: 'Superior izquierda',
     top2: 'Superior centro',
@@ -982,7 +990,7 @@ var I18N = {
     },
     RotateSec: {
       label: 'Intervalo de rotación / retorno',
-      description: 'Intervalos más cortos actualizan más y gastan más batería; 30 s o más apenas influyen.',
+      description: 'Medio. Intervalos cortos consumen más; desde 30 s el impacto es mínimo.',
       options: ['5 s', '8 s', '15 s', '30 s', '60 s']
     },
     BottomPage: {
@@ -1025,9 +1033,10 @@ var I18N = {
     heading: 'Impostazioni Suunto Core Like',
     submit: 'Salva',
     sections: {
-        SecDisplay: 'Visualizzazione',
-        SecRaiseTap: 'Gesto e tocchi',
+        SecDisplay: 'Aspetto',
+        SecRaiseTap: 'Solleva e tocca',
         SecChime: 'Segnalazione oraria',
+          SecPages: 'Pagine',
       },
     Lang: {
       label: 'Lingua del menu / Menu Language',
@@ -1039,7 +1048,7 @@ var I18N = {
     },
     ColorAccents: {
       label: 'Accenti colore',
-      description: 'Aggiunge colori strumento discreti a grafico trend, estremi, icone, barra di avanzamento e avvisi; monocromatico di default.'
+      description: 'Colora tendenze, icone e barre di avanzamento; disattivo = bianco e nero puro.'
     },
     IntroAnim: {
       label: 'Stile animazione',
@@ -1052,11 +1061,11 @@ var I18N = {
     },
     ShowAmPm: {
       label: 'Mostra AM/PM',
-      description: 'Solo nel formato 12 ore; se disattivato, l’ora è centrata senza badge'
+      description: 'Solo in formato 12 ore.'
     },
     SmartRaiseLight: {
       label: 'Luce intelligente al polso',
-      description: 'Alto. Luce al sollevamento del polso; risparmio automatico dopo ~20 s di immobilità.'
+      description: 'Alto. Luce al sollevamento del polso; risparmio automatico dopo ~10 s di immobilità.'
     },
     RaiseSensitivity: { label: 'Modalità di sollevamento',
       description: '«In piedi/seduti + sdraiati» si accende anche da sdraiati; più ampio = più accensioni false e più consumo.', options: ['In piedi e seduti', 'In piedi, seduti e sdraiati'] },
@@ -1066,20 +1075,20 @@ var I18N = {
     RespectQuietTime: { label: 'Non accendere in modalità silenziosa' },
     Blink: {
       label: 'Due punti lampeggianti',
-      description: 'Aggiorna lo schermo ogni secondo — aumenta sensibilmente il consumo della batteria.'
+      description: 'Alto. Aggiorna lo schermo ogni secondo.'
     },
     HourlyChime: {
       label: 'Segnalazione oraria',
-      description: 'Spento di default. Suona ogni ora 24 ore su 24 (anche di notte), senza silenzio notturno fisso. Se Non disturbare di sistema (spesso 22:00–07:00) o silenzioso sono attivi, il sistema può mutare l’altoparlante.'
+      description: 'Suona una volta all’ora, 24 h notte inclusa; non disturbare/muto può silenziarla.'
     },
     ChimeSound: {
       label: 'Suono',
-      description: 'Tutte le opzioni descrivono il suono senza nomi di marchi (non originali). Anteprima con gli stessi parametri dell’orologio',
+      description: 'La scelta riproduce il suono sul telefono (stessi parametri dell’orologio).',
       options: ['Doppio segnale', 'Suono morbido', 'Triplo bip', 'Bip nitido', 'Bip corto', 'Din-dong', 'Tic meccanico', 'Solo vibrazione']
     },
     ChimeVolume: {
       label: 'Volume del segnale',
-      description: 'Volume globale per tutti i suoni del segnale orario (0–100, predefinito 100); con l’ascolto al salvataggio, l’orologio suona al nuovo volume.'
+      description: 'Si applica a tutti i suoni; salva con l’anteprima spuntata per il nuovo volume.'
     },
     top1: 'In alto a sinistra',
     top2: 'In alto al centro',
@@ -1100,7 +1109,7 @@ var I18N = {
     },
     RotateSec: {
       label: 'Intervallo rotazione / ritorno',
-      description: 'Intervalli più brevi aggiornano più spesso e consumano di più; da 30 s in su l’impatto è minimo.',
+      description: 'Medio. Intervalli più brevi consumano di più; da 30 s impatto minimo.',
       options: ['5 sec', '8 sec', '15 sec', '30 sec', '60 sec']
     },
     BottomPage: {
@@ -1143,9 +1152,10 @@ var I18N = {
     heading: 'Configurações Suunto Core Like',
     submit: 'Salvar',
     sections: {
-        SecDisplay: 'Exibição',
-        SecRaiseTap: 'Gesto e toques',
+        SecDisplay: 'Aparência',
+        SecRaiseTap: 'Levantar e tocar',
         SecChime: 'Aviso de hora cheia',
+          SecPages: 'Páginas',
       },
     Lang: {
       label: 'Idioma do menu / Menu Language',
@@ -1157,7 +1167,7 @@ var I18N = {
     },
     ColorAccents: {
       label: 'Detalhes em cor',
-      description: 'Adiciona cores sutis de instrumento ao gráfico de tendência, marcadores, ícones, barra de progresso e alertas; monocromático por padrão.'
+      description: 'Colore tendências, ícones e barras de progresso; desligado = preto e branco puro.'
     },
     IntroAnim: {
       label: 'Estilo da animação',
@@ -1170,11 +1180,11 @@ var I18N = {
     },
     ShowAmPm: {
       label: 'Mostrar AM/PM',
-      description: 'Apenas no formato de 12 horas; ao desativar, a hora é centrada sem o distintivo'
+      description: 'Apenas no formato de 12 h.'
     },
     SmartRaiseLight: {
       label: 'Luz inteligente ao levantar o pulso',
-      description: 'Alto. Luz ao levantar o pulso; poupança automática após ~20 s parado.'
+      description: 'Alto. Luz ao levantar o pulso; poupança automática após ~10 s parado.'
     },
     RaiseSensitivity: { label: 'Modo de levantar',
       description: '«De pé/sentado + deitado» também acende deitado; mais alcance = mais ativações falsas e mais consumo.', options: ['Em pé e sentado', 'Em pé, sentado e deitado'] },
@@ -1184,20 +1194,20 @@ var I18N = {
     RespectQuietTime: { label: 'Não acender em modo silencioso' },
     Blink: {
       label: 'Dois-pontos piscando',
-      description: 'Atualiza a tela a cada segundo — aumenta visivelmente o consumo de bateria.'
+      description: 'Alto. Atualiza o ecrã a cada segundo.'
     },
     HourlyChime: {
       label: 'Aviso de hora cheia',
-      description: 'Desligado por padrão. Toca a cada hora 24 horas por dia (inclusive à noite), sem silêncio noturno fixo. Se o Não perturbar do sistema (muitas vezes 22:00–07:00) ou o silêncio estiver ativo, o sistema pode silenciar o altifalante.'
+      description: 'Toca uma vez por hora, 24 h incluindo a noite; não incomodar/sem som pode silenciá-la.'
     },
     ChimeSound: {
       label: 'Som do aviso',
-      description: 'Todas as opções descrevem o som sem marcas (não originais). Mesmos parâmetros de pré-escuta',
+      description: 'Ao escolher, o som toca no telemóvel (mesmos parâmetros do relógio).',
       options: ['Sinal duplo', 'Som suave', 'Três bipes', 'Bipe nítido', 'Bipe curto', 'Ding-dong', 'Tique mecânico', 'Só vibração']
     },
     ChimeVolume: {
       label: 'Volume do aviso',
-      description: 'Volume global para todos os sons do aviso (0–100, padrão 100); com a audição ao salvar, o relógio toca no novo volume.'
+      description: 'Aplica-se a todos os sons; guarde com a audição marcada para ouvir o novo volume.'
     },
     top1: 'Topo esquerda',
     top2: 'Topo centro',
@@ -1218,7 +1228,7 @@ var I18N = {
     },
     RotateSec: {
       label: 'Intervalo de rotação / retorno',
-      description: 'Intervalos menores atualizam mais e gastam mais bateria; 30 s ou mais têm pouco impacto.',
+      description: 'Médio. Intervalos curtos consomem mais; a partir de 30 s o impacto é pequeno.',
       options: ['5 seg', '8 seg', '15 seg', '30 seg', '60 seg']
     },
     BottomPage: {
@@ -1261,9 +1271,10 @@ var I18N = {
     heading: 'Suunto Core Like Instellingen',
     submit: 'Opslaan',
     sections: {
-        SecDisplay: 'Weergave',
-        SecRaiseTap: 'Pols & tikken',
+        SecDisplay: 'Uiterlijk',
+        SecRaiseTap: 'Pols & tik',
         SecChime: 'Uurlijkse melding',
+          SecPages: 'Pagina\'s',
       },
     Lang: {
       label: 'Menutaal / Menu Language',
@@ -1275,7 +1286,7 @@ var I18N = {
     },
     ColorAccents: {
       label: 'Kleuraccenten',
-      description: 'Voegt subtiele instrumentkleuren toe aan trendvlak, uitersten, pictogrammen, voortgangsbalk en meldingen; standaard zwart-wit.'
+      description: 'Kleurt trends, pictogrammen en voortgangsbalken; uit = puur zwart-wit.'
     },
     IntroAnim: {
       label: 'Animatiestijl',
@@ -1288,11 +1299,11 @@ var I18N = {
     },
     ShowAmPm: {
       label: 'AM/PM weergeven',
-      description: 'Alleen bij 12-uursweergave; bij uit wordt de tijd zonder badge gecentreerd'
+      description: 'Alleen in 12-uursmodus.'
     },
     SmartRaiseLight: {
       label: 'Slimme polslicht',
-      description: 'Hoog. Licht aan bij polsheffen; bespaart automatisch na ~20 s stilte.'
+      description: 'Hoog. Licht aan bij polsheffen; bespaart automatisch na ~10 s stilte.'
     },
     RaiseSensitivity: { label: 'Hefmodus',
       description: '„Staan/zitten + liggen” licht ook liggend op; groter bereik = meer valse activeringen en verbruik.', options: ['Staan & zitten', 'Staan, zitten & liggen'] },
@@ -1302,20 +1313,20 @@ var I18N = {
     RespectQuietTime: { label: 'Niet oplichten tijdens stille tijd' },
     Blink: {
       label: 'Knipperende dubbele punt',
-      description: 'Ververst het scherm elke seconde — verhoogt het batterijverbruik merkbaar.'
+      description: 'Hoog. Ververst het scherm elke seconde.'
     },
     HourlyChime: {
       label: 'Uurlijkse melding',
-      description: 'Standaard uit. Piept elk uur 24 uur per dag (ook ’s nachts), zonder vaste nachtstilte. Bij systeem Niet storen (vaak 22:00–07:00) of dempen kan het systeem de luidspreker muten.'
+      description: 'Klinkt elk heel uur, 24 u incl. nacht; niet-storen/dempen kan het stillen.'
     },
     ChimeSound: {
       label: 'Meldingstoon',
-      description: 'Alle opties beschrijven het geluid zonder merknamen (geen merkorigineel). Zelfde voorproefparameters',
+      description: 'Kiezen speelt het geluid op de telefoon (zelfde parameters als het horloge).',
       options: ['Dubbel signaal', 'Zacht signaal', 'Drievoudige piep', 'Helder enkel signaal', 'Korte piep', 'Ding-dong', 'Mechanische tik', 'Alleen trillen']
     },
     ChimeVolume: {
       label: 'Signaalvolume',
-      description: 'Algemeen volume voor alle signaaltonen (0–100, standaard 100); met beluisteren na opslaan speelt het horloge op het nieuwe volume.'
+      description: 'Geldt voor alle uursignalen; bewaar met voorbeluisteren aan voor het nieuwe volume.'
     },
     top1: 'Linksboven',
     top2: 'Middenboven',
@@ -1336,7 +1347,7 @@ var I18N = {
     },
     RotateSec: {
       label: 'Wissel- / terugkeerinterval',
-      description: 'Kortere intervallen verversen vaker en gebruiken meer batterij; 30 sec of langer heeft weinig invloed.',
+      description: 'Gemiddeld. Kortere intervallen verbruiken meer; vanaf 30 s nauwelijks effect.',
       options: ['5 sec', '8 sec', '15 sec', '30 sec', '60 sec']
     },
     BottomPage: {
@@ -1379,9 +1390,10 @@ var I18N = {
     heading: 'Настройки Suunto Core Like',
     submit: 'Сохранить',
     sections: {
-        SecDisplay: 'Экран',
-        SecRaiseTap: 'Поднятие и касания',
+        SecDisplay: 'Оформление',
+        SecRaiseTap: 'Подъём и тап',
         SecChime: 'Сигнал каждый час',
+          SecPages: 'Страницы',
       },
     Lang: {
       label: 'Язык меню / Menu Language',
@@ -1393,7 +1405,7 @@ var I18N = {
     },
     ColorAccents: {
       label: 'Цветовые акценты',
-      description: 'Добавляет сдержанные приборные цвета для заливки тренда, экстремумов, значков, шкалы прогресса и предупреждений; по умолчанию монохром.'
+      description: 'Окрашивает тренды, значки и полосы прогресса; выкл. — ч/б.'
     },
     IntroAnim: {
       label: 'Эффект анимации',
@@ -1406,11 +1418,11 @@ var I18N = {
     },
     ShowAmPm: {
       label: 'Показывать AM/PM',
-      description: 'Действует только в 12-часовом формате; при отключении время центрируется без значка'
+      description: 'Только в 12-часовом формате.'
     },
     SmartRaiseLight: {
       label: 'Умная подсветка при взгляде',
-      description: 'Высокий. Подсветка при поднятии; экономия после ~20 с неподвижности.'
+      description: 'Высокий. Подсветка при поднятии; экономия после ~10 с неподвижности.'
     },
     RaiseSensitivity: { label: 'Режим подъёма',
       description: '«Стоя/сидя + лёжа» включается и лёжа; шире диапазон — больше ложных включений и расхода.', options: ['Стоя и сидя', 'Стоя, сидя и лёжа'] },
@@ -1420,20 +1432,20 @@ var I18N = {
     RespectQuietTime: { label: 'Не включать в режиме покоя' },
     Blink: {
       label: 'Мигающее двоеточие',
-      description: 'Обновляет экран каждую секунду — заметно увеличивает расход батареи.'
+      description: 'Высокий. Обновляет экран каждую секунду.'
     },
     HourlyChime: {
       label: 'Сигнал каждый час',
-      description: 'По умолчанию выкл. Сигналит каждый час 24 ч в сутки, в том числе ночью, без фиксированной ночной тишины. При включённом системном «Не беспокоить» (часто 22:00–07:00) или беззвучном режиме система может глушить динамик.'
+      description: 'Звук каждый час, круглосуточно, включая ночь; «Не беспокоить»/без звука могут заглушить.'
     },
     ChimeSound: {
       label: 'Звук сигнала',
-      description: 'Все названия описывают тембр без брендов (не оригиналы брендов). Параметры прослушивания те же',
+      description: 'Выбор звука проигрывает его на телефоне (те же параметры, что на часах).',
       options: ['Двойной сигнал', 'Мягкий сигнал', 'Тройной сигнал', 'Чистый одиночный сигнал', 'Короткий сигнал', 'Дин-дон', 'Механический тик', 'Только вибрация']
     },
     ChimeVolume: {
       label: 'Громкость сигнала',
-      description: 'Общая громкость для всех звуков сигнала (0–100, по умолчанию 100); при прослушивании после сохранения часы играют с новой громкостью.'
+      description: 'Действует на все звуки; сохраните с прослушиванием, чтобы услышать новую громкость.'
     },
     top1: 'Верх слева',
     top2: 'Верх по центру',
@@ -1454,7 +1466,7 @@ var I18N = {
     },
     RotateSec: {
       label: 'Интервал смены / возврата',
-      description: 'Чем короче интервал, тем чаще обновление экрана и выше расход заряда; от 30 сек влияние минимально.',
+      description: 'Средне. Короче интервал — выше расход; от 30 с влияние мало.',
       options: ['5 сек', '8 сек', '15 сек', '30 сек', '60 сек']
     },
     BottomPage: {
@@ -1497,9 +1509,10 @@ var I18N = {
     heading: 'Suunto Core Like -asetukset',
     submit: 'Tallenna',
     sections: {
-        SecDisplay: 'Näyttö',
+        SecDisplay: 'Ulkoasu',
         SecRaiseTap: 'Nosto & napautus',
         SecChime: 'Tuntimerkki',
+          SecPages: 'Sivut',
       },
     Lang: {
       label: 'Valikon kieli / Menu Language',
@@ -1511,7 +1524,7 @@ var I18N = {
     },
     ColorAccents: {
       label: 'Värikorostukset',
-      description: 'Lisää hillityt mittarivärit trenditäyttöön, ääripisteisiin, kuvakkeisiin, edistymispalkkiin ja hälytyksiin; oletuksena mustavalkoinen.'
+      description: 'Värittää trendit, ikonit ja edistymispalkit; pois = puhdas mustavalko.'
     },
     IntroAnim: {
       label: 'Animaatiotyyli',
@@ -1524,11 +1537,11 @@ var I18N = {
     },
     ShowAmPm: {
       label: 'Näytä AM/PM',
-      description: 'Vain 12 tunnin muodossa; pois päältä kello keskitetään ilman merkkiä'
+      description: 'Vain 12 tunnin tilassa.'
     },
     SmartRaiseLight: {
       label: 'Älykäs ranteen kääntövalo',
-      description: 'Suuri. Valo syttyy ranteen nostosta; säästää automaattisesti ~20 s paikallaanolon jälkeen.'
+      description: 'Suuri. Valo syttyy ranteen nostosta; säästää automaattisesti ~10 s paikallaanolon jälkeen.'
     },
     RaiseSensitivity: { label: 'Nostotila',
       description: '«Seisominen/istuminen + makuu» syttyy myös maaten; laajempi alue = enemmän virhesytytyksiä ja kulutusta.', options: ['Seisten & istuen', 'Seisten, istuen & maaten'] },
@@ -1538,20 +1551,20 @@ var I18N = {
     RespectQuietTime: { label: 'Ei sytytetä häiriöttömänä' },
     Blink: {
       label: 'Vilkkuva kaksoispiste',
-      description: 'Päivittää näytön joka sekunti — lisää akun kulutusta huomattavasti.'
+      description: 'Suuri. Päivittää näytön joka sekunti.'
     },
     HourlyChime: {
       label: 'Tuntimerkki',
-      description: 'Oletus pois. Soittaa joka tunti 24 h vuorokaudessa (myös yöllä), ilman kiinteää yöhiljaisuutta. Jos järjestelmän Älä häiritse (usein 22:00–07:00) tai mykistys on päällä, järjestelmä voi mykistää kaiuttimen.'
+      description: 'Soi kerran tunnissa, 24 h myös yöllä; häiriötön/myrkistys voi äänestää sen pois.'
     },
     ChimeSound: {
       label: 'Merkin ääni',
-      description: 'Kaikki nimet kuvaavat ääntä ilman merkkinimiä (ei merkin alkuperäisiä). Samat esikuunteluasetukset',
+      description: 'Valinta soittaa äänen puhelimessa (sama parametrein kuin kellossa).',
       options: ['Kaksoisääni', 'Pehmeä merkkiääni', 'Kolmoisääni', 'Kirkas yksittäisääni', 'Lyhyt ääni', 'Ding-dong', 'Mekaaninen tiksi', 'Vain värinä']
     },
     ChimeVolume: {
       label: 'Kellosoiton voimakkuus',
-      description: 'Yleinen voimakkuus kaikille kellosoitoille (0–100, oletus 100); tallennuksen kuuntelulla kello soi uudella voimakkuudella.'
+      description: 'Vaikuttaa kaikkiin ääniin; tallenna esikatselu päällä kuullaksesi uuden äänenvoimakkuuden.'
     },
     top1: 'Ylhäällä vasen',
     top2: 'Ylhäällä keski',
@@ -1572,7 +1585,7 @@ var I18N = {
     },
     RotateSec: {
       label: 'Vaihto- / paluuväli',
-      description: 'Lyhyempi väli päivittää näyttöä tiheämmin ja kuluttaa enemmän akkua; vähintään 30 s vaikuttaa vain vähän.',
+      description: 'Keskitaso. Lyhyemmät välit kuluttavat enemmän; 30 s ja yli vain vähän vaikutusta.',
       options: ['5 s', '8 s', '15 s', '30 s', '60 s']
     },
     BottomPage: {
@@ -1615,9 +1628,10 @@ var I18N = {
     heading: 'Ustawienia Suunto Core Like',
     submit: 'Zapisz',
     sections: {
-        SecDisplay: 'Wyświetlanie',
-        SecRaiseTap: 'Uniesienie i stukanie',
+        SecDisplay: 'Wygląd',
+        SecRaiseTap: 'Uniesienie i stuknięcie',
         SecChime: 'Sygnał pełnej godziny',
+          SecPages: 'Strony',
       },
     Lang: {
       label: 'Język menu / Menu Language',
@@ -1629,7 +1643,7 @@ var I18N = {
     },
     ColorAccents: {
       label: 'Akcenty kolorystyczne',
-      description: 'Dodaje stonowane kolory instrumentów do wykresu trendu, ekstremów, ikon, paska postępu i alertów; domyślnie monochromatyczny.'
+      description: 'Koloruje trendy, ikony i paski postępu; wył. = czysta czerń i biel.'
     },
     IntroAnim: {
       label: 'Styl animacji',
@@ -1642,11 +1656,11 @@ var I18N = {
     },
     ShowAmPm: {
       label: 'Pokaż AM/PM',
-      description: 'Tylko w formacie 12-godzinnym; po wyłączeniu godzina jest wyśrodkowana bez oznaczenia'
+      description: 'Tylko w trybie 12-godzinnym.'
     },
     SmartRaiseLight: {
       label: 'Inteligentne podświetlenie nadgarstka',
-      description: 'Wysokie. Podświetlenie przy uniesieniu; oszczędność po ~20 s bezruchu.'
+      description: 'Wysokie. Podświetlenie przy uniesieniu; oszczędność po ~10 s bezruchu.'
     },
     RaiseSensitivity: { label: 'Tryb uniesienia',
       description: '«Stanie/siedzenie + leżenie» włącza się też na leżąco; większy zakres = więcej przypadkowych włączeń i zużycia.', options: ['Stojąc i siedząc', 'Stojąc, siedząc i leżąc'] },
@@ -1656,20 +1670,20 @@ var I18N = {
     RespectQuietTime: { label: 'Nie włączaj w czasie ciszy' },
     Blink: {
       label: 'Migający dwukropek',
-      description: 'Odświeża ekran co sekundę — wyraźnie zwiększa zużycie baterii.'
+      description: 'Wysokie. Odświeża ekran co sekundę.'
     },
     HourlyChime: {
       label: 'Sygnał pełnej godziny',
-      description: 'Domyślnie wył. Dzwoni co godzinę przez 24 h na dobę (także w nocy), bez stałego nocnego wyciszenia. Gdy systemowa opcja Nie przeszkadzać (często 22:00–07:00) lub wyciszenie jest włączona, system może wyciszyć głośnik.'
+      description: 'Dźwięk o każdej pełnej godzinie, 24 h w tym w nocy; tryb cichy może go wyciszyć.'
     },
     ChimeSound: {
       label: 'Dźwięk sygnału',
-      description: 'Wszystkie nazwy opisują barwę dźwięku bez marek (nie oryginały). Te same parametry odsłuchu',
+      description: 'Wybór odtwarza dźwięk na telefonie (te same parametry co na zegarku).',
       options: ['Podwójny ton', 'Łagodny sygnał', 'Potrójny sygnał', 'Czysty pojedynczy sygnał', 'Krótki sygnał', 'Ding-dong', 'Mechaniczny tyt', 'Tylko wibracja']
     },
     ChimeVolume: {
       label: 'Głośność sygnału',
-      description: 'Globalna głośność wszystkich dźwięków sygnału (0–100, domyślnie 100); przy włączonym odsłuchu po zapisie zegarek odtwarza z nową głośnością.'
+      description: 'Dotyczy wszystkich dźwięków; zapisz z zaznaczonym odsłuchem, aby usłyszeć nową głośność.'
     },
     top1: 'Góra lewa',
     top2: 'Góra środek',
@@ -1690,7 +1704,7 @@ var I18N = {
     },
     RotateSec: {
       label: 'Interwał zmiany / powrotu',
-      description: 'Krótsze interwały częściej odświeżają ekran i zużywają więcej baterii; 30 s i więcej ma znikomy wpływ.',
+      description: 'Średnie. Krótsze odstępy zużywają więcej; od 30 s wpływ niewielki.',
       options: ['5 s', '8 s', '15 s', '30 s', '60 s']
     },
     BottomPage: {
