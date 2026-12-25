@@ -2870,7 +2870,7 @@ static bool chime_play_sound(int sound) {
     SpeakerNote note = { .midi_note = 60, .duration_ms = total_samples / 16,
                          .velocity = 127, .reserved = 0 };
     SpeakerTrack track = { .notes = &note, .num_notes = 1, .sample = &sample };
-    bool played = speaker_play_tracks(&track, 1, 100);
+    bool played = speaker_play_tracks(&track, 1, (uint8_t)s_chime_volume);
     s_pcm_active = played;
     APP_LOG(APP_LOG_LEVEL_WARNING, "chime: PCM open failed, full-sample fallback ok=%d", (int)played);
     return played;

@@ -42,15 +42,15 @@ for (const checked of [true, 1, '1']) {
   previousToken = messages[0].ChimePreview;
   assert.strictEqual(messages[0].HourlyChime, false);
   assert.strictEqual(messages[0].Lang, undefined);
-  assert.strictEqual(stored.ChimePreview, undefined, 'checkbox stripped BEFORE persistence');
+  assert.notStrictEqual(stored.ChimePreview, undefined, 'toggle persisted (remembered), not reset to off');
 }
 for (const unchecked of [false, 0, '0', 'false', undefined]) {
   run({ ChimeSound: { value: '8' }, ChimePreview: { value: unchecked } });
   assert.strictEqual(messages[0].ChimePreview, undefined, 'unchecked changed-sound save is silent');
-  assert.strictEqual(stored.ChimePreview, undefined);
+  assert.notStrictEqual(stored.ChimePreview, undefined, 'unchecked toggle persisted too (remembered off)');
 }
 run({ ChimeSound: { value: '6' }, ChimePreview: true }, false);
 assert(messages[0].ChimePreview > 0, 'unencoded JSON also supported');
 run({ Style: { value: '1' }, ChimePreview: true });
 assert.strictEqual(messages[0].ChimePreview, undefined, 'no selected sound means no command');
-console.log('chime_save_preview: PASS (checked/unchecked, same-sound tokens, hourly-off, cancel, no stored checkbox, JSON formats)');
+console.log('chime_save_preview: PASS (checked/unchecked, same-sound tokens, hourly-off, cancel, toggle persisted, no bare toggle on wire, JSON formats)');

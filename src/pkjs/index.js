@@ -397,7 +397,7 @@ var clayConfig = [
         messageKey: 'ChimePreview',
         defaultValue: false,
         label: '保存后在手表试听',
-        description: '仅本次保存试听所选音效，同音也可重听；再次打开默认关闭。整点报时关闭也可试听，系统静音或勿扰仍可能阻止发声。'
+        description: '开启状态会记住，无需每次重开：之后每次保存设置都在手表按当前音量试听所选音效，同音也可重听；不需要时关掉即可。整点报时关闭也可试听，系统静音或勿扰仍可能阻止发声。'
       }
     ]
   },
@@ -1958,9 +1958,11 @@ Pebble.addEventListener('webviewclosed', function(e) {
   if (!e || !e.response) { return; }
   var response = JSON.parse(/^\{/.test(e.response) ? e.response : decodeURIComponent(e.response));
   var preview = PluginPagePlugin.unwrapClayValue(response.ChimePreview);
-  // Strip the UI checkbox BEFORE Clay persists settings: next opening is off.
-  delete response.ChimePreview;
+  // Toggle stays persisted via response (徐 2026-12-25: remember the choice).
+  // raw strips it so only the seq-token path below can put ChimePreview on the
+  // wire -- a save without a selected sound must not carry the bare toggle.
   var raw = clay.getSettings(JSON.stringify(response), false);
+  delete raw.ChimePreview;
   delete raw.Lang;
   delete raw.TrendFill;
   delete raw.VibeOnReturn;
