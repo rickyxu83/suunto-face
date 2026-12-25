@@ -531,7 +531,10 @@ var FxPreview = (function() {
       } else return;
       var iconW = icon ? icon[0].length : (isBatt ? 22 : 0);
       var tw = textW(t, 15, true);
-      var group = (iconW ? iconW + 4 : 0) + tw + (degree ? 8 : 0);
+      // C side draws degree circle + C/F unit letter (v0.9.37 unit fix);
+      // preview mirrors both so settings == watch.
+      var unitCh = S.tempUnit === '1' ? 'F' : 'C';
+      var group = (iconW ? iconW + 4 : 0) + tw + (degree ? 22 : 0);
       var xl = S.round ? 44 : 2, xm = S.round ? 130 : 100, xr = S.round ? 216 : 198;
       var px = align === 0 ? xl : align === 2 ? xr - group : xm - group / 2;
       if (icon) {
@@ -546,6 +549,7 @@ var FxPreview = (function() {
         x.lineWidth = 2;
         x.beginPath(); x.arc(px + 4, yc - 5, 3, 0, 6.2832); x.stroke();
         x.lineWidth = 1;
+        text(unitCh, px + 10, yc + 0.5, 12, true);
       }
       if (isBatt) {
         var bx = px + 4, by = yc - 6;
@@ -752,8 +756,11 @@ var FxPreview = (function() {
       x.fillStyle = fgCss; x.strokeStyle = fgCss;
       var tempStr = dispTemp(DEMO.tempC) + '°';
       var hl = dispTemp(DEMO.tlow) + '°/' + dispTemp(DEMO.thigh) + '°';
+      var tempUnitCh = S.tempUnit === '1' ? 'F' : 'C';
+      var tempTw = textW(tempStr, 24, true);
       if (S.round) {
         text(tempStr, 86 + 34, 175 + wy + 17, 24, true, 'center');
+        text(tempUnitCh, 86 + 34 + tempTw / 2 + 4, 175 + wy + 17, 12, true);
         text(hl, 226, 182 + wy + 11, 15, true, 'right');
         line(46, 212 + wy + (single ? 2 : 0), 214, 212 + wy + (single ? 2 : 0));
         line(130, 217 + wy + (single ? 3 : 0), 130, 232 + wy + (single ? 3 : 0));
@@ -761,6 +768,7 @@ var FxPreview = (function() {
         text('WIND ' + DEMO.wind, 170, 216 + wy + (single ? 3 : 0) + 9, 12, true, 'center');
       } else {
         text(tempStr, 56 + 34, 154 + wy + 17, 24, true, 'center');
+        text(tempUnitCh, 56 + 34 + tempTw / 2 + 4, 154 + wy + 17, 12, true);
         text(hl, 196, 161 + wy + 11, 15, true, 'right');
         line(10, 195 + wy + eg, 190, 195 + wy + eg);
         line(100, 202 + wy + eg, 100, 220 + wy + eg);
