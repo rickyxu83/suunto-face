@@ -1672,6 +1672,31 @@ var FxPreview = (function() {
         if (it) it.on('change', syncBottomRows);
       });
       syncBottomRows();
+      // 天气/健康设置随功能页选择显隐（2026-12-25 徐拍板）：选了天气页才显示
+      // 天气设定，选了健身页才显示健康设定，没选不显示。TempUnit 同时服务
+      // 天气页与温度趋势页，故 WEATHER('1')/TREND('2') 任一在选即显示。
+      function syncWeatherHealth() {
+        var slots = ['PageSlot1','PageSlot2','PageSlot3','PageSlot4'].map(function(k) {
+          return String(val(k, '4'));
+        });
+        var hasWx = slots.indexOf('1') >= 0;
+        var hasTrend = slots.indexOf('2') >= 0;
+        var hasFit = slots.indexOf('3') >= 0;
+        function setShow(item, show) {
+          if (!item || !item.$element || !item.$element[0]) return;
+          item.$element[0].style.display = show ? '' : 'none';
+        }
+        setShow(clayConfig.getItemByMessageKey('TempUnit'), hasWx || hasTrend);
+        setShow(clayConfig.getItemByMessageKey('WxIcon'), hasWx);
+        setShow(clayConfig.getItemByMessageKey('StepGoal'), hasFit);
+        setShow(clayConfig.getItemByMessageKey('ShowAlarm'), hasFit);
+        setShow(clayConfig.getItemById('SecWeatherHealth'), hasWx || hasTrend || hasFit);
+      }
+      ['PageSlot1','PageSlot2','PageSlot3','PageSlot4'].forEach(function(k) {
+        var it = clayConfig.getItemByMessageKey(k);
+        if (it) it.on('change', syncWeatherHealth);
+      });
+      syncWeatherHealth();
       // BottomMode 联动: 轮询(0)→默认首页无意义; 默认首页(2)→都生效
       function syncModeRows() {
         var seen = {}, n = 0;
