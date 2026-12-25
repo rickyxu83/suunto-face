@@ -267,6 +267,8 @@ static char s_plugin_lines[4][28] = {"--", "", "", ""};
 static int s_plugin_status = 1;          // 0 data, 1 no-data, 2 error/unauthorized
 static int s_mid = MID_TIME;
 static int s_last_drawn_hr_bpm = -1;  // HR P0: last BPM actually painted on screen
+static bool s_app_in_focus = true;    // focus-coalescing: watchface frontmost
+static bool s_redraw_pending = false; // redraws deferred while unfocused
 static int s_bmode = BMODE_ROTATE;
 static int s_bpage = PAGE_DATE;
 static int s_page_slots[PAGE_COUNT] = {PAGE_DATE, PAGE_WEATHER, PAGE_TREND, PAGE_FIT};
@@ -2563,10 +2565,11 @@ static void accel_data_handler(AccelData *data, uint32_t num_samples) {
     s_prev_z = z;
     s_accel_has_prev = true;
   }
-  // A: idle down-rate — 20 s of relaxed stillness (micro-jerk <90 mg tolerated),
-  // nobody viewing/owning light, and no candidate mid-check -> 10 Hz, 5-sample
-  // batch (500 ms wakeup). Deferred 10 ms so sensor is never reconfigured inside
-  // its own data callback. Stream never unsubscribes.
+  // A: idle down-rate — 10 s of relaxed stillness (micro-jerk <90 mg tolerated;
+  // was 20 s before 2026-12-25 徐拍板), nobody viewing/owning light, and no
+  // candidate mid-check -> 10 Hz, 5-sample batch (500 ms wakeup). Deferred
+  // 10 ms so sensor is never reconfigured inside its own data callback.
+  // Stream never unsubscribes.
   if (s_accel_mode == ACCEL_MODE_FULL && !s_rate_timer && s_last_motion_ms != 0) {
     uint64_t now64 = bezel_now_ms();
     if (now64 > s_last_motion_ms + TB_IDLE_DOWNRATE_MS &&
@@ -2894,6 +2897,21 @@ static void request_weather(TelemetryWeatherReason reason) {
   telemetry_weather_request(reason);
 }
 
+// Event-coalesced redraw (2026-12-25 徐令): while an overlay (notification /
+// call / quick view) holds focus the face is invisible anyway, so defer dirty
+// requests and flush ONE merged redraw when focus returns. Counts deferred
+// events for the A/B power comparison.
+static void request_redraw(void) {
+  if (!s_app_in_focus) {
+    if (!s_redraw_pending) {
+      s_redraw_pending = true;
+      telemetry_add(TEL_FOCUS_COALESCED, 1);
+    }
+    return;
+  }
+  if (s_canvas) layer_mark_dirty(s_canvas);
+}
+
 static void tick_handler(struct tm *tick_time, TimeUnits units_changed) {
   telemetry_minute_battery(battery_state_service_peek());
   // Hourly weather + hourly chime run 24 hours a day (no night window gate).
@@ -2902,13 +2920,13 @@ static void tick_handler(struct tm *tick_time, TimeUnits units_changed) {
     maybe_hourly_chime();
   }
   rtw_update_lying();   // night LYING_VIEW box follows the local clock
-  layer_mark_dirty(s_canvas);
+  request_redraw();
 }
 
 static void battery_handler(BatteryChargeState state) {
   telemetry_battery_event(state);
   s_batt_pct = state.charge_percent;
-  layer_mark_dirty(s_canvas);
+  request_redraw();
 }
 
 // HR P0: is a heart-rate number currently drawn anywhere on screen?
@@ -2930,7 +2948,7 @@ static void health_handler(HealthEventType event, void *context) {
     // HealthEventHeartRateUpdate fires per ~1 Hz sample during sensor windows.
     if (s_canvas && hr_is_visible_now()) {
       int hr = current_hr_bpm(time(NULL));
-      if (hr != s_last_drawn_hr_bpm) layer_mark_dirty(s_canvas);
+      if (hr != s_last_drawn_hr_bpm) request_redraw();
     }
   } else if (event == HealthEventHRVUpdate) {
     // No HRV sampling or display is requested; count foreign/system events so
@@ -2967,12 +2985,13 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
     return;  // control-only packet: do not create an extra measured redraw
   }
   if ((tp = dict_find(iter, MESSAGE_KEY_TelReset)) && tuple_int(tp, 0)) telemetry_reset();
-  if (dict_find(iter, MESSAGE_KEY_Temp) || dict_find(iter, MESSAGE_KEY_WCode) ||
+  bool wx_packet = dict_find(iter, MESSAGE_KEY_Temp) || dict_find(iter, MESSAGE_KEY_WCode) ||
       dict_find(iter, MESSAGE_KEY_Trend) || dict_find(iter, MESSAGE_KEY_TrendHour) ||
       dict_find(iter, MESSAGE_KEY_THigh) || dict_find(iter, MESSAGE_KEY_TLow) ||
       dict_find(iter, MESSAGE_KEY_Feels) || dict_find(iter, MESSAGE_KEY_Hum) ||
       dict_find(iter, MESSAGE_KEY_Wind) || dict_find(iter, MESSAGE_KEY_Press) ||
-      dict_find(iter, MESSAGE_KEY_Sunrise) || dict_find(iter, MESSAGE_KEY_Sunset)) {
+      dict_find(iter, MESSAGE_KEY_Sunrise) || dict_find(iter, MESSAGE_KEY_Sunset);
+  if (wx_packet) {
     telemetry_weather_inbox();
   }
   if ((tp = dict_find(iter, MESSAGE_KEY_Style))) {
@@ -3287,7 +3306,13 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
   if (dict_find(iter, MESSAGE_KEY_IntroAnim)) {
     intro_play_preview();
   }
-  layer_mark_dirty(s_canvas);
+  // Weather pushes are coalesced when unfocused; settings saves stay immediate.
+  if (wx_packet && !dict_find(iter, MESSAGE_KEY_Style) &&
+      !dict_find(iter, MESSAGE_KEY_PageSlot1)) {
+    request_redraw();
+  } else {
+    layer_mark_dirty(s_canvas);
+  }
 }
 
 static void intro_anim_setup(Animation *anim) {
@@ -3374,6 +3399,7 @@ static void intro_fallback_callback(void *context) {
 }
 
 static void focus_will_handler(bool in_focus) {
+  if (!in_focus) s_app_in_focus = false;
   if (!in_focus && s_intro_state != INTRO_STATE_DONE) {
     if (s_intro_fallback_timer) {
       app_timer_cancel(s_intro_fallback_timer);
@@ -3387,7 +3413,14 @@ static void focus_will_handler(bool in_focus) {
 }
 
 static void focus_did_handler(bool in_focus) {
-  if (in_focus && s_intro_state == INTRO_STATE_PENDING) {
+  if (!in_focus) return;
+  s_app_in_focus = true;
+  // Flush one merged redraw for everything deferred while unfocused.
+  if (s_redraw_pending) {
+    s_redraw_pending = false;
+    if (s_canvas) layer_mark_dirty(s_canvas);
+  }
+  if (s_intro_state == INTRO_STATE_PENDING) {
     intro_start_animation();
   }
 }
@@ -3543,13 +3576,15 @@ static void init(void) {
   window_stack_push(s_window, true);
 
   if (intro_anim_is_fx(s_intro_anim)) {
-    app_focus_service_subscribe_handlers((AppFocusHandlers){
-      .will_focus = focus_will_handler,
-      .did_focus = focus_did_handler,
-    });
-    s_focus_subscribed = true;
     s_intro_fallback_timer = app_timer_register(400, intro_fallback_callback, NULL);
   }
+  // Focus tracking is unconditional (event-coalesced redraw, 2026-12-25 徐令);
+  // only the intro fallback timer stays FX-only.
+  app_focus_service_subscribe_handlers((AppFocusHandlers){
+    .will_focus = focus_will_handler,
+    .did_focus = focus_did_handler,
+  });
+  s_focus_subscribed = true;
 
   s_batt_pct = battery_state_service_peek().charge_percent;
   battery_state_service_subscribe(battery_handler);

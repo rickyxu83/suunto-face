@@ -17,7 +17,7 @@ const cNames = Array.from(enumBody.matchAll(/\b(TEL_[A-Z0-9_]+)\b/g))
   .map(m => m[1]).filter(n => n !== 'TEL_COUNTER_ENUM_END')
   .map(n => n.substring(4).toLowerCase());
 assert.deepStrictEqual(tel.COUNTER_NAMES, cNames, 'C and JS counter schema drifted');
-assert.strictEqual(cNames.length, 48);
+assert.strictEqual(cNames.length, 49);
 
 function crcReference(values) {
   let crc = 0xFFFFFFFF;

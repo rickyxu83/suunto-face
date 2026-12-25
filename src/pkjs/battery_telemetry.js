@@ -55,7 +55,8 @@ var COUNTER_NAMES = [
   'clock_discontinuities',
   'duration_unknown_intervals',
   'export_chunks',
-  'export_bytes'
+  'export_bytes',
+  'focus_coalesced'
 ];
 
 var FLAG_NAMES = {

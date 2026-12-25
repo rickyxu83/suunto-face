@@ -8,7 +8,7 @@
 #include <stdint.h>
 
 // A: idle down-rate — after 20 s of true stillness (not 60 s) and not viewing/owning light.
-#define TB_IDLE_DOWNRATE_MS       20000ULL
+#define TB_IDLE_DOWNRATE_MS       10000ULL  // 2026-12-25 徐拍板: 20s→10s（8-10s 档取上限）
 // Relaxed stillness criterion in FULL mode: per-sample L1 jerk below 90 mg does NOT
 // postpone the idle timer (old 60 mg reset let micro-jitter block down-rate forever).
 // Below bezel tap onset (260 mg L1 / 200 mg single-axis at 25 Hz).
