@@ -1230,6 +1230,56 @@ var FxPreview = (function() {
     if (v && typeof v === 'object' && 'value' in v) v = v.value;
     return v === true || v === 1 || v === '1' || v === 'true';
   }
+  // 排行与徽章共用的统一数字格式（如 ~1.9%/天、~0.96%/天）。
+  function fmtPowerApprox(v, perDay) {
+    if (v == null || !isFinite(v)) return '~?%' + perDay;
+    return '~' + (v >= 1 ? v.toFixed(1) : v.toFixed(2)) + '%' + perDay;
+  }
+  // 2026-12-25 徐令：耗电排行与行内徽章口径对齐同一估算。
+  // 一级 6 因子（原线性归因校准系数不变）供排行条形图使用；5 个设置徽章
+  // 严格作为对应一级因子的「子账本」按计数权重归一分摊，共享同一窗口、
+  // 同一 delta、同一 scale（折算 /天）——徽章不会再出现数倍于所属排行因子的值。
+  function computePowerEstimates(d, scale) {
+    var f = {
+      accel: (d.accel_full_rate_ms * 0.394 + d.accel_low_rate_ms * 0.157) / 3600000 * scale,
+      backlight: d.backlight_on_ms / 3600000 * 0.8 * scale,
+      redraw: d.redraw_wall_ms / 3600000 * 5 * scale,
+      hr: d.hr_events * 0.0003 * scale,
+      weather: d.weather_requests * 0.013 * scale,
+      chime: (d.chime_pcm_samples / 16000) * 0.002 * scale
+    };
+    // 背光子账本：抬腕点亮占背光点亮事件比例（上限 100%）。
+    var rtwRatio = Math.min(1, Math.max(0, (d.rtw_light_fired || 0) / Math.max(1, d.backlight_on_events || 0)));
+    // 重绘子账本：闪烁 / 自动轮询切页 / 动画帧 / 已验证敲击切页 按权重归一，四项之和=f.redraw。
+    var wBlink = Math.max(0, d.dirty_blink || 0);
+    var wRot = Math.max(0, d.redraws_with_rotate || 0);
+    var wAnim = Math.max(0, d.animation_frames || 0);
+    var wTap = Math.max(0, d.verified_tap_events || 0);
+    var wSum = wBlink + wRot + wAnim + wTap;
+    var redrawSub = null;
+    if (wSum > 0) {
+      redrawSub = {
+        Blink: f.redraw * wBlink / wSum,
+        RotateSec: f.redraw * wRot / wSum,
+        IntroAnim: f.redraw * wAnim / wSum,
+        TapMode: f.redraw * wTap / wSum
+      };
+    } else if (f.redraw === 0) {
+      redrawSub = { Blink: 0, RotateSec: 0, IntroAnim: 0, TapMode: 0 };
+    }
+    var badges = {
+      SmartRaiseLight: f.backlight * rtwRatio,
+      Blink: redrawSub ? redrawSub.Blink : null,
+      RotateSec: redrawSub ? redrawSub.RotateSec : null,
+      IntroAnim: redrawSub ? redrawSub.IntroAnim : null,
+      TapMode: redrawSub ? redrawSub.TapMode : null
+    };
+    var ranked = ['accel', 'backlight', 'redraw', 'hr', 'weather', 'chime']
+      .map(function(id) { return { id: id, v: f[id] }; })
+      .sort(function(a, b) { return b.v - a.v; })
+      .slice(0, 5);
+    return { factors: f, ranked: ranked, badges: badges };
+  }
   function refreshTierBadges() {
     var all = clayConfig.meta && clayConfig.meta.userData && clayConfig.meta.userData.i18n || {};
     var dict = all[currentLang] || all.en || {};
@@ -1239,8 +1289,7 @@ var FxPreview = (function() {
     Array.prototype.forEach.call(badges, function(b) {
       if (!b.dataset || !b.dataset.tier) return;
       var v = est && b.dataset.tkey ? est[b.dataset.tkey] : null;
-      var num = (v == null || !isFinite(v)) ? '?' : (v >= 1 ? v.toFixed(1) : v.toFixed(2));
-      b.textContent = '\u00B7 ' + b.dataset.tier + ' ~' + num + '%' + perDay;
+      b.textContent = '\u00B7 ' + b.dataset.tier + ' ' + fmtPowerApprox(v, perDay);
     });
   }
 
@@ -1495,16 +1544,6 @@ var FxPreview = (function() {
       var rows = pr.rows || {};
       var perDay = pr.perDay || '/day';
       var hint = pr.hint || '';
-      // Linear attribution calibration constants (per counter unit), calibrated
-      // to the ~9.5%/day baseline at 56% FULL-25 Hz duty. Estimates only.
-      var MODEL = [
-        { id: 'accel',     calc: function(d) { return (d.accel_full_rate_ms * 0.394 + d.accel_low_rate_ms * 0.157) / 3600000; } },
-        { id: 'backlight', calc: function(d) { return d.backlight_on_ms / 3600000 * 0.8; } },
-        { id: 'redraw',    calc: function(d) { return d.redraw_wall_ms / 3600000 * 5; } },
-        { id: 'hr',        calc: function(d) { return d.hr_events * 0.0003; } },
-        { id: 'weather',   calc: function(d) { return d.weather_requests * 0.013; } },
-        { id: 'chime',     calc: function(d) { return (d.chime_pcm_samples / 16000) * 0.002; } }
-      ];
       function getJson() {
         var embedded = clayConfig.meta && clayConfig.meta.userData && clayConfig.meta.userData.telemetryJson || '';
         var stored = '';
@@ -1533,35 +1572,21 @@ var FxPreview = (function() {
         return Math.max(0, (b[key] || 0) - (a[key] || 0));
       }
       var d = {};
-      ['accel_full_rate_ms','accel_low_rate_ms','backlight_on_ms','redraw_wall_ms',
-       'hr_events','weather_requests','chime_pcm_samples'].forEach(function(k) { d[k] = delta(k); });
+      ['accel_full_rate_ms','accel_low_rate_ms','backlight_on_ms','backlight_on_events',
+       'rtw_light_fired','redraw_wall_ms','redraws','dirty_blink','redraws_with_rotate',
+       'animation_frames','verified_tap_events','hr_events','weather_requests',
+       'chime_pcm_samples'].forEach(function(k) { d[k] = delta(k); });
       var scale = 86400000 / spanMs;
-      var ranked = MODEL.map(function(m) { return { id: m.id, v: m.calc(d) * scale }; })
-        .sort(function(x, y) { return y.v - x.v; }).slice(0, 5);
-      // 2026-12-25 徐令：耗电标签不写死典型值。未开遥测（TelConsent 关）、
-      // 数据陈旧（末条快照超过 2h，正常每小时随天气 ACK 导出）或跨度不足时
-      // 徽章显示 ~?，开遥测且有新鲜数据时显示实测估算。
-      // 注意导出记录字段是 received_at(ISO 字符串)，兼容旧 received_at_ms。
-      ['redraws','backlight_on_events','rtw_light_fired','dirty_blink',
-       'redraws_with_rotate','animation_active_wall_ms','hw_tap_events']
-        .forEach(function(k) { d[k] = delta(k); });
+      // 排行与徽章共用同一次 computePowerEstimates 结果（同一窗口/差值/折算）。
+      var model = computePowerEstimates(d, scale);
+      var ranked = model.ranked;
+      // 未开遥测（TelConsent 关，refreshTierBadges 内再查实时开关状态）、
+      // 数据陈旧（末条快照超过 2h）时徽章显示 ~?，开遥测且有新鲜数据时显示实测子账本估算。
+      // 导出记录时间字段为 received_at(ISO 字符串)，兼容旧 received_at_ms。
       var lastRec = recs[recs.length - 1] || {};
       var lastRecvMs = lastRec.received_at_ms || Date.parse(lastRec.received_at || '') || 0;
       var fresh = lastRecvMs > 0 && (Date.now() - lastRecvMs < 2 * 3600000);
-      var est = null;
-      if (fresh) {
-        var avgRedrawMs = d.redraws > 0 ? d.redraw_wall_ms / d.redraws : 0;
-        est = {
-          SmartRaiseLight: d.backlight_on_ms / 3600000 * 0.8 *
-                           (d.rtw_light_fired / Math.max(1, d.backlight_on_events)) * scale,
-          Blink: d.dirty_blink * avgRedrawMs / 3600000 * 5 * scale,
-          RotateSec: d.redraws_with_rotate * avgRedrawMs / 3600000 * 5 * scale,
-          IntroAnim: d.animation_active_wall_ms / 3600000 * 5 * scale,
-          TapMode: d.hw_tap_events * 0.00096 * scale
-        };
-      }
-      tierBadgeEstimate = est;
-      tierBadgePerDay = perDay;
+      tierBadgeEstimate = fresh ? model.badges : null;
       refreshTierBadges();
       // 条形图 + 入场动画（2026-12-25 徐令）：各行头部「序号 名称 ~%/天」，
       // 条长按最大值归一，从 0 过渡到目标宽度，逐行错峰。
@@ -1570,13 +1595,12 @@ var FxPreview = (function() {
       var wrap = document.createElement('div');
       wrap.style.cssText = 'margin:6px 0;font:12px sans-serif;';
       ranked.forEach(function(r, i) {
-        var approx = r.v >= 1 ? r.v.toFixed(1) : r.v.toFixed(2);
         var head = document.createElement('div');
         head.style.cssText = 'display:flex;justify-content:space-between;opacity:0;transition:opacity .4s ease ' + (i * 120) + 'ms;';
         var name = document.createElement('span');
         name.textContent = (i + 1) + '. ' + (rows[r.id] || r.id);
         var val = document.createElement('span');
-        val.textContent = '~' + approx + '%' + perDay;
+        val.textContent = fmtPowerApprox(r.v, perDay);
         val.style.cssText = 'font-weight:bold;';
         head.appendChild(name); head.appendChild(val);
         var track = document.createElement('div');
@@ -2063,7 +2087,8 @@ var FxPreview = (function() {
             badge0.textContent = m ? '· ' + m[1] : '';
             if (m && badge0.dataset) { badge0.dataset.tier = m[1]; badge0.dataset.tkey = key; }
           }
-          desc.style.display = 'none';
+          // 语言切换重跑时保留用户已展开的说明，不强制收回。
+          desc.style.display = (desc.dataset && desc.dataset.tipOpen === '1') ? 'block' : 'none';
           continue;
         }
         if (!desc.textContent.trim()) continue;
@@ -2075,28 +2100,36 @@ var FxPreview = (function() {
           badge.className = 'tip-tier';
           if (badge.dataset) { badge.dataset.tier = m[1]; badge.dataset.tkey = key; }
           badge.textContent = '· ' + m[1];
-          badge.style.cssText = 'font-size:11px;opacity:0.65;font-weight:normal;margin-left:4px;';
+          badge.style.cssText = 'font-size:11px;opacity:0.65;font-weight:normal;margin-left:4px;pointer-events:none;';
           anchor.appendChild(badge);
         }
+        // span + 直接绑定 click（不走 document 冒泡/closest，兼容老 WebView）+ z-index 高于
+        // select 的 position:absolute 透明下拉遮罩（这是问号点不开描述的主因：下拉遮罩盖住了 ?）。
+        // 不用 <button>：Clay 全局 button 样式带 min-width:12rem/padding/.6rem 会把 ? 撑满整行。
         var btn = document.createElement('span');
+        btn.setAttribute('role', 'button');
         btn.className = 'tip-btn';
         btn.textContent = '?';
-        btn.style.cssText = 'margin-left:6px;font-size:11px;opacity:0.6;cursor:pointer;border:1px solid;border-radius:50%;padding:0 4px;';
+        btn.style.cssText = 'display:inline-block;position:relative;z-index:20;margin-left:6px;margin-right:0;' +
+          'width:20px;height:20px;line-height:18px;padding:0;text-align:center;' +
+          'font-size:11px;font-weight:normal;text-transform:none;color:inherit;background:transparent;' +
+          'opacity:0.8;cursor:pointer;border:1px solid currentColor;border-radius:50%;pointer-events:auto;' +
+          'vertical-align:middle;-webkit-tap-highlight-color:transparent;';
+        (function(d) {
+          btn.addEventListener('click', function(ev) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            var isHidden = d.style.display === 'none' ||
+              (!d.style.display && window.getComputedStyle && window.getComputedStyle(d).display === 'none');
+            d.style.display = isHidden ? 'block' : 'none';
+            if (d.dataset) d.dataset.tipOpen = isHidden ? '1' : '0';
+          }, false);
+        })(desc);
         anchor.appendChild(btn);
+        if (desc.dataset) desc.dataset.tipOpen = '0';
         desc.style.display = 'none';
       }
       refreshTierBadges();
-      if (!document._tipDelegate) {
-        document._tipDelegate = true;
-        document.addEventListener('click', function(e) {
-          var btn = e.target && e.target.closest ? e.target.closest('.tip-btn') : null;
-          if (!btn) return;
-          e.preventDefault(); e.stopPropagation();
-          var comp = btn.closest('.component');
-          var d = comp && comp.querySelector('.description');
-          if (d) d.style.display = d.style.display === 'none' ? '' : 'none';
-        });
-      }
     }
     var langItem = clayConfig.getItemByMessageKey('Lang');
     if (!langItem) {
