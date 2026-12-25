@@ -131,7 +131,7 @@ var clayConfig = [
         defaultValue: '0',
         label: '第 1 页',
         options: pageSlotOptions,
-        description: '选「插件」后该页显示手机 Pebble App → Plugins → Complications 的第 1 项偏好内容（通用容器，支持日历/天气/手机等官方及第三方插件；在 Pebble App 调整顺序更换）。页标题直接显示插件名，多行展示插件数据；无数据/未授权显示 -- 或提示。未选插件页时零订阅不耗电。'
+        description: '选「插件」显示 Pebble App 插件页内容；未选时零订阅不耗电'
       },
       {
         type: 'select',
@@ -211,7 +211,7 @@ var clayConfig = [
         id: 'IntroAnim',
         defaultValue: '9',
         label: '动画效果',
-        description: '从系统菜单返回表盘时播放一次；保存后表盘会立即实播一遍所选动效',
+        description: '适中。返回表盘时播放一次，关闭最省电',
         options: [
           { label: '关', value: '0' },
           { label: '雷达扫描', value: '9' },
@@ -235,13 +235,14 @@ var clayConfig = [
         messageKey: 'SmartRaiseLight',
         defaultValue: true,
         label: '智能抬腕亮屏',
-        description: '高耗电：需常开加速度计。真正静止约 20 秒即自动降采样省电、动作即恢复全速，敲击短时全速确认；全天 24 小时工作（含夜间，不再夜间退订）'
+        description: '耗电。抬腕自动亮屏；真正静止约 20 秒自动省电'
       },
       {
         type: 'select',
         messageKey: 'RaiseSensitivity',
         defaultValue: '1',
         label: '抬腕模式',
+        description: '「站坐+躺姿」夜间躺看也能亮；范围越大误亮越多、越耗电',
         options: [
           { label: '站坐', value: '0' },
           { label: '站坐+躺姿', value: '1' }
@@ -263,6 +264,7 @@ var clayConfig = [
         messageKey: 'LowerOff',
         defaultValue: '1',
         label: '放下熄灯',
+        description: '背光较耗电，「立即」最省电',
         options: [
           { label: '关', value: '0' },
           { label: '立即', value: '1' },
@@ -282,7 +284,7 @@ var clayConfig = [
         messageKey: 'TapMode',
         defaultValue: '1',
         label: '甩腕 / 轻敲切页',
-        description: '中耗电：与抬腕亮屏共用加速度计数据流；全天 24 小时可用（夜间不暂停）',
+        description: '省电。仅抬腕看表时生效，垂腕自动关闭检测防误翻页',
         options: [
           { label: '关闭', value: '0' },
           { label: '单次甩腕 / 轻敲', value: '1' }

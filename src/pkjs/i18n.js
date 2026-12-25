@@ -98,7 +98,7 @@ var I18N = {
     },
     IntroAnim: {
       label: '动画效果',
-      description: '从系统菜单返回表盘时播放一次；动画增加耗电（关闭最省电）；保存后表盘会立即实播一遍所选动效',
+      description: '适中。返回表盘时播放一次，关闭最省电',
       options: ['关', '雷达扫描', '棋盘觉醒', '星尘归位', '信号锁定']
     },
     TimeFmt: {
@@ -111,13 +111,13 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: '智能抬腕亮屏',
-      description: '高耗电（本表盘主要耗电项）：常开加速度计做抬腕检测并点亮背光。真正静止约 20 秒自动降采样、动作即恢复；关闭后敲击翻页仍可用（事件式更省电）'
+      description: '耗电。抬腕自动亮屏；真正静止约 20 秒自动省电'
     },
     RaiseSensitivity: { label: '抬腕模式',
-      description: '抬腕检测姿态范围。「站坐+躺姿」覆盖夜间躺看；检测范围越大误亮屏越多、耗电越高', options: ['站坐', '站坐+躺姿'] },
+      description: '「站坐+躺姿」夜间躺看也能亮；范围越大误亮越多、越耗电', options: ['站坐', '站坐+躺姿'] },
     ViewAngle: { label: '观看角度', options: ['标准', '偏低', '平放'] },
     LowerOff: { label: '放下熄灯',
-      description: '放下手腕后延迟熄屏。背光是主要耗电项之一：「立即」最省电', options: ['关', '立即', '3 秒', '5 秒', '8 秒'] },
+      description: '背光较耗电，「立即」最省电', options: ['关', '立即', '3 秒', '5 秒', '8 秒'] },
     RespectQuietTime: { label: '勿扰时段不亮' },
     Blink: {
       label: '冒号闪烁',
@@ -150,7 +150,7 @@ var I18N = {
     },
     TapMode: {
       label: '甩腕 / 轻敲切页',
-      description: '低–中耗电：仅在抬腕看表时生效——垂腕自动关闭敲击检测与相关高速采样，防口袋/步行误翻页；与抬腕亮屏共用加速度计数据流，全天 24 小时可用',
+      description: '省电。仅抬腕看表时生效，垂腕自动关闭检测防误翻页',
       options: ['关闭', '单次甩腕 / 轻敲']
     },
     RotateSec: {
@@ -165,7 +165,7 @@ var I18N = {
     pageSlots: ['第 1 页', '第 2 页', '第 3 页', '第 4 页'],
     pageOff: '关闭',
     pagePlugin: '插件',
-    pageSlotDesc: '选「插件」后该页显示手机 Pebble App → Plugins → Complications 的第 1 项偏好内容（通用容器，支持日历/天气/手机等官方及第三方插件；在 Pebble App 调整顺序更换）。页标题直接显示插件名，多行展示插件数据；无数据/未授权显示 -- 或提示。未选插件页时零订阅不耗电。',
+    pageSlotDesc: '选「插件」显示 Pebble App 插件页内容；未选时零订阅不耗电',
     DateFmt: {
       label: '日期显示格式 (DATE 页)',
       options: [
@@ -217,7 +217,7 @@ var I18N = {
     },
     IntroAnim: {
       label: '動畫效果',
-      description: '從系統選單返回錶盤時播放一次；動畫增加耗電（關閉最省電）；儲存後錶盤會立即實播一遍所選動效',
+      description: '適中。返回錶盤時播放一次，關閉最省電',
       options: ['關', '雷達掃描', '棋盤覺醒', '星塵歸位', '信號鎖定']
     },
     TimeFmt: {
@@ -230,13 +230,13 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: '智慧抬腕亮屏',
-      description: '高耗電（本錶盤主要耗電項）：常開加速度計做抬腕偵測並點亮背光。真正靜止約 20 秒自動降取樣、動作即恢復；關閉後敲擊翻頁仍可用（事件式更省電）'
+      description: '耗電。抬腕自動亮屏；真正靜止約 20 秒自動省電'
     },
     RaiseSensitivity: { label: '抬腕模式',
-      description: '抬腕偵測姿態範圍。「站坐+躺姿」涵蓋夜間躺看；偵測範圍越大誤亮屏越多、耗電越高', options: ['站坐', '站坐+躺姿'] },
+      description: '「站坐+躺姿」夜間躺看也能亮；範圍越大誤亮越多、越耗電', options: ['站坐', '站坐+躺姿'] },
     ViewAngle: { label: '觀看角度', options: ['標準', '偏低', '平放'] },
     LowerOff: { label: '放下熄燈',
-      description: '放下手腕後延遲熄屏。背光是主要耗電項之一：「立即」最省電', options: ['關', '立即', '3 秒', '5 秒', '8 秒'] },
+      description: '背光較耗電，「立即」最省電', options: ['關', '立即', '3 秒', '5 秒', '8 秒'] },
     RespectQuietTime: { label: '勿擾時段不亮' },
     Blink: {
       label: '冒號閃爍',
@@ -269,7 +269,7 @@ var I18N = {
     },
     TapMode: {
       label: '甩腕 / 輕敲切頁',
-      description: '低–中耗電：僅在抬腕看錶時生效——垂腕自動關閉敲擊偵測與相關高速取樣，防口袋/步行誤翻頁；與抬腕亮屏共用加速度計資料流，全天 24 小時可用',
+      description: '省電。僅抬腕看錶時生效，垂腕自動關閉偵測防誤翻頁',
       options: ['關閉', '單次甩腕 / 輕敲']
     },
     RotateSec: {
@@ -284,7 +284,7 @@ var I18N = {
     pageSlots: ['第 1 頁', '第 2 頁', '第 3 頁', '第 4 頁'],
     pageOff: '關閉',
     pagePlugin: '外掛',
-    pageSlotDesc: '選「外掛」後該頁顯示手機 Pebble App → Plugins → Complications 的第 1 項偏好內容（通用容器，支援行事曆/天氣/手機等官方與第三方外掛；在 Pebble App 調整順序更換）。頁標題直接顯示外掛名，多行顯示資料；無資料/未授權顯示 -- 或提示。未選外掛頁時零訂閱不耗電。',
+    pageSlotDesc: '選「外掛」顯示 Pebble App 外掛頁內容；未選時零訂閱不耗電',
     DateFmt: {
       label: '日期顯示格式 (DATE 頁)',
       options: [
@@ -336,7 +336,7 @@ var I18N = {
     },
     IntroAnim: {
       label: 'Animation Style',
-      description: 'Plays once when returning from the system menu; animations cost extra power (off is most efficient). After saving, the watch plays the chosen animation once immediately.',
+      description: 'Moderate. Plays once when returning to the watchface; off is most efficient.',
       options: ['Off', 'Radar Sweep', 'Checker Ignite', 'Stardust Return', 'Glitch Lock']
     },
     TimeFmt: {
@@ -349,13 +349,13 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Smart Raise Light',
-      description: 'High power (the biggest consumer of this watchface): keeps the accelerometer on to detect raises and drive the backlight. Auto down-samples after ~20 s of real stillness, back to full speed on motion. With it off, tap page-switch still works (event-driven, more efficient).'
+      description: 'High. Auto backlight on raise; auto-saves after ~20 s of stillness.'
     },
     RaiseSensitivity: { label: 'Raise Mode',
-      description: 'Wrist-raise detection range. "Stand/sit + lying" also covers lying at night; wider detection means more false wake-ups and more power.', options: ['Stand & Sit', 'Stand, Sit & Lying'] },
+      description: '"Stand/sit + lying" also lights up when lying at night; wider range means more false wakes and more power.', options: ['Stand & Sit', 'Stand, Sit & Lying'] },
     ViewAngle: { label: 'View Angle', options: ['Standard', 'Lower', 'Flat'] },
     LowerOff: { label: 'Lower-off',
-      description: 'Delay before the backlight turns off after lowering the wrist. Backlight is a major power item: "Now" is most efficient.', options: ['Off', 'Now', '3 s', '5 s', '8 s'] },
+      description: 'Backlight is a major power item: "Now" saves the most.', options: ['Off', 'Now', '3 s', '5 s', '8 s'] },
     RespectQuietTime: { label: 'Respect Quiet Time' },
     Blink: {
       label: 'Blinking Colon',
@@ -388,7 +388,7 @@ var I18N = {
     },
     TapMode: {
       label: 'Wrist Flick / Tap',
-      description: 'Low–medium power: works only while your wrist is raised — with the wrist down, tap detection and its high-rate sampling switch off automatically, preventing pocket/walking mis-taps. Shares the accelerometer stream with raise-to-wake; available 24 h.',
+      description: 'Efficient. Works only while wrist is raised; auto-off when down, no mis-taps.',
       options: ['Off', 'Single Flick / Tap']
     },
     RotateSec: {
@@ -403,7 +403,7 @@ var I18N = {
     pageSlots: ['Page 1', 'Page 2', 'Page 3', 'Page 4'],
     pageOff: 'Off',
     pagePlugin: 'Plugin',
-    pageSlotDesc: 'Set a page to Plugin to show your 1st Pebble App Complications preference (generic container: Calendar/Weather/Phone and third-party plugins; reorder in Pebble App to switch). Title shows plugin name with multi-line data; -- or a hint when no data/denied. Zero subscriptions while no page uses it.',
+    pageSlotDesc: 'Choose "Plugin" to show content from the Pebble app plugin page; zero subscription (no power) when unused.',
     DateFmt: {
       label: 'Date Format (DATE Page)',
       options: [
@@ -455,7 +455,7 @@ var I18N = {
     },
     IntroAnim: {
       label: 'アニメーション効果',
-      description: 'システムメニューから戻る時に1回再生。アニメーションは追加で電力を消費します（オフが最も省電力）。保存後、選択したアニメーションを時計上で即座に1回再生します',
+      description: '適度。表に戻る時に1回再生。オフが最も節電',
       options: ['オフ', 'レーダースイープ', 'チェッカー点火', 'スターダスト帰還', 'グリッチロック']
     },
     TimeFmt: {
@@ -468,13 +468,13 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'スマート手首上げライト',
-      description: '高消費電力（本ウォッチフェイス最大の消費項目）：加速度センサーを常時稼働して手首の持ち上げを検出しバックライトを点灯。完全な静止から約20秒で自動的に低サンプリング化、動作で即復帰。オフでもタップページ送りは利用可能（イベント式でより省電力）'
+      description: '消費電力高。手首を上げると自動点灯。約20秒の静止で自動節電'
     },
     RaiseSensitivity: { label: '点灯モード',
-      description: '手首上げ検出の姿勢範囲。「立位・座位＋横たわり」は夜間の寝姿勢もカバー。検出範囲が広いほど誤点灯が増え消費電力が上がります', options: ['立ち・座り', '立ち・座り・寝姿'] },
+      description: '「立位・座位＋横たわり」は夜間の寝姿勢でも点灯。範囲が広いほど誤点灯・消費増', options: ['立ち・座り', '立ち・座り・寝姿'] },
     ViewAngle: { label: '視認角度', options: ['標準', '低め', '平置き'] },
     LowerOff: { label: '放下で消灯',
-      description: '手首を下ろしてからバックライトが消えるまでの遅延。バックライトは主要な消費項目の一つ：「今すぐ」が最も省電力', options: ['オフ', 'すぐ', '3秒', '5秒', '8秒'] },
+      description: 'バックライトはやや消費。「今すぐ」が最も節電', options: ['オフ', 'すぐ', '3秒', '5秒', '8秒'] },
     RespectQuietTime: { label: 'おやすみ時間は点灯しない' },
     Blink: {
       label: 'コロンの点滅',
@@ -507,7 +507,7 @@ var I18N = {
     },
     TapMode: {
       label: '手首フリック / タップ切替',
-      description: '低〜中消費電力：手首を上げて見ている時だけ有効。手を下ろすとタップ検出と高速サンプリングを自動停止し、ポケットや歩行での誤ページ送りを防止。手首上げ点灯と加速度センサーを共有。24時間利用可能',
+      description: '省電。手首を上げている時だけ有効。下ろすと自動オフで誤操作防止',
       options: ['オフ', '1回フリック / タップ']
     },
     RotateSec: {
@@ -522,7 +522,7 @@ var I18N = {
     pageSlots: ['1 ページ目', '2 ページ目', '3 ページ目', '4 ページ目'],
     pageOff: 'オフ',
     pagePlugin: 'プラグイン',
-    pageSlotDesc: '「プラグイン」に設定したページは、Pebble App の Complications 第1項目を表示します（カレンダー/天気/スマホや他社プラグイン対応の汎用コンテナ。順番は Pebble App で変更）。タイトルはプラグイン名、複数行で表示。データなし・権限なしは -- またはヒント表示。未選択時は購読ゼロで省電。',
+    pageSlotDesc: '「プラグイン」で Pebble アプリのプラグインページ内容を表示。未選択時は購読ゼロで電力消費なし',
     DateFmt: {
       label: '日付形式 (DATE ページ)',
       options: [
@@ -574,7 +574,7 @@ var I18N = {
     },
     IntroAnim: {
       label: '애니메이션 효과',
-      description: '시스템 메뉴에서 돌아올 때 한 번 재생. 애니메이션은 추가 전력을 소모합니다(끄기가 가장 절전). 저장 후 선택한 효과를 시계에서 즉시 한 번 재생합니다',
+      description: '보통. 시계 화면 복귀 시 한 번 재생. 끄기가 가장 절전',
       options: ['끄기', '레이더 스윕', '체커 점화', '스타더스트 귀환', '글리치 락']
     },
     TimeFmt: {
@@ -587,13 +587,13 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: '스마트 손목 들기 라이트',
-      description: '고전력(이 워치페이스 최대 소모 항목): 가속도계를 항상 켜 손목 들기를 감지하고 백라이트를 켭니다. 완전 정지 후 약 20초면 자동 저속 샘플링, 움직이면 즉시 복귀. 꺼도 탭 페이지 전환은 사용 가능(이벤트 방식이라 더 절전)'
+      description: '고전력. 손목 들면 자동 켜짐. 약 20초 정지 시 자동 절전'
     },
     RaiseSensitivity: { label: '점등 모드',
-      description: '손목 들기 감지 자세 범위. 「앉기/서기+눕기」는 야간에 누워서 보는 경우도 커버. 감지 범위가 넓을수록 오점등이 늘고 전력 소모가 커집니다', options: ['서기·앉기', '서기·앉기·눕기'] },
+      description: '「앉기/서기+눕기」는 누워서도 켜짐. 범위가 넓을수록 오점등·소모 증가', options: ['서기·앉기', '서기·앉기·눕기'] },
     ViewAngle: { label: '보기 각도', options: ['표준', '낮음', '평평'] },
     LowerOff: { label: '내리면 끄기',
-      description: '손목을 내린 후 백라이트가 꺼질 때까지의 지연. 백라이트는 주요 소모 항목 중 하나: 「즉시」가 가장 절전', options: ['끔', '즉시', '3초', '5초', '8초'] },
+      description: '백라이트 다소 소모. 「즉시」가 가장 절전', options: ['끔', '즉시', '3초', '5초', '8초'] },
     RespectQuietTime: { label: '방해금지 중 점등 안 함' },
     Blink: {
       label: '콜론 깜박임',
@@ -626,7 +626,7 @@ var I18N = {
     },
     TapMode: {
       label: '손목 흔들기 / 탭 전환',
-      description: '저~중 전력: 손목을 들어 시계를 볼 때만 동작. 손목을 내리면 탭 감지와 고속 샘플링이 자동으로 꺼져 주머니/걸음 오동작을 방지. 손목 들기 화면 켜기와 가속도계 공유, 24시간 사용 가능',
+      description: '절전. 손목을 들 때만 동작, 내리면 자동 꺼짐(오동작 방지)',
       options: ['끄기', '1회 흔들기 / 탭']
     },
     RotateSec: {
@@ -641,7 +641,7 @@ var I18N = {
     pageSlots: ['1번째 페이지', '2번째 페이지', '3번째 페이지', '4번째 페이지'],
     pageOff: '끄기',
     pagePlugin: '플러그인',
-    pageSlotDesc: '페이지를 플러그인으로 설정하면 Pebble App Complications 첫 번째 항목을 표시합니다(캘린더/날씨/폰 및 타사 플러그인 지원 범용 컨테이너, 순서는 Pebble App에서 변경). 제목은 플러그인 이름, 여러 줄 표시. 데이터 없음/권한 거부 시 -- 또는 안내 표시. 선택하지 않으면 구독 0으로 절전.',
+    pageSlotDesc: '「플러그인」 선택 시 Pebble 앱 플러그인 페이지 내용 표시. 미선택 시 구독 없음(전력 소모 없음)',
     DateFmt: {
       label: '날짜 형식 (DATE 페이지)',
       options: [
@@ -693,7 +693,7 @@ var I18N = {
     },
     IntroAnim: {
       label: 'Animationseffekt',
-      description: 'Wird einmal beim Zurückkehren aus dem Systemmenü abgespielt; Animationen kosten zusätzlichen Strom (Aus ist am sparsamsten). Nach dem Speichern spielt die Uhr die gewählte Animation einmal ab',
+      description: 'Mittel. Einmal beim Zurückkehren; Aus ist am sparsamsten.',
       options: ['Aus', 'Radar-Sweep', 'Schachbrett-Erwachen', 'Sternenstaub', 'Signal-Lock']
     },
     TimeFmt: {
@@ -706,13 +706,13 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Smart Raise Light',
-      description: 'Hoher Verbrauch (größter Posten dieses Zifferblatts): Beschleunigungssensor dauerhaft aktiv für Anhebe-Erkennung plus Hintergrundlicht. Nach ca. 20 s echter Ruhe automatisch reduzierte Abtastrate, bei Bewegung sofort volle Rate. Wenn aus, funktioniert der Tipp-Seitenwechsel weiter (ereignisbasiert, sparsamer)'
+      description: 'Hoch. Licht bei Anheben; nach ca. 20 s Ruhe automatisch sparsam.'
     },
     RaiseSensitivity: { label: 'Hebemodus',
-      description: 'Erkennungsbereich für Handgelenk-Anheben. „Stehen/Sitzen + Liegen“ deckt auch nächtliches Liegen ab; größerer Bereich bedeutet mehr Fehlaktivierungen und mehr Verbrauch', options: ['Stehen & Sitzen', 'Stehen, Sitzen & Liegen'] },
+      description: '„Stehen/Sitzen + Liegen“ leuchtet auch im Liegen; mehr Bereich = mehr Fehlauslösungen = mehr Verbrauch.', options: ['Stehen & Sitzen', 'Stehen, Sitzen & Liegen'] },
     ViewAngle: { label: 'Blickwinkel', options: ['Standard', 'Niedriger', 'Flach'] },
     LowerOff: { label: 'Absenken aus',
-      description: 'Verzögerung bis zum Erlöschen der Hintergrundbeleuchtung nach dem Absenken. Die Beleuchtung ist ein Hauptverbraucher: „Sofort“ ist am sparsamsten', options: ['Aus', 'Sofort', '3 s', '5 s', '8 s'] },
+      description: 'Beleuchtung verbraucht deutlich: „Sofort“ spart am meisten.', options: ['Aus', 'Sofort', '3 s', '5 s', '8 s'] },
     RespectQuietTime: { label: 'Bei Ruhezeit nicht leuchten' },
     Blink: {
       label: 'Blinkender Doppelpunkt',
@@ -745,7 +745,7 @@ var I18N = {
     },
     TapMode: {
       label: 'Handgelenksdreh / Tippen',
-      description: 'Niedriger bis mittlerer Verbrauch: nur aktiv bei angehobenem Handgelenk – bei abgesenktem Handgelenk schalten sich Tipp-Erkennung und Schnellabtastung automatisch ab und verhindern Fehlseiten in Tasche oder beim Gehen. Nutzt denselben Beschleunigungsstrom wie Raise-to-Wake; rund um die Uhr verfügbar',
+      description: 'Sparsam. Nur bei angehobenem Handgelenk aktiv; unten automatisch aus – keine Fehlseiten.',
       options: ['Aus', 'Einfach drehen / tippen']
     },
     RotateSec: {
@@ -760,7 +760,7 @@ var I18N = {
     pageSlots: ['Seite 1', 'Seite 2', 'Seite 3', 'Seite 4'],
     pageOff: 'Aus',
     pagePlugin: 'Plugin',
-    pageSlotDesc: 'Stellt eine Seite auf Plugin und zeigt den 1. Pebble-App-Complication-Eintrag (generischer Container für Kalender/Wetter/Telefon & Drittanbieter-Plugins; Reihenfolge in der Pebble App ändern). Titel = Plugin-Name, mehrzeilige Anzeige; -- oder Hinweis ohne Daten/Recht. Ohne Plugin-Seite null Abos.',
+    pageSlotDesc: '„Plugin“ zeigt Inhalte der Pebble-App-Pluginseite; bei Nichtgebrauch kein Abo, kein Verbrauch',
     DateFmt: {
       label: 'Datumsformat (DATE-Seite)',
       options: [
@@ -814,7 +814,7 @@ var I18N = {
     },
     IntroAnim: {
       label: 'Style d’animation',
-      description: 'Jouée une fois au retour du menu système ; les animations consomment plus (désactivée = le plus économe). Après enregistrement, la montre joue l’animation choisie une fois',
+      description: 'Modérée. Jouée une fois au retour ; désactivée = le plus économe.',
       options: ['Arrêt', 'Pluie de pixels', 'Balayage radar', 'Damier', 'Poussière d\'étoiles', 'Verrou signal']
     },
     TimeFmt: {
@@ -827,13 +827,13 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Éclairage intelligent au poignet',
-      description: 'Conso élevée (premier poste de ce cadran) : accéléromètre en permanence pour détecter le lever du poignet et piloter le rétroéclairage. Réduction automatique de l’échantillonnage après ~20 s d’immobilité réelle, retour pleine vitesse au moindre mouvement. Désactivé, le changement de page par tapotement reste disponible (événementiel, plus économe)'
+      description: 'Élevée. Allumage au lever du poignet ; économie auto après ~20 s d’immobilité.'
     },
     RaiseSensitivity: { label: 'Mode de lever',
-      description: 'Plage de détection du lever du poignet. « Debout/assis + allongé » couvre aussi la position allongée la nuit ; plus la plage est large, plus il y a de faux allumages et de consommation', options: ['Debout & assis', 'Debout, assis & allongé'] },
+      description: '« Debout/assis + allongé » s’allume aussi allongé ; plus la plage est large, plus il y a de faux allumages et de conso.', options: ['Debout & assis', 'Debout, assis & allongé'] },
     ViewAngle: { label: 'Angle de vue', options: ['Standard', 'Bas', 'Plat'] },
     LowerOff: { label: 'Extinction au repos',
-      description: 'Délai d’extinction du rétroéclairage après avoir baissé le poignet. Le rétroéclairage est un poste majeur : « Immédiat » est le plus économe', options: ['Off', 'Immédiat', '3 s', '5 s', '8 s'] },
+      description: 'Le rétroéclairage consomme : « Immédiat » économise le plus.', options: ['Off', 'Immédiat', '3 s', '5 s', '8 s'] },
     RespectQuietTime: { label: 'Ne pas allumer en mode silencieux' },
     Blink: {
       label: 'Deux-points clignotants',
@@ -866,7 +866,7 @@ var I18N = {
     },
     TapMode: {
       label: 'Poignet / Tapotement',
-      description: 'Conso faible à moyenne : actif uniquement poignet levé — poignet baissé, la détection des tapotements et l’échantillonnage rapide se coupent automatiquement, évitant les changements de page accidentels (poche/marche). Partage le flux accéléromètre avec l’allumage au poignet ; disponible 24 h/24',
+      description: 'Économe. Actif uniquement poignet levé ; coupure auto poignet baissé, pas de fausses pages.',
       options: ['Désactivé', 'Un geste / tapotement']
     },
     RotateSec: {
@@ -881,7 +881,7 @@ var I18N = {
     pageSlots: ['Page 1', 'Page 2', 'Page 3', 'Page 4'],
     pageOff: 'Désactivée',
     pagePlugin: 'Plugin',
-    pageSlotDesc: 'Choisissez Plugin sur une page pour afficher le 1er élément des Complications de l’app Pebble (conteneur générique : Calendrier/Météo/Téléphone et plugins tiers ; réordonner dans l’app Pebble). Titre = nom du plugin, données sur plusieurs lignes ; -- ou indication si vide/refusé. Zéro abonnement sinon.',
+    pageSlotDesc: '« Plugin » affiche le contenu du plugin de l’app Pebble ; sans utilisation, aucun abonnement ni conso',
     DateFmt: {
       label: 'Format de date (page DATE)',
       options: [
@@ -933,7 +933,7 @@ var I18N = {
     },
     IntroAnim: {
       label: 'Estilo de animación',
-      description: 'Se reproduce una vez al volver del menú del sistema; las animaciones consumen más (desactivada es lo más eficiente). Al guardar, el reloj reproduce la animación elegida una vez',
+      description: 'Medio. Suena una vez al volver; desactivada es lo más eficiente.',
       options: ['Apagado', 'Barrido radar', 'Tablero', 'Polvo estelar', 'Bloqueo de señal']
     },
     TimeFmt: {
@@ -946,13 +946,13 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Luz inteligente al girar la muñeca',
-      description: 'Consumo alto (mayor partida de esta esfera): acelerómetro siempre activo para detectar el gesto y encender la retroiluminación. Reduce el muestreo tras ~20 s de quietud real y vuelve a plena velocidad al moverse. Si se desactiva, el cambio de página por toques sigue funcionando (por eventos, más eficiente)'
+      description: 'Alto. Luz al levantar la muñeca; ahorro auto tras ~20 s quieto.'
     },
     RaiseSensitivity: { label: 'Modo de elevación',
-      description: 'Rango de detección del gesto de levantar. «De pie/sentado + tumbado» cubre también estar tumbado por la noche; más rango implica más encendidos falsos y más consumo', options: ['De pie y sentado', 'De pie, sentado y tumbado'] },
+      description: '«De pie/sentado + tumbado» también se enciende tumbado; más rango = más falsos encendidos y más consumo.', options: ['De pie y sentado', 'De pie, sentado y tumbado'] },
     ViewAngle: { label: 'Ángulo de vista', options: ['Estándar', 'Bajo', 'Plano'] },
     LowerOff: { label: 'Apagar al bajar',
-      description: 'Retardo para apagar la retroiluminación al bajar la muñeca. La retroiluminación es una partida importante: «Ahora» es lo más eficiente', options: ['No', 'Ahora', '3 s', '5 s', '8 s'] },
+      description: 'La retroiluminación consume: «Ahora» ahorra más.', options: ['No', 'Ahora', '3 s', '5 s', '8 s'] },
     RespectQuietTime: { label: 'No encender en modo no molestar' },
     Blink: {
       label: 'Dos puntos parpadeantes',
@@ -985,7 +985,7 @@ var I18N = {
     },
     TapMode: {
       label: 'Giro de muñeca / Toque',
-      description: 'Consumo bajo-medio: solo funciona con la muñeca levantada — al bajarla, la detección de toques y el muestreo rápido se desactivan solos, evitando cambios de página en el bolsillo o al caminar. Comparte el flujo del acelerómetro con la activación por gesto; disponible 24 h',
+      description: 'Eficiente. Solo con la muñeca levantada; apagado auto al bajar, sin falsas páginas.',
       options: ['Desactivado', 'Un giro / toque']
     },
     RotateSec: {
@@ -1000,7 +1000,7 @@ var I18N = {
     pageSlots: ['Página 1', 'Página 2', 'Página 3', 'Página 4'],
     pageOff: 'Desactivada',
     pagePlugin: 'Plugin',
-    pageSlotDesc: 'Al poner una página en Plugin muestra el 1.er elemento de Complications de la app Pebble (contenedor genérico: Calendario/Tiempo/Teléfono y plugins de terceros; reordena en la app Pebble). El título muestra el nombre del plugin y varias líneas; -- o aviso si no hay datos/permiso. Sin página plugin, cero suscripciones.',
+    pageSlotDesc: '«Plugin» muestra el contenido del plugin de la app Pebble; sin uso, sin suscripción ni consumo',
     DateFmt: {
       label: 'Formato de fecha (página DATE)',
       options: [
@@ -1052,7 +1052,7 @@ var I18N = {
     },
     IntroAnim: {
       label: 'Stile animazione',
-      description: 'Riprodotta una volta al ritorno dal menu di sistema; le animazioni consumano di più (disattivata è il massimo risparmio). Dopo il salvataggio l’orologio riproduce l’animazione scelta una volta',
+      description: 'Medio. Una volta al ritorno al quadrante; disattivata è il massimo risparmio.',
       options: ['Spento', 'Scansione radar', 'Scacchiera', 'Polvere di stelle', 'Blocco segnale']
     },
     TimeFmt: {
@@ -1065,13 +1065,13 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Luce intelligente al polso',
-      description: 'Consumo alto (voce principale di questo quadrante): accelerometro sempre attivo per rilevare il sollevamento e accendere la retroilluminazione. Riduce il campionamento dopo ~20 s di vera immobilità e torna a piena velocità al movimento. Se disattivato, il cambio pagina a tocchi resta disponibile (a eventi, più efficiente)'
+      description: 'Alto. Luce al sollevamento del polso; risparmio automatico dopo ~20 s di immobilità.'
     },
     RaiseSensitivity: { label: 'Modalità di sollevamento',
-      description: 'Intervallo di rilevamento del sollevamento. «In piedi/seduti + sdraiati» copre anche la posizione sdraiata notturna; più ampio è l’intervallo, più accensioni accidentali e più consumo', options: ['In piedi e seduti', 'In piedi, seduti e sdraiati'] },
+      description: '«In piedi/seduti + sdraiati» si accende anche da sdraiati; più ampio = più accensioni false e più consumo.', options: ['In piedi e seduti', 'In piedi, seduti e sdraiati'] },
     ViewAngle: { label: 'Angolo di vista', options: ['Standard', 'Basso', 'Piatto'] },
     LowerOff: { label: 'Spegni abbassando',
-      description: 'Ritardo prima dello spegnimento della retroilluminazione dopo aver abbassato il polso. La retroilluminazione è una voce importante: «Ora» è il massimo risparmio', options: ['Off', 'Subito', '3 s', '5 s', '8 s'] },
+      description: 'La retroilluminazione consuma: «Ora» risparmia di più.', options: ['Off', 'Subito', '3 s', '5 s', '8 s'] },
     RespectQuietTime: { label: 'Non accendere in modalità silenziosa' },
     Blink: {
       label: 'Due punti lampeggianti',
@@ -1104,7 +1104,7 @@ var I18N = {
     },
     TapMode: {
       label: 'Rotazione polso / Tocco',
-      description: 'Consumo basso-medio: attivo solo a polso alzato — a polso abbassato rilevamento tocchi e campionamento rapido si disattivano da soli, evitando cambi pagina in tasca o camminando. Condivide il flusso accelerometro con l’accensione al polso; disponibile 24 h',
+      description: 'Efficiente. Solo a polso alzato; spegnimento automatico a polso abbassato, niente pagine errate.',
       options: ['Disattivo', 'Singolo gesto / tocco']
     },
     RotateSec: {
@@ -1119,7 +1119,7 @@ var I18N = {
     pageSlots: ['Pagina 1', 'Pagina 2', 'Pagina 3', 'Pagina 4'],
     pageOff: 'Disattiva',
     pagePlugin: 'Plugin',
-    pageSlotDesc: 'Imposta una pagina su Plugin per mostrare la 1a voce Complications dell’app Pebble (contenitore generico: Calendario/Meteo/Telefono e plugin di terze parti; riordina nell’app Pebble). Il titolo mostra il nome del plugin, più righe di dati; -- o messaggio se assenti/negati. Zero sottoscrizioni se non usata.',
+    pageSlotDesc: '«Plugin» mostra il contenuto del plugin dell’app Pebble; se non usato, nessuna sottoscrizione né consumo',
     DateFmt: {
       label: 'Formato data (pagina DATE)',
       options: [
@@ -1171,7 +1171,7 @@ var I18N = {
     },
     IntroAnim: {
       label: 'Estilo da animação',
-      description: 'Reproduzida uma vez ao voltar do menu do sistema; animações consomem mais (desligada é o mais económico). Ao guardar, o relógio reproduz a animação escolhida uma vez',
+      description: 'Médio. Toca uma vez ao voltar ao mostrador; desligada é o mais económico.',
       options: ['Desligado', 'Varredura radar', 'Tabuleiro', 'Poeira estelar', 'Bloqueio de sinal']
     },
     TimeFmt: {
@@ -1184,13 +1184,13 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Luz inteligente ao levantar o pulso',
-      description: 'Consumo alto (maior parcela deste mostrador): acelerómetro sempre ligado para detetar o gesto e acender a luz de fundo. Reduz a amostragem após ~20 s de imobilidade real e volta à velocidade plena ao mover. Desligado, a mudança de página por toques continua disponível (por eventos, mais eficiente)'
+      description: 'Alto. Luz ao levantar o pulso; poupança automática após ~20 s parado.'
     },
     RaiseSensitivity: { label: 'Modo de levantar',
-      description: 'Intervalo de deteção do gesto de levantar. «De pé/sentado + deitado» cobre também estar deitado à noite; maior alcance significa mais ativações falsas e mais consumo', options: ['Em pé e sentado', 'Em pé, sentado e deitado'] },
+      description: '«De pé/sentado + deitado» também acende deitado; mais alcance = mais ativações falsas e mais consumo.', options: ['Em pé e sentado', 'Em pé, sentado e deitado'] },
     ViewAngle: { label: 'Ângulo de visão', options: ['Padrão', 'Baixo', 'Plano'] },
     LowerOff: { label: 'Desligar ao baixar',
-      description: 'Atraso até apagar a luz de fundo após baixar o pulso. A luz de fundo é uma parcela importante: «Agora» é o mais económico', options: ['Off', 'Já', '3 s', '5 s', '8 s'] },
+      description: 'A luz de fundo consome: «Agora» poupa mais.', options: ['Off', 'Já', '3 s', '5 s', '8 s'] },
     RespectQuietTime: { label: 'Não acender em modo silencioso' },
     Blink: {
       label: 'Dois-pontos piscando',
@@ -1223,7 +1223,7 @@ var I18N = {
     },
     TapMode: {
       label: 'Giro de pulso / Toque',
-      description: 'Consumo baixo-médio: só funciona com o pulso levantado — ao baixar, a deteção de toques e a amostragem rápida desligam-se sozinhas, evitando mudanças de página no bolso ou a andar. Partilha o fluxo do acelerómetro com a ativação por gesto; disponível 24 h',
+      description: 'Económico. Só com o pulso levantado; desliga sozinho ao baixar, sem páginas erradas.',
       options: ['Desativado', 'Um giro / toque']
     },
     RotateSec: {
@@ -1238,7 +1238,7 @@ var I18N = {
     pageSlots: ['Página 1', 'Página 2', 'Página 3', 'Página 4'],
     pageOff: 'Desativada',
     pagePlugin: 'Plugin',
-    pageSlotDesc: 'Defina uma página como Plugin para mostrar o 1.º item de Complications do app Pebble (recipiente genérico: Calendário/Tempo/Telefone e plugins de terceiros; reordene no app Pebble). O título mostra o nome do plugin em várias linhas; -- ou aviso sem dados/permissão. Sem página plugin, zero subscrições.',
+    pageSlotDesc: '«Plugin» mostra o conteúdo do plugin da app Pebble; sem uso, sem subscrição nem consumo',
     DateFmt: {
       label: 'Formato de data (página DATE)',
       options: [
@@ -1290,7 +1290,7 @@ var I18N = {
     },
     IntroAnim: {
       label: 'Animatiestijl',
-      description: 'Speelt eenmalig bij terugkeer uit het systeemmenu; animaties kosten extra stroom (uit is het zuinigst). Na opslaan speelt het horloge de gekozen animatie eenmaal af',
+      description: 'Gemiddeld. Speelt eenmalig bij terugkeer; uit is het zuinigst.',
       options: ['Uit', 'Radarsweep', 'Dambord', 'Sterrenstof', 'Signaalvergrendeling']
     },
     TimeFmt: {
@@ -1303,13 +1303,13 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Slimme polslicht',
-      description: 'Hoog verbruik (grootste post van deze wijzerplaat): versnellingsmeter continu actief om polsheffen te detecteren en de achtergrondverlichting aan te sturen. Verlaagt de samplerate na ~20 s echte stilte, direct volle snelheid bij beweging. Uitgeschakeld blijft bladeren met tikken werken (gebeurtenisgestuurd, zuiniger)'
+      description: 'Hoog. Licht aan bij polsheffen; bespaart automatisch na ~20 s stilte.'
     },
     RaiseSensitivity: { label: 'Hefmodus',
-      description: 'Detectiebereik voor polsheffen. „Staan/zitten + liggen” dekt ook liggen in de nacht; groter bereik betekent meer valse activeringen en meer verbruik', options: ['Staan & zitten', 'Staan, zitten & liggen'] },
+      description: '„Staan/zitten + liggen” licht ook liggend op; groter bereik = meer valse activeringen en verbruik.', options: ['Staan & zitten', 'Staan, zitten & liggen'] },
     ViewAngle: { label: 'Kijkhoek', options: ['Standaard', 'Lager', 'Vlak'] },
     LowerOff: { label: 'Uit bij neerleggen',
-      description: 'Vertraging tot het doven van de achtergrondverlichting na het laten zakken van de pols. De verlichting is een hoofdpost: „Nu” is het zuinigst', options: ['Uit', 'Meteen', '3 s', '5 s', '8 s'] },
+      description: 'Verlichting verbruikt: „Nu” bespaart het meest.', options: ['Uit', 'Meteen', '3 s', '5 s', '8 s'] },
     RespectQuietTime: { label: 'Niet oplichten tijdens stille tijd' },
     Blink: {
       label: 'Knipperende dubbele punt',
@@ -1342,7 +1342,7 @@ var I18N = {
     },
     TapMode: {
       label: 'Polsbeweging / Tikken',
-      description: 'Laag-middel verbruik: werkt alleen met opgeheven pols — bij neergelaten pols schakelen tikdetectie en snelle sampling automatisch uit, wat paginawissels in zak of tijdens lopen voorkomt. Deelt de versnellingsmeterstroom met raise-to-wake; 24 u beschikbaar',
+      description: 'Zuinig. Alleen actief met opgeheven pols; automatisch uit bij neergelaten pols – geen missers.',
       options: ['Uit', 'Eenmaal draaien / tikken']
     },
     RotateSec: {
@@ -1357,7 +1357,7 @@ var I18N = {
     pageSlots: ['Pagina 1', 'Pagina 2', 'Pagina 3', 'Pagina 4'],
     pageOff: 'Uit',
     pagePlugin: 'Plugin',
-    pageSlotDesc: 'Zet een pagina op Plugin om je 1e Complications-voorkeur uit de Pebble-app te tonen (generieke container: Agenda/Weer/Telefoon en plug-ins van derden; volgorde aanpassen in Pebble-app). Titel toont plug-innaam, meerdere regels; -- of melding bij geen data/geweigerd. Geen abonnementen als geen pagina het gebruikt.',
+    pageSlotDesc: '„Plugin” toont inhoud van de Pebble-app-pluginpagina; zonder gebruik geen abonnement en geen verbruik',
     DateFmt: {
       label: 'Datumnotatie (DATE-pagina)',
       options: [
@@ -1409,7 +1409,7 @@ var I18N = {
     },
     IntroAnim: {
       label: 'Эффект анимации',
-      description: 'Проигрывается один раз при возврате из системного меню; анимации расходуют больше (выключено — экономичнее всего). После сохранения часы один раз проигрывают выбранную анимацию',
+      description: 'Средне. Проигрывается раз при возврате; выключено — экономичнее всего.',
       options: ['Выкл', 'Радарная развёртка', 'Шахматное пробуждение', 'Звёздная пыль', 'Захват сигнала']
     },
     TimeFmt: {
@@ -1422,13 +1422,13 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Умная подсветка при взгляде',
-      description: 'Высокое потребление (главная статья расхода этого циферблата): акселерометр постоянно активен для распознавания поднятия и подсветки. После ~20 с полной неподвижности частота опроса снижается, при движении сразу восстанавливается. При выключении перелистывание касанием остаётся доступным (по событиям, экономичнее)'
+      description: 'Высокий. Подсветка при поднятии; экономия после ~20 с неподвижности.'
     },
     RaiseSensitivity: { label: 'Режим подъёма',
-      description: 'Диапазон распознавания поднятия. «Стоя/сидя + лёжа» охватывает и положение лёжа ночью; чем шире диапазон, тем больше ложных включений и выше расход', options: ['Стоя и сидя', 'Стоя, сидя и лёжа'] },
+      description: '«Стоя/сидя + лёжа» включается и лёжа; шире диапазон — больше ложных включений и расхода.', options: ['Стоя и сидя', 'Стоя, сидя и лёжа'] },
     ViewAngle: { label: 'Угол обзора', options: ['Стандартный', 'Ниже', 'Плоско'] },
     LowerOff: { label: 'Гаснуть при опускании',
-      description: 'Задержка выключения подсветки после опускания запястья. Подсветка — крупная статья расхода: «Сразу» — экономичнее всего', options: ['Выкл', 'Сразу', '3 с', '5 с', '8 с'] },
+      description: 'Подсветка заметно расходует: «Сразу» экономнее всего.', options: ['Выкл', 'Сразу', '3 с', '5 с', '8 с'] },
     RespectQuietTime: { label: 'Не включать в режиме покоя' },
     Blink: {
       label: 'Мигающее двоеточие',
@@ -1461,7 +1461,7 @@ var I18N = {
     },
     TapMode: {
       label: 'Взмах / постукивание',
-      description: 'Низкое–среднее энергопотребление: работает только при поднятом запястье — при опущенном обнаружение касаний и быстрая выборка отключаются автоматически, предотвращая листание страниц в кармане или на ходу. Использует общий поток акселерометра с активацией поднятием; доступно 24 ч',
+      description: 'Экономно. Работает только при поднятом запястье; при опущенном отключается — без ложных страниц.',
       options: ['Выкл', 'Одиночный взмах / касание']
     },
     RotateSec: {
@@ -1476,7 +1476,7 @@ var I18N = {
     pageSlots: ['Страница 1', 'Страница 2', 'Страница 3', 'Страница 4'],
     pageOff: 'Выкл',
     pagePlugin: 'Плагин',
-    pageSlotDesc: 'Выберите «Плагин» для страницы, чтобы показать 1-й пункт Complications в приложении Pebble (универсальный контейнер: Календарь/Погода/Телефон и сторонние плагины; порядок меняется в Pebble). Заголовок — имя плагина, многострочные данные; -- или подсказка при отсутствии данных/прав. Без страницы плагина подписок нет.',
+    pageSlotDesc: '«Плагин» показывает содержимое страницы плагина приложения Pebble; без использования — нет подписки и расхода',
     DateFmt: {
       label: 'Формат даты (страница DATE)',
       options: [
@@ -1528,7 +1528,7 @@ var I18N = {
     },
     IntroAnim: {
       label: 'Animaatiotyyli',
-      description: 'Toistetaan kerran järjestelmävalikosta palatessa; animaatiot kuluttavat virtaa (pois päältä on säästävintä). Tallennuksen jälkeen kello toistaa valitun animaation kerran',
+      description: 'Keskitaso. Toistuu kerran palatessa; pois päältä on säästävintä.',
       options: ['Pois', 'Tutkapyyhkäisy', 'Ruutukuvio', 'Tähtipöly', 'Signaalilukko']
     },
     TimeFmt: {
@@ -1541,13 +1541,13 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Älykäs ranteen kääntövalo',
-      description: 'Suuri virrankulutus (tämän kellotaulun suurin kuluerä): kiihtyvyysanturi on jatkuvasti päällä ranteen noston tunnistukseen ja taustavaloon. Näytteenotto laskee ~20 s todellisen paikallaanolon jälkeen ja palaa heti täyteen liikkeestä. Pois päältä -asennossakin sivunvaihto napauttamalla toimii (tapahtumapohjainen, säästäväisempi)'
+      description: 'Suuri. Valo syttyy ranteen nostosta; säästää automaattisesti ~20 s paikallaanolon jälkeen.'
     },
     RaiseSensitivity: { label: 'Nostotila',
-      description: 'Ranteen noston tunnistusalue. «Seisominen/istuminen + makuu» kattaa myös yöllisen makuuasennon; mitä laajempi alue, sitä enemmän virhesytytyksiä ja kulutusta', options: ['Seisten & istuen', 'Seisten, istuen & maaten'] },
+      description: '«Seisominen/istuminen + makuu» syttyy myös maaten; laajempi alue = enemmän virhesytytyksiä ja kulutusta.', options: ['Seisten & istuen', 'Seisten, istuen & maaten'] },
     ViewAngle: { label: 'Katselukulma', options: ['Vakio', 'Matala', 'Litteä'] },
     LowerOff: { label: 'Sammuta laskiessa',
-      description: 'Viive taustavalon sammumiseen ranteen laskun jälkeen. Taustavalo on merkittävä kuluerä: «Heti» on säästävin', options: ['Pois', 'Heti', '3 s', '5 s', '8 s'] },
+      description: 'Taustavalo kuluttaa: «Heti» säästää eniten.', options: ['Pois', 'Heti', '3 s', '5 s', '8 s'] },
     RespectQuietTime: { label: 'Ei sytytetä häiriöttömänä' },
     Blink: {
       label: 'Vilkkuva kaksoispiste',
@@ -1580,7 +1580,7 @@ var I18N = {
     },
     TapMode: {
       label: 'Ranneliike / Napautus',
-      description: 'Pieni–keskitason virrankulutus: toimii vain ranteen ollessa koholla — ranne alas laskettaessa napautustunnistus ja nopea näytteenotto sammuvat automaattisesti, mikä estää sivunvaihdot taskussa tai kävellessä. Jakaa kiihtyvyysanturivirran ranteennosto-herätyksen kanssa; käytettävissä 24 h',
+      description: 'Säästävä. Toimii vain ranteen ollessa koholla; sammuu automaattisesti alas laskettaessa – ei vahinkosivunvaihtoja.',
       options: ['Pois', 'Yksi heilautus / napautus']
     },
     RotateSec: {
@@ -1595,7 +1595,7 @@ var I18N = {
     pageSlots: ['Sivu 1', 'Sivu 2', 'Sivu 3', 'Sivu 4'],
     pageOff: 'Pois',
     pagePlugin: 'Liitännäinen',
-    pageSlotDesc: 'Aseta sivu liitännäiseksi näyttääksesi Pebble-sovelluksen Complications-listan 1. kohteen (yleiskontti: Kalenteri/Sää/Puhelin ja kolmansien osapuolten liitännäiset; järjestä Pebble-sovelluksessa). Otsikko on liitännäisen nimi, useita rivejä; -- tai kehote kun ei dataa/lupaa. Ei tilauksia kun mikään sivu ei käytä sitä.',
+    pageSlotDesc: '«Plugin» näyttää Pebble-sovelluksen liitännäissivun sisällön; käyttämättömänä ei tilausta eikä kulutusta',
     DateFmt: {
       label: 'Päivämäärän muoto (DATE-sivu)',
       options: [
@@ -1647,7 +1647,7 @@ var I18N = {
     },
     IntroAnim: {
       label: 'Styl animacji',
-      description: 'Odtwarzana raz po powrocie z menu systemowego; animacje zużywają więcej (wyłączona = najoszczędniej). Po zapisaniu zegarek odtwarza wybraną animację raz',
+      description: 'Średnie. Odtwarzana raz przy powrocie; wyłączona = najoszczędniej.',
       options: ['Wył.', 'Zamiatanie radarowe', 'Szachownica', 'Gwiezdny pył', 'Blokada sygnału']
     },
     TimeFmt: {
@@ -1660,13 +1660,13 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Inteligentne podświetlenie nadgarstka',
-      description: 'Wysoki pobór (główna pozycja zużycia tej tarczy): akcelerometr stale aktywny do wykrywania uniesienia i podświetlenia. Po ~20 s bezruchu próbkowanie spada, przy ruchu wraca natychmiast. Po wyłączeniu zmiana strony stuknięciem nadal działa (zdarzeniowo, oszczędniej)'
+      description: 'Wysokie. Podświetlenie przy uniesieniu; oszczędność po ~20 s bezruchu.'
     },
     RaiseSensitivity: { label: 'Tryb uniesienia',
-      description: 'Zakres wykrywania uniesienia nadgarstka. «Stanie/siedzenie + leżenie» obejmuje też leżenie w nocy; większy zakres to więcej przypadkowych włączeń i większe zużycie', options: ['Stojąc i siedząc', 'Stojąc, siedząc i leżąc'] },
+      description: '«Stanie/siedzenie + leżenie» włącza się też na leżąco; większy zakres = więcej przypadkowych włączeń i zużycia.', options: ['Stojąc i siedząc', 'Stojąc, siedząc i leżąc'] },
     ViewAngle: { label: 'Kąt widzenia', options: ['Standardowy', 'Niski', 'Płaski'] },
     LowerOff: { label: 'Gaś przy opuszczeniu',
-      description: 'Opóźnienie wygaszenia podświetlenia po opuszczeniu nadgarstka. Podświetlenie to istotna pozycja zużycia: «Natychmiast» jest najoszczędniejsze', options: ['Wył.', 'Od razu', '3 s', '5 s', '8 s'] },
+      description: 'Podświetlenie zużywa sporo: «Natychmiast» oszczędza najwięcej.', options: ['Wył.', 'Od razu', '3 s', '5 s', '8 s'] },
     RespectQuietTime: { label: 'Nie włączaj w czasie ciszy' },
     Blink: {
       label: 'Migający dwukropek',
@@ -1699,7 +1699,7 @@ var I18N = {
     },
     TapMode: {
       label: 'Ruch nadgarstka / Stuknięcie',
-      description: 'Niski–średni pobór: działa tylko przy uniesionym nadgarstku — po opuszczeniu wykrywanie stuknięć i szybkie próbkowanie wyłączają się same, zapobiegając zmianom strony w kieszeni czy podczas chodzenia. Współdzieli strumień akcelerometru z wybudzaniem ruchem; dostępne 24 h',
+      description: 'Oszczędnie. Działa tylko przy uniesionym nadgarstku; po opuszczeniu wyłącza się samo — bez błędnych stron.',
       options: ['Wył.', 'Pojedynczy ruch / stuknięcie']
     },
     RotateSec: {
@@ -1714,7 +1714,7 @@ var I18N = {
     pageSlots: ['Strona 1', 'Strona 2', 'Strona 3', 'Strona 4'],
     pageOff: 'Wył.',
     pagePlugin: 'Wtyczka',
-    pageSlotDesc: 'Ustaw stronę na Wtyczka, aby pokazać 1. element Complications w aplikacji Pebble (uniwersalny kontener: Kalendarz/Pogoda/Telefon i wtyczki innych firm; zmień kolejność w aplikacji Pebble). Tytuł to nazwa wtyczki, wiele linii; -- lub wskazówka przy braku danych/uprawnień. Brak subskrypcji, gdy żadna strona jej nie używa.',
+    pageSlotDesc: '«Wtyczka» pokazuje zawartość strony wtyczki aplikacji Pebble; bez użycia — brak subskrypcji i zużycia',
     DateFmt: {
       label: 'Format daty (strona DATE)',
       options: [
