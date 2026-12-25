@@ -185,7 +185,9 @@ ok('controller: zero subscriptions when disabled; 1 prefs + 1 source when enable
   assert.strictEqual(mp.subs.length, 2);
   assert.strictEqual(mp.subs[1].cfg.category, 'stocks');
   assert.strictEqual(mp.subs[1].cfg.item, 'quote');
-  assert.ok(Array.isArray(mp.subs[1].cfg.properties)); // requested declared property keys
+  // Unfiltered subscription on purpose: registry declarations can be sparser
+  // than what the source ships (real-device Music bug 2026-12-25).
+  assert.strictEqual(mp.subs[1].cfg.properties, undefined);
 
   const dataEnv = { pluginUuid: 'u-stock', instances: [{ properties: { price: short('99') } }] };
   mp.subs[1].cfg.onData(dataEnv);
@@ -238,6 +240,49 @@ ok('controller: preference switch to Calendar updates title and source, old sour
   assert.strictEqual(sent[sent.length - 1].PluginTitle, 'CALENDAR');
   assert.strictEqual(sent[sent.length - 1].PluginL0, '09:30');
   c.setEnabled(false);
+});
+
+ok('Music/Album real-device regression: bitmap-only preferred property falls back to text properties (2026-12-25)', () => {
+  // What's Playing-style source: preference points at bitmap-only 'identified'
+  // (album art); track/album/artist ship as sibling text properties.
+  const p = P.buildPagePayload({
+    reading: { category: 'Album', item: 'Music', index: 0, property: 'identified' },
+    envelope: { pluginUuid: 'u-music', instances: [{ properties: {
+      identified: { bitmap: { res: 'cover' } },
+      title: short('Sunny Day'), album: short('Ye Hui Mei'), artist: short('Jay Chou')
+    } }] },
+    pluginsList: [{ uuid: 'u-music', name: "What's Playing", sources: [
+      { category: 'Album', items: ['Music'], properties: { identified: ['bitmap'] } }] }],
+    nowMs: Date.now()
+  });
+  assert.strictEqual(p.title, "WHAT'S PLAYING"); // exactly 14 chars, no truncation
+  assert.strictEqual(p.status, 0);
+  assert.strictEqual(p.lines[0], 'Sunny Day');
+  assert.deepStrictEqual(p.lines.slice(1), ['ALBUM Ye Hui Mei', 'ARTIST Jay Chou', '']);
+});
+
+ok('index beyond delivered instances falls back to first instance', () => {
+  const p = P.buildPagePayload({
+    reading: { category: 'Album', item: 'Music', index: 2, property: 'identified' },
+    envelope: { instances: [{ properties: { title: short('Song A') } }] },
+    pluginsList: [], nowMs: Date.now()
+  });
+  assert.strictEqual(p.status, 0);
+  assert.strictEqual(p.lines[0], 'Song A');
+});
+
+ok('hero last-resort scan reaches later instances; details dedupe', () => {
+  const p = P.buildPagePayload({
+    reading: { category: 'Album', item: 'Music', index: 0, property: 'identified' },
+    envelope: { instances: [
+      { properties: { identified: { bitmap: {} } } },
+      { properties: { title: short('Song B'), artist: short('Someone') } }
+    ] },
+    pluginsList: [], nowMs: Date.now()
+  });
+  assert.strictEqual(p.status, 0);
+  assert.strictEqual(p.lines[0], 'Song B');
+  assert.deepStrictEqual(p.lines.slice(1), ['Someone', '', '']);
 });
 
 console.log('All ' + passed + ' plugin_page tests passed.');

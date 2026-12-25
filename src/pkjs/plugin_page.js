@@ -155,7 +155,9 @@ function buildPagePayload(opts) {
   var title = cleanTitle(info.plugin && info.plugin.name, reading.category);
 
   var instances = (envelope && envelope.instances) || [];
-  var inst = instances[reading.index] || (reading.index === 0 ? instances[0] : null);
+  // Real devices may deliver fewer instances than the preference index implies
+  // (Music/Spotify case 2026-12-25): always fall back to the first instance.
+  var inst = instances[reading.index] || instances[0] || null;
   if (!inst || !inst.properties) {
     return { title: title, status: 1, lines: ['--', 'NO DATA', '', ''] };
   }
@@ -163,10 +165,24 @@ function buildPagePayload(opts) {
   var primaryKey = reading.property;
   var hero = formatShape(props[primaryKey], nowMs);
   var keys = orderedPropertyKeys(props, info.source);
+  var i, j, k, v;
   if (!hero) {
-    for (var i = 0; i < keys.length; i++) {
-      var v = formatShape(props[keys[i]], nowMs);
+    // Preferred property can be bitmap-only (e.g. Music 'identified' album art);
+    // fall back to the first text-like property of this instance.
+    for (i = 0; i < keys.length; i++) {
+      v = formatShape(props[keys[i]], nowMs);
       if (v) { hero = v; primaryKey = keys[i]; break; }
+    }
+  }
+  if (!hero) {
+    // Last resort: scan every key of every instance.
+    for (i = 0; i < instances.length && !hero; i++) {
+      var ip = (instances[i] && instances[i].properties) || {};
+      var ik = orderedPropertyKeys(ip, info.source);
+      for (j = 0; j < ik.length; j++) {
+        v = formatShape(ip[ik[j]], nowMs);
+        if (v) { hero = v; primaryKey = ik[j]; break; }
+      }
     }
   }
   if (!hero) {
@@ -174,25 +190,28 @@ function buildPagePayload(opts) {
   }
 
   var detail = [];
-  for (var j = 0; j < keys.length && detail.length < 3; j++) {
-    var k = keys[j];
+  function pushRow(label, value) {
+    if (detail.length >= 3 || !value || value === hero) return;
+    var row = cleanAscii(label ? humanizeLabel(label) + ' ' + value : value, 26);
+    if (row && detail.indexOf(row) < 0) detail.push(row);
+  }
+  for (j = 0; j < keys.length && detail.length < 3; j++) {
+    k = keys[j];
     if (k === primaryKey) continue;
-    var dv = formatShape(props[k], nowMs);
-    if (!dv) continue;
-    var row = cleanAscii(humanizeLabel(k) + ' ' + dv, 26);
-    if (row) detail.push(row);
+    pushRow(k, formatShape(props[k], nowMs));
   }
 
-  // Sparse single-property sources: fill remaining lines from other instances.
-  if (detail.length < 3 && instances.length > 1) {
-    for (var m = 0; m < instances.length && detail.length < 3; m++) {
-      if (m === (reading.index || 0) || !instances[m] || !instances[m].properties) continue;
-      var mv = formatShape(instances[m].properties[reading.property], nowMs) ||
-               formatShape(instances[m].properties[primaryKey], nowMs);
-      if (mv) {
-        var mr = cleanAscii(mv, 26);
-        if (mr && detail.indexOf(mr) < 0) detail.push(mr);
-      }
+  // Sparse sources: fill remaining lines from other instances. Try the preferred
+  // property first, then ANY text-like property (Music ships title/artist/album
+  // across sibling instances on real phones).
+  for (var m = 0; m < instances.length && detail.length < 3; m++) {
+    if (instances[m] === inst || !instances[m] || !instances[m].properties) continue;
+    var mp = instances[m].properties;
+    pushRow('', formatShape(mp[reading.property], nowMs) || formatShape(mp[primaryKey], nowMs));
+    var mk = orderedPropertyKeys(mp, info.source);
+    for (var n = 0; n < mk.length && detail.length < 3; n++) {
+      if (mk[n] === reading.property || mk[n] === primaryKey) continue;
+      pushRow('', formatShape(mp[mk[n]], nowMs));
     }
   }
 
@@ -300,13 +319,16 @@ function create(opts) {
 
     var info = findPluginInfo(enumeratePlugins(), reading.category, reading.item, null);
     var title = cleanTitle(info.plugin && info.plugin.name, reading.category);
-    var propKeys = (info.source && info.source.properties) ? Object.keys(info.source.properties) : undefined;
 
     activeReading = reading;
     lastError = false;
     connectedOnce = true;
     publish(statusPayload(title, 1, ''));  // immediate correct title + -- placeholder
 
+    // NOTE: no `properties` filter on purpose (2026-12-25 real-device bug):
+    // registry declarations can be sparser than what the source actually ships
+    // (Music sends title/artist/album outside the declared set); subscribing
+    // unfiltered costs little and never starves the fallback parser.
     var cfg = {
       category: reading.category,
       item: reading.item,
@@ -326,8 +348,6 @@ function create(opts) {
         publish(statusPayload(title, 2, errorHint(err)));
       }
     };
-    if (propKeys && propKeys.length) cfg.properties = propKeys;
-
     try {
       sourceSub = pebble.subscribeToSource(cfg);
     } catch (e) {
