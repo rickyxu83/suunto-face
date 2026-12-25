@@ -49,6 +49,9 @@ void backlight_service_unsubscribe(void);
 int persist_read_data(const uint32_t key, void *buffer, const size_t buffer_size);
 int persist_write_data(const uint32_t key, const void *data, const size_t size);
 status_t persist_delete(const uint32_t key);
+bool persist_exists(const uint32_t key);
+bool persist_read_bool(const uint32_t key);
+int persist_write_bool(const uint32_t key, bool value);
 
 AppMessageResult app_message_outbox_begin(DictionaryIterator **iterator);
 uint32_t dict_size(DictionaryIterator *iter);

@@ -55,7 +55,8 @@ function makeLocale(cfg) {
     ChimeSound: cfg.ChimeSound,
     ChimeVolume: cfg.ChimeVolume,
     TelConsent: cfg.TelConsent,
-    powerRank: cfg.powerRank
+    powerRank: cfg.powerRank,
+    privacy: cfg.privacy
   };
 }
 
@@ -101,7 +102,7 @@ var I18N = {
     },
     IntroAnim: {
       label: '动画效果',
-      description: '适中约0.3%/天。返回表盘时播放一次，关闭最省电',
+      description: '适中。返回表盘时播放一次，关闭最省电',
       options: ['关', '雷达扫描', '棋盘觉醒', '星尘归位', '信号锁定']
     },
     TimeFmt: {
@@ -114,7 +115,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: '智能抬腕亮屏',
-      description: '耗电约1%/天。抬腕自动亮屏；真正静止约 10 秒自动省电'
+      description: '耗电。抬腕自动亮屏；真正静止约 10 秒自动省电'
     },
     RaiseSensitivity: { label: '抬腕模式',
       description: '「站坐+躺姿」夜间躺看也能亮；范围越大误亮越多、越耗电', options: ['站坐', '站坐+躺姿'] },
@@ -124,7 +125,7 @@ var I18N = {
     RespectQuietTime: { label: '勿扰时段不亮' },
     Blink: {
       label: '冒号闪烁',
-      description: '耗电约1%/天。屏幕每秒刷新一次'
+      description: '耗电。屏幕每秒刷新一次'
     },
     HourlyChime: {
       label: '整点报时',
@@ -137,8 +138,9 @@ var I18N = {
     },
     TelConsent: {
         label: '同意收集耗电遥测（仅本机本地）',
-        description: '开启后表盘本地统计各功能耗电，数据只留在本机与手机。'
+        description: "帮您了解各设置的耗电情况，方便功能取舍；开启后本地统计耗电计数，数据只留在本机与手机。"
       },
+      privacy: '用途：让您了解各表盘设置的耗电情况，方便功能取舍。隐私说明：耗电遥测仅在您开启上方同意开关后工作，默认关闭。开启后表盘在手表本地统计匿名功能计数（亮屏时长、刷新次数、心率事件等），不含任何个人信息、位置、账号或内容数据；数据仅保存在手表与本机手机，不上传任何服务器。可随时关闭开关停止统计，并用下方 Reset 清除已生成数据。耗电排行完全在本机估算。',
     ChimeVolume: {
       label: '报时音量',
       description: '作用于全部报时音效；保存并勾选试听即按新音量播放'
@@ -157,12 +159,12 @@ var I18N = {
     },
     TapMode: {
       label: '甩腕 / 轻敲切页',
-      description: '省电约0.1%/天。仅抬腕看表时生效，垂腕自动关闭检测防误翻页',
+      description: '省电。仅抬腕看表时生效，垂腕自动关闭检测防误翻页',
       options: ['关闭', '单次甩腕 / 轻敲']
     },
     RotateSec: {
       label: '轮询 / 自动返回间隔',
-      description: '适中约0.3%/天。间隔越短越耗电，30 秒及以上影响小',
+      description: '适中。间隔越短越耗电，30 秒及以上影响小',
       options: ['5 秒', '8 秒', '15 秒', '30 秒', '60 秒']
     },
     BottomPage: {
@@ -237,7 +239,7 @@ powerRank: {
     },
     IntroAnim: {
       label: '動畫效果',
-      description: '適中約0.3%/天。返回錶盤時播放一次，關閉最省電',
+      description: '適中。返回錶盤時播放一次，關閉最省電',
       options: ['關', '雷達掃描', '棋盤覺醒', '星塵歸位', '信號鎖定']
     },
     TimeFmt: {
@@ -250,7 +252,7 @@ powerRank: {
     },
     SmartRaiseLight: {
       label: '智慧抬腕亮屏',
-      description: '耗電約1%/天。抬腕自動亮屏；真正靜止約 10 秒自動省電'
+      description: '耗電。抬腕自動亮屏；真正靜止約 10 秒自動省電'
     },
     RaiseSensitivity: { label: '抬腕模式',
       description: '「站坐+躺姿」夜間躺看也能亮；範圍越大誤亮越多、越耗電', options: ['站坐', '站坐+躺姿'] },
@@ -260,7 +262,7 @@ powerRank: {
     RespectQuietTime: { label: '勿擾時段不亮' },
     Blink: {
       label: '冒號閃爍',
-      description: '耗電約1%/天。螢幕每秒刷新一次'
+      description: '耗電。螢幕每秒刷新一次'
     },
     HourlyChime: {
       label: '整點報時',
@@ -273,8 +275,9 @@ powerRank: {
     },
     TelConsent: {
         label: '同意收集耗電遙測（僅本機）',
-        description: '開啟後錶盤本地統計各功能耗電，資料只留在本機與手機。'
+        description: "幫您了解各設定的耗電情況，方便功能取捨；開啟後本地統計耗電計數，資料只留在本機與手機。"
       },
+      privacy: '用途：讓您了解各錶盤設定的耗電情況，方便功能取捨。隱私說明：耗電遙測僅在您開啟上方同意開關後運作，預設關閉。開啟後錶盤在手錶本地統計匿名功能計數（亮屏時長、刷新次數、心率事件等），不含任何個人資訊、位置、帳號或內容資料；資料僅保存在手錶與本機手機，不上傳任何伺服器。可隨時關閉開關停止統計，並用下方 Reset 清除已產生資料。耗電排行完全在本機估算。',
     ChimeVolume: {
       label: '報時音量',
       description: '作用於全部報時音效；保存並勾選試聽即按新音量播放'
@@ -293,12 +296,12 @@ powerRank: {
     },
     TapMode: {
       label: '甩腕 / 輕敲切頁',
-      description: '省電約0.1%/天。僅抬腕看錶時生效，垂腕自動關閉偵測防誤翻頁',
+      description: '省電。僅抬腕看錶時生效，垂腕自動關閉偵測防誤翻頁',
       options: ['關閉', '單次甩腕 / 輕敲']
     },
     RotateSec: {
       label: '輪換 / 自動返回間隔',
-      description: '適中約0.3%/天。間隔越短越耗電，30 秒以上影響小',
+      description: '適中。間隔越短越耗電，30 秒以上影響小',
       options: ['5 秒', '8 秒', '15 秒', '30 秒', '60 秒']
     },
     BottomPage: {
@@ -373,7 +376,7 @@ powerRank: {
     },
     IntroAnim: {
       label: 'Animation Style',
-      description: 'Moderate ~0.3%/day. Plays once when returning to the watchface; off is most efficient.',
+      description: 'Moderate. Plays once when returning to the watchface; off is most efficient.',
       options: ['Off', 'Radar Sweep', 'Checker Ignite', 'Stardust Return', 'Glitch Lock']
     },
     TimeFmt: {
@@ -386,7 +389,7 @@ powerRank: {
     },
     SmartRaiseLight: {
       label: 'Smart Raise Light',
-      description: 'High ~1%/day. Auto backlight on raise; auto-saves after ~10 s of stillness.'
+      description: 'High. Auto backlight on raise; auto-saves after ~10 s of stillness.'
     },
     RaiseSensitivity: { label: 'Raise Mode',
       description: '"Stand/sit + lying" also lights up when lying at night; wider range means more false wakes and more power.', options: ['Stand & Sit', 'Stand, Sit & Lying'] },
@@ -396,7 +399,7 @@ powerRank: {
     RespectQuietTime: { label: 'Respect Quiet Time' },
     Blink: {
       label: 'Blinking Colon',
-      description: 'High ~1%/day. Refreshes the screen every second.'
+      description: 'High. Refreshes the screen every second.'
     },
     HourlyChime: {
       label: 'Hourly Chime',
@@ -409,8 +412,9 @@ powerRank: {
     },
     TelConsent: {
         label: 'Allow power telemetry (local only)',
-        description: 'When on, the watchface tracks per-feature power locally; data stays on watch and phone.'
+        description: "Shows how each setting affects battery life so you can choose features; local counters only, data stays on watch and phone."
       },
+      privacy: 'Purpose: helps you understand how each watchface setting affects battery life, so you can choose which features to keep. Privacy: power telemetry runs only after you turn on the consent switch above (off by default). When enabled, the watchface records anonymous local counters (backlight time, redraw counts, HR events, etc.) — no personal data, location, accounts, or content. Data stays on your watch and phone; nothing is uploaded. Turn the switch off anytime to stop; use Reset below to clear collected data. The power ranking is estimated entirely on-device.',
     ChimeVolume: {
       label: 'Chime volume',
       description: 'Applies to all chime sounds; save with preview ticked to hear the new volume.'
@@ -429,12 +433,12 @@ powerRank: {
     },
     TapMode: {
       label: 'Wrist Flick / Tap',
-      description: 'Efficient ~0.1%/day. Works only while wrist is raised; auto-off when down, no mis-taps.',
+      description: 'Efficient. Works only while wrist is raised; auto-off when down, no mis-taps.',
       options: ['Off', 'Single Flick / Tap']
     },
     RotateSec: {
       label: 'Rotate / Return Interval',
-      description: 'Moderate ~0.3%/day. Shorter intervals use more power; 30 s and up has little impact.',
+      description: 'Moderate. Shorter intervals use more power; 30 s and up has little impact.',
       options: ['5 sec', '8 sec', '15 sec', '30 sec', '60 sec']
     },
     BottomPage: {
@@ -509,7 +513,7 @@ powerRank: {
     },
     IntroAnim: {
       label: 'アニメーション効果',
-      description: '適度 約0.3%/日。表に戻る時に1回再生。オフが最も節電',
+      description: '適度。表に戻る時に1回再生。オフが最も節電',
       options: ['オフ', 'レーダースイープ', 'チェッカー点火', 'スターダスト帰還', 'グリッチロック']
     },
     TimeFmt: {
@@ -522,7 +526,7 @@ powerRank: {
     },
     SmartRaiseLight: {
       label: 'スマート手首上げライト',
-      description: '消費電力高 約1%/日。手首を上げると自動点灯。約10秒の静止で自動節電'
+      description: '消費電力高。手首を上げると自動点灯。約10秒の静止で自動節電'
     },
     RaiseSensitivity: { label: '点灯モード',
       description: '「立位・座位＋横たわり」は夜間の寝姿勢でも点灯。範囲が広いほど誤点灯・消費増', options: ['立ち・座り', '立ち・座り・寝姿'] },
@@ -532,7 +536,7 @@ powerRank: {
     RespectQuietTime: { label: 'おやすみ時間は点灯しない' },
     Blink: {
       label: 'コロンの点滅',
-      description: '消費電力高 約1%/日。画面を毎秒更新'
+      description: '消費電力高。画面を毎秒更新'
     },
     HourlyChime: {
       label: '時報',
@@ -545,8 +549,9 @@ powerRank: {
     },
     TelConsent: {
         label: '消費電力テレメトリを許可（ローカルのみ）',
-        description: 'オンにすると時計が機能別消費をローカル集計。データは時計とスマホ内のみ。'
+        description: "各設定の消費電力を把握し機能の取捨選択に役立てるため。オンにすると時計でローカル集計し、データは時計とスマホ内のみ。"
       },
+      privacy: '用途：文字盤の各設定が電池に与える影響を把握し、機能の取捨選択に役立てるため。プライバシー：電力テレメトリは上の同意スイッチをオンにした場合のみ動作します（初期はオフ）。オンにすると文字盤が時計内で匿名の機能カウンタ（バックライト時間、再描画回数、心拍イベント等）のみを記録します。個人情報・位置・アカウント・コンテンツは含みません。データは時計とスマホ内のみに保存され、外部へ送信されません。スイッチをオフにすればいつでも停止でき、下の Reset でデータを消去できます。消費電力ランキングは端末内でのみ推定されます。',
     ChimeVolume: {
       label: '時報音量',
       description: '全報時音に適用。試聴にチェックを付けて保存すると新しい音量で再生'
@@ -565,12 +570,12 @@ powerRank: {
     },
     TapMode: {
       label: '手首フリック / タップ切替',
-      description: '省電 約0.1%/日。手首を上げている時だけ有効。下ろすと自動オフで誤操作防止',
+      description: '省電。手首を上げている時だけ有効。下ろすと自動オフで誤操作防止',
       options: ['オフ', '1回フリック / タップ']
     },
     RotateSec: {
       label: '自動切替 / 復帰間隔',
-      description: '適度 約0.3%/日。間隔が短いほど消費増。30秒以上なら影響小',
+      description: '適度。間隔が短いほど消費増。30秒以上なら影響小',
       options: ['5秒', '8秒', '15秒', '30秒', '60秒']
     },
     BottomPage: {
@@ -645,7 +650,7 @@ powerRank: {
     },
     IntroAnim: {
       label: '애니메이션 효과',
-      description: '보통 약 0.3%/일. 시계 화면 복귀 시 한 번 재생. 끄기가 가장 절전',
+      description: '보통. 시계 화면 복귀 시 한 번 재생. 끄기가 가장 절전',
       options: ['끄기', '레이더 스윕', '체커 점화', '스타더스트 귀환', '글리치 락']
     },
     TimeFmt: {
@@ -658,7 +663,7 @@ powerRank: {
     },
     SmartRaiseLight: {
       label: '스마트 손목 들기 라이트',
-      description: '고전력 약 1%/일. 손목 들면 자동 켜짐. 약 10초 정지 시 자동 절전'
+      description: '고전력. 손목 들면 자동 켜짐. 약 10초 정지 시 자동 절전'
     },
     RaiseSensitivity: { label: '점등 모드',
       description: '「앉기/서기+눕기」는 누워서도 켜짐. 범위가 넓을수록 오점등·소모 증가', options: ['서기·앉기', '서기·앉기·눕기'] },
@@ -668,7 +673,7 @@ powerRank: {
     RespectQuietTime: { label: '방해금지 중 점등 안 함' },
     Blink: {
       label: '콜론 깜박임',
-      description: '고전력 약 1%/일. 화면을 매초 새로 고침'
+      description: '고전력. 화면을 매초 새로 고침'
     },
     HourlyChime: {
       label: '정시 알림',
@@ -681,8 +686,9 @@ powerRank: {
     },
     TelConsent: {
         label: '전력 텔레메트리 허용(로컬 전용)',
-        description: '켜면 시계가 기능별 소모를 로컬 집계. 데이터는 시계와 폰에만 저장.'
+        description: "각 설정의 배터리 소모를 파악해 기능 선택에 도움을 줍니다. 켜면 시계에서 로컬 집계하며 데이터는 시계와 폰에만 저장."
       },
+      privacy: '용도: 워치페이스 설정별 배터리 소모를 파악해 기능을 선택할 수 있게 합니다. 개인정보: 전력 텔레메트리는 위의 동의 스위치를 켠 경우에만 동작합니다(기본 꺼짐). 켜면 워치페이스가 시계 내에서 익명 기능 카운터(백라이트 시간, 갱신 횟수, 심박 이벤트 등)만 기록하며, 개인정보·위치·계정·콘텐츠는 포함하지 않습니다. 데이터는 시계와 폰에만 저장되며 외부로 전송되지 않습니다. 스위치를 끄면 언제든 중지되고, 아래 Reset으로 데이터를 삭제할 수 있습니다. 소모 순위는 기기 내에서만 추정됩니다.',
     ChimeVolume: {
       label: '정시 알림 음량',
       description: '모든 시보 소리에 적용. 미리 듣기 체크 후 저장하면 새 음량으로 재생'
@@ -701,12 +707,12 @@ powerRank: {
     },
     TapMode: {
       label: '손목 흔들기 / 탭 전환',
-      description: '절전 약 0.1%/일. 손목을 들 때만 동작, 내리면 자동 꺼짐(오동작 방지)',
+      description: '절전. 손목을 들 때만 동작, 내리면 자동 꺼짐(오동작 방지)',
       options: ['끄기', '1회 흔들기 / 탭']
     },
     RotateSec: {
       label: '순환 / 자동 복귀 간격',
-      description: '보통 약 0.3%/일. 간격이 짧을수록 소모 증가. 30초 이상은 영향 적음',
+      description: '보통. 간격이 짧을수록 소모 증가. 30초 이상은 영향 적음',
       options: ['5초', '8초', '15초', '30초', '60초']
     },
     BottomPage: {
@@ -781,7 +787,7 @@ powerRank: {
     },
     IntroAnim: {
       label: 'Animationseffekt',
-      description: 'Mittel ~0.3%/Tag. Einmal beim Zurückkehren; Aus ist am sparsamsten.',
+      description: 'Mittel. Einmal beim Zurückkehren; Aus ist am sparsamsten.',
       options: ['Aus', 'Radar-Sweep', 'Schachbrett-Erwachen', 'Sternenstaub', 'Signal-Lock']
     },
     TimeFmt: {
@@ -794,7 +800,7 @@ powerRank: {
     },
     SmartRaiseLight: {
       label: 'Smart Raise Light',
-      description: 'Hoch ~1%/Tag. Licht bei Anheben; nach ca. 10 s Ruhe automatisch sparsam.'
+      description: 'Hoch. Licht bei Anheben; nach ca. 10 s Ruhe automatisch sparsam.'
     },
     RaiseSensitivity: { label: 'Hebemodus',
       description: '„Stehen/Sitzen + Liegen“ leuchtet auch im Liegen; mehr Bereich = mehr Fehlauslösungen = mehr Verbrauch.', options: ['Stehen & Sitzen', 'Stehen, Sitzen & Liegen'] },
@@ -804,7 +810,7 @@ powerRank: {
     RespectQuietTime: { label: 'Bei Ruhezeit nicht leuchten' },
     Blink: {
       label: 'Blinkender Doppelpunkt',
-      description: 'Hoch ~1%/Tag. Aktualisiert die Anzeige jede Sekunde.'
+      description: 'Hoch. Aktualisiert die Anzeige jede Sekunde.'
     },
     HourlyChime: {
       label: 'Stündliches Zeichen',
@@ -817,8 +823,9 @@ powerRank: {
     },
     TelConsent: {
         label: 'Verbrauchstelemetrie erlauben (nur lokal)',
-        description: 'Wenn an, erfasst die Uhr den Verbrauch je Funktion lokal; Daten bleiben auf Uhr und Telefon.'
+        description: "Zeigt den Verbrauch je Einstellung für die Funktionsauswahl. Lokal auf Uhr; Daten bleiben auf Uhr und Telefon."
       },
+      privacy: 'Zweck: zeigt, wie jede Einstellung den Akku beeinflusst, damit Sie Funktionen abwägen können. Datenschutz: Die Verbrauchstelemetrie läuft nur nach Aktivieren des obigen Schalters (standardmäßig aus). Wenn aktiv, zeichnet das Zifferblatt anonyme lokale Zähler auf (Beleuchtungszeit, Redraws, HR-Ereignisse) – keine persönlichen Daten, kein Standort, keine Konten, keine Inhalte. Die Daten bleiben auf Uhr und Telefon; nichts wird hochgeladen. Schalter jederzeit aus zum Stoppen; mit Reset unten löschen. Das Verbrauchsranking wird vollständig auf dem Gerät berechnet.',
     ChimeVolume: {
       label: 'Signalton-Lautstärke',
       description: 'Gilt für alle Stundentöne; mit Vorschau beim Speichern in neuer Lautstärke hören.'
@@ -837,12 +844,12 @@ powerRank: {
     },
     TapMode: {
       label: 'Handgelenksdreh / Tippen',
-      description: 'Sparsam ~0.1%/Tag. Nur bei angehobenem Handgelenk aktiv; unten automatisch aus – keine Fehlseiten.',
+      description: 'Sparsam. Nur bei angehobenem Handgelenk aktiv; unten automatisch aus – keine Fehlseiten.',
       options: ['Aus', 'Einfach drehen / tippen']
     },
     RotateSec: {
       label: 'Wechsel- / Rückkehrintervall',
-      description: 'Mittel ~0.3%/Tag. Kürzere Intervalle verbrauchen mehr; ab 30 s kaum Einfluss.',
+      description: 'Mittel. Kürzere Intervalle verbrauchen mehr; ab 30 s kaum Einfluss.',
       options: ['5 Sek.', '8 Sek.', '15 Sek.', '30 Sek.', '60 Sek.']
     },
     BottomPage: {
@@ -919,7 +926,7 @@ powerRank: {
     },
     IntroAnim: {
       label: 'Style d’animation',
-      description: 'Modérée ~0.3%/jour. Jouée une fois au retour ; désactivée = le plus économe.',
+      description: 'Modérée. Jouée une fois au retour ; désactivée = le plus économe.',
       options: ['Arrêt', 'Pluie de pixels', 'Balayage radar', 'Damier', 'Poussière d\'étoiles', 'Verrou signal']
     },
     TimeFmt: {
@@ -932,7 +939,7 @@ powerRank: {
     },
     SmartRaiseLight: {
       label: 'Éclairage intelligent au poignet',
-      description: 'Élevée ~1%/jour. Allumage au lever du poignet ; économie auto après ~10 s d’immobilité.'
+      description: 'Élevée. Allumage au lever du poignet ; économie auto après ~10 s d’immobilité.'
     },
     RaiseSensitivity: { label: 'Mode de lever',
       description: '« Debout/assis + allongé » s’allume aussi allongé ; plus la plage est large, plus il y a de faux allumages et de conso.', options: ['Debout & assis', 'Debout, assis & allongé'] },
@@ -942,7 +949,7 @@ powerRank: {
     RespectQuietTime: { label: 'Ne pas allumer en mode silencieux' },
     Blink: {
       label: 'Deux-points clignotants',
-      description: 'Élevée ~1%/jour. Rafraîchit l’écran chaque seconde.'
+      description: 'Élevée. Rafraîchit l’écran chaque seconde.'
     },
     HourlyChime: {
       label: 'Carillon horaire',
@@ -955,8 +962,9 @@ powerRank: {
     },
     TelConsent: {
         label: 'Autoriser la télémétrie de conso (locale uniquement)',
-        description: 'Si activé, la montre mesure la conso par fonction en local ; les données restent sur la montre et le téléphone.'
+        description: "Aide à voir la conso de chaque réglage pour choisir les fonctions. Mesure locale ; données sur la montre et le téléphone."
       },
+      privacy: 'But : comprendre l’impact de chaque réglage sur la batterie pour arbitrer les fonctions. Confidentialité : la télémétrie de consommation ne fonctionne qu’après activation de l’interrupteur ci-dessus (désactivé par défaut). Si active, la montre enregistre des compteurs locaux anonymes (durée d’éclairage, rafraîchissements, événements cardiaques) — aucune donnée personnelle, position, compte ou contenu. Les données restent sur la montre et le téléphone ; rien n’est envoyé. Désactivez l’interrupteur à tout moment ; utilisez Reset ci-dessous pour effacer. Le classement est estimé entièrement sur l’appareil.',
     ChimeVolume: {
       label: 'Volume du carillon',
       description: 'S’applique à toutes les sonneries ; cochez l’écoute et enregistrez pour le nouveau volume.'
@@ -975,12 +983,12 @@ powerRank: {
     },
     TapMode: {
       label: 'Poignet / Tapotement',
-      description: 'Économe ~0.1%/jour. Actif uniquement poignet levé ; coupure auto poignet baissé, pas de fausses pages.',
+      description: 'Économe. Actif uniquement poignet levé ; coupure auto poignet baissé, pas de fausses pages.',
       options: ['Désactivé', 'Un geste / tapotement']
     },
     RotateSec: {
       label: 'Intervalle de rotation / retour',
-      description: 'Modérée ~0.3%/jour. Intervalles courts = plus de conso ; au-delà de 30 s, impact faible.',
+      description: 'Modérée. Intervalles courts = plus de conso ; au-delà de 30 s, impact faible.',
       options: ['5 s', '8 s', '15 s', '30 s', '60 s']
     },
     BottomPage: {
@@ -1055,7 +1063,7 @@ powerRank: {
     },
     IntroAnim: {
       label: 'Estilo de animación',
-      description: 'Medio ~0.3%/día. Suena una vez al volver; desactivada es lo más eficiente.',
+      description: 'Medio. Suena una vez al volver; desactivada es lo más eficiente.',
       options: ['Apagado', 'Barrido radar', 'Tablero', 'Polvo estelar', 'Bloqueo de señal']
     },
     TimeFmt: {
@@ -1068,7 +1076,7 @@ powerRank: {
     },
     SmartRaiseLight: {
       label: 'Luz inteligente al girar la muñeca',
-      description: 'Alto ~1%/día. Luz al levantar la muñeca; ahorro auto tras ~10 s quieto.'
+      description: 'Alto. Luz al levantar la muñeca; ahorro auto tras ~10 s quieto.'
     },
     RaiseSensitivity: { label: 'Modo de elevación',
       description: '«De pie/sentado + tumbado» también se enciende tumbado; más rango = más falsos encendidos y más consumo.', options: ['De pie y sentado', 'De pie, sentado y tumbado'] },
@@ -1078,7 +1086,7 @@ powerRank: {
     RespectQuietTime: { label: 'No encender en modo no molestar' },
     Blink: {
       label: 'Dos puntos parpadeantes',
-      description: 'Alto ~1%/día. Actualiza la pantalla cada segundo.'
+      description: 'Alto. Actualiza la pantalla cada segundo.'
     },
     HourlyChime: {
       label: 'Aviso de hora',
@@ -1091,8 +1099,9 @@ powerRank: {
     },
     TelConsent: {
         label: 'Permitir telemetría de consumo (solo local)',
-        description: 'Si está activa, el reloj mide el consumo por función en local; los datos quedan en reloj y teléfono.'
+        description: "Muestra el consumo de cada ajuste para decidir qué funciones mantener. Medición local; datos en reloj y teléfono."
       },
+      privacy: 'Propósito: conocer el consumo de cada ajuste para decidir qué funciones mantener. Privacidad: la telemetría de consumo solo funciona tras activar el interruptor de arriba (desactivado por defecto). Si está activa, el reloj registra contadores locales anónimos (tiempo de luz, redibujados, eventos de pulso) — sin datos personales, ubicación, cuentas ni contenido. Los datos permanecen en reloj y teléfono; nada se sube. Desactive el interruptor cuando quiera; use Reset abajo para borrar. El ranking se estima totalmente en el dispositivo.',
     ChimeVolume: {
       label: 'Volumen del aviso',
       description: 'Aplica a todos los sonidos; guarda con la escucha marcada para oír el nuevo volumen.'
@@ -1111,12 +1120,12 @@ powerRank: {
     },
     TapMode: {
       label: 'Giro de muñeca / Toque',
-      description: 'Eficiente ~0.1%/día. Solo con la muñeca levantada; apagado auto al bajar, sin falsas páginas.',
+      description: 'Eficiente. Solo con la muñeca levantada; apagado auto al bajar, sin falsas páginas.',
       options: ['Desactivado', 'Un giro / toque']
     },
     RotateSec: {
       label: 'Intervalo de rotación / retorno',
-      description: 'Medio ~0.3%/día. Intervalos cortos consumen más; desde 30 s el impacto es mínimo.',
+      description: 'Medio. Intervalos cortos consumen más; desde 30 s el impacto es mínimo.',
       options: ['5 s', '8 s', '15 s', '30 s', '60 s']
     },
     BottomPage: {
@@ -1191,7 +1200,7 @@ powerRank: {
     },
     IntroAnim: {
       label: 'Stile animazione',
-      description: 'Medio ~0.3%/giorno. Una volta al ritorno al quadrante; disattivata è il massimo risparmio.',
+      description: 'Medio. Una volta al ritorno al quadrante; disattivata è il massimo risparmio.',
       options: ['Spento', 'Scansione radar', 'Scacchiera', 'Polvere di stelle', 'Blocco segnale']
     },
     TimeFmt: {
@@ -1204,7 +1213,7 @@ powerRank: {
     },
     SmartRaiseLight: {
       label: 'Luce intelligente al polso',
-      description: 'Alto ~1%/giorno. Luce al sollevamento del polso; risparmio automatico dopo ~10 s di immobilità.'
+      description: 'Alto. Luce al sollevamento del polso; risparmio automatico dopo ~10 s di immobilità.'
     },
     RaiseSensitivity: { label: 'Modalità di sollevamento',
       description: '«In piedi/seduti + sdraiati» si accende anche da sdraiati; più ampio = più accensioni false e più consumo.', options: ['In piedi e seduti', 'In piedi, seduti e sdraiati'] },
@@ -1214,7 +1223,7 @@ powerRank: {
     RespectQuietTime: { label: 'Non accendere in modalità silenziosa' },
     Blink: {
       label: 'Due punti lampeggianti',
-      description: 'Alto ~1%/giorno. Aggiorna lo schermo ogni secondo.'
+      description: 'Alto. Aggiorna lo schermo ogni secondo.'
     },
     HourlyChime: {
       label: 'Segnalazione oraria',
@@ -1227,8 +1236,9 @@ powerRank: {
     },
     TelConsent: {
         label: 'Consenti telemetria consumi (solo locale)',
-        description: 'Se attiva, l’orologio misura i consumi per funzione in locale; i dati restano su orologio e telefono.'
+        description: "Mostra il consumo di ogni impostazione per scegliere le funzioni. Misurazione locale; dati su orologio e telefono."
       },
+      privacy: 'Scopo: capire l’impatto di ogni impostazione sulla batteria per scegliere le funzioni. Privacy: la telemetria dei consumi funziona solo dopo aver attivato l’interruttore sopra (disattivato per impostazione predefinita). Se attiva, l’orologio registra contatori locali anonimi (tempo di retroilluminazione, ridisegni, eventi cardiaci) — nessun dato personale, posizione, account o contenuto. I dati restano su orologio e telefono; nulla viene caricato. Disattiva l’interruttore in qualsiasi momento; usa Reset sotto per cancellare. La classifica è stimata interamente sul dispositivo.',
     ChimeVolume: {
       label: 'Volume del segnale',
       description: 'Si applica a tutti i suoni; salva con l’anteprima spuntata per il nuovo volume.'
@@ -1247,12 +1257,12 @@ powerRank: {
     },
     TapMode: {
       label: 'Rotazione polso / Tocco',
-      description: 'Efficiente ~0.1%/giorno. Solo a polso alzato; spegnimento automatico a polso abbassato, niente pagine errate.',
+      description: 'Efficiente. Solo a polso alzato; spegnimento automatico a polso abbassato, niente pagine errate.',
       options: ['Disattivo', 'Singolo gesto / tocco']
     },
     RotateSec: {
       label: 'Intervallo rotazione / ritorno',
-      description: 'Medio ~0.3%/giorno. Intervalli più brevi consumano di più; da 30 s impatto minimo.',
+      description: 'Medio. Intervalli più brevi consumano di più; da 30 s impatto minimo.',
       options: ['5 sec', '8 sec', '15 sec', '30 sec', '60 sec']
     },
     BottomPage: {
@@ -1327,7 +1337,7 @@ powerRank: {
     },
     IntroAnim: {
       label: 'Estilo da animação',
-      description: 'Médio ~0.3%/dia. Toca uma vez ao voltar ao mostrador; desligada é o mais económico.',
+      description: 'Médio. Toca uma vez ao voltar ao mostrador; desligada é o mais económico.',
       options: ['Desligado', 'Varredura radar', 'Tabuleiro', 'Poeira estelar', 'Bloqueio de sinal']
     },
     TimeFmt: {
@@ -1340,7 +1350,7 @@ powerRank: {
     },
     SmartRaiseLight: {
       label: 'Luz inteligente ao levantar o pulso',
-      description: 'Alto ~1%/dia. Luz ao levantar o pulso; poupança automática após ~10 s parado.'
+      description: 'Alto. Luz ao levantar o pulso; poupança automática após ~10 s parado.'
     },
     RaiseSensitivity: { label: 'Modo de levantar',
       description: '«De pé/sentado + deitado» também acende deitado; mais alcance = mais ativações falsas e mais consumo.', options: ['Em pé e sentado', 'Em pé, sentado e deitado'] },
@@ -1350,7 +1360,7 @@ powerRank: {
     RespectQuietTime: { label: 'Não acender em modo silencioso' },
     Blink: {
       label: 'Dois-pontos piscando',
-      description: 'Alto ~1%/dia. Atualiza o ecrã a cada segundo.'
+      description: 'Alto. Atualiza o ecrã a cada segundo.'
     },
     HourlyChime: {
       label: 'Aviso de hora cheia',
@@ -1363,8 +1373,9 @@ powerRank: {
     },
     TelConsent: {
         label: 'Permitir telemetria de consumo (apenas local)',
-        description: 'Se ativa, o relógio mede o consumo por função localmente; os dados ficam no relógio e no telemóvel.'
+        description: "Mostra o consumo de cada definição para escolher as funções. Medição local; dados no relógio e telemóvel."
       },
+      privacy: 'Finalidade: conhecer o impacto de cada definição na bateria para escolher as funções. Privacidade: a telemetria de consumo só funciona depois de ativar o interruptor acima (desativado por predefinição). Se ativa, o relógio regista contadores locais anónimos (tempo de luz, redesenhos, eventos cardíacos) — sem dados pessoais, localização, contas ou conteúdo. Os dados ficam no relógio e no telemóvel; nada é enviado. Desative o interruptor a qualquer momento; use Reset abaixo para apagar. O ranking é estimado totalmente no dispositivo.',
     ChimeVolume: {
       label: 'Volume do aviso',
       description: 'Aplica-se a todos os sons; guarde com a audição marcada para ouvir o novo volume.'
@@ -1383,12 +1394,12 @@ powerRank: {
     },
     TapMode: {
       label: 'Giro de pulso / Toque',
-      description: 'Económico ~0.1%/dia. Só com o pulso levantado; desliga sozinho ao baixar, sem páginas erradas.',
+      description: 'Económico. Só com o pulso levantado; desliga sozinho ao baixar, sem páginas erradas.',
       options: ['Desativado', 'Um giro / toque']
     },
     RotateSec: {
       label: 'Intervalo de rotação / retorno',
-      description: 'Médio ~0.3%/dia. Intervalos curtos consomem mais; a partir de 30 s o impacto é pequeno.',
+      description: 'Médio. Intervalos curtos consomem mais; a partir de 30 s o impacto é pequeno.',
       options: ['5 seg', '8 seg', '15 seg', '30 seg', '60 seg']
     },
     BottomPage: {
@@ -1463,7 +1474,7 @@ powerRank: {
     },
     IntroAnim: {
       label: 'Animatiestijl',
-      description: 'Gemiddeld ~0.3%/dag. Speelt eenmalig bij terugkeer; uit is het zuinigst.',
+      description: 'Gemiddeld. Speelt eenmalig bij terugkeer; uit is het zuinigst.',
       options: ['Uit', 'Radarsweep', 'Dambord', 'Sterrenstof', 'Signaalvergrendeling']
     },
     TimeFmt: {
@@ -1476,7 +1487,7 @@ powerRank: {
     },
     SmartRaiseLight: {
       label: 'Slimme polslicht',
-      description: 'Hoog ~1%/dag. Licht aan bij polsheffen; bespaart automatisch na ~10 s stilte.'
+      description: 'Hoog. Licht aan bij polsheffen; bespaart automatisch na ~10 s stilte.'
     },
     RaiseSensitivity: { label: 'Hefmodus',
       description: '„Staan/zitten + liggen” licht ook liggend op; groter bereik = meer valse activeringen en verbruik.', options: ['Staan & zitten', 'Staan, zitten & liggen'] },
@@ -1486,7 +1497,7 @@ powerRank: {
     RespectQuietTime: { label: 'Niet oplichten tijdens stille tijd' },
     Blink: {
       label: 'Knipperende dubbele punt',
-      description: 'Hoog ~1%/dag. Ververst het scherm elke seconde.'
+      description: 'Hoog. Ververst het scherm elke seconde.'
     },
     HourlyChime: {
       label: 'Uurlijkse melding',
@@ -1499,8 +1510,9 @@ powerRank: {
     },
     TelConsent: {
         label: 'Verbruikstelemetrie toestaan (alleen lokaal)',
-        description: 'Indien aan meet het horloge het verbruik per functie lokaal; gegevens blijven op horloge en telefoon.'
+        description: "Laat verbruik per instelling zien voor uw keuze. Lokaal gemeten; gegevens blijven op horloge en telefoon."
       },
+      privacy: 'Doel: inzicht in het batterijverbruik per instelling om functies af te wegen. Privacy: de verbruikstelemetrie werkt alleen nadat u de schakelaar hierboven aanzet (standaard uit). Indien aan legt het horloge anonieme lokale tellers vast (verlichtingstijd, redraws, hartslagmetingen) — geen persoonlijke gegevens, locatie, accounts of inhoud. Gegevens blijven op horloge en telefoon; er wordt niets geüpload. Zet de schakelaar op elk moment uit; gebruik Reset hieronder om te wissen. De ranglijst wordt volledig op het apparaat berekend.',
     ChimeVolume: {
       label: 'Signaalvolume',
       description: 'Geldt voor alle uursignalen; bewaar met voorbeluisteren aan voor het nieuwe volume.'
@@ -1519,12 +1531,12 @@ powerRank: {
     },
     TapMode: {
       label: 'Polsbeweging / Tikken',
-      description: 'Zuinig ~0.1%/dag. Alleen actief met opgeheven pols; automatisch uit bij neergelaten pols – geen missers.',
+      description: 'Zuinig. Alleen actief met opgeheven pols; automatisch uit bij neergelaten pols – geen missers.',
       options: ['Uit', 'Eenmaal draaien / tikken']
     },
     RotateSec: {
       label: 'Wissel- / terugkeerinterval',
-      description: 'Gemiddeld ~0.3%/dag. Kortere intervallen verbruiken meer; vanaf 30 s nauwelijks effect.',
+      description: 'Gemiddeld. Kortere intervallen verbruiken meer; vanaf 30 s nauwelijks effect.',
       options: ['5 sec', '8 sec', '15 sec', '30 sec', '60 sec']
     },
     BottomPage: {
@@ -1599,7 +1611,7 @@ powerRank: {
     },
     IntroAnim: {
       label: 'Эффект анимации',
-      description: 'Средне ~0.3%/день. Проигрывается раз при возврате; выключено — экономичнее всего.',
+      description: 'Средне. Проигрывается раз при возврате; выключено — экономичнее всего.',
       options: ['Выкл', 'Радарная развёртка', 'Шахматное пробуждение', 'Звёздная пыль', 'Захват сигнала']
     },
     TimeFmt: {
@@ -1612,7 +1624,7 @@ powerRank: {
     },
     SmartRaiseLight: {
       label: 'Умная подсветка при взгляде',
-      description: 'Высокий ~1%/день. Подсветка при поднятии; экономия после ~10 с неподвижности.'
+      description: 'Высокий. Подсветка при поднятии; экономия после ~10 с неподвижности.'
     },
     RaiseSensitivity: { label: 'Режим подъёма',
       description: '«Стоя/сидя + лёжа» включается и лёжа; шире диапазон — больше ложных включений и расхода.', options: ['Стоя и сидя', 'Стоя, сидя и лёжа'] },
@@ -1622,7 +1634,7 @@ powerRank: {
     RespectQuietTime: { label: 'Не включать в режиме покоя' },
     Blink: {
       label: 'Мигающее двоеточие',
-      description: 'Высокий ~1%/день. Обновляет экран каждую секунду.'
+      description: 'Высокий. Обновляет экран каждую секунду.'
     },
     HourlyChime: {
       label: 'Сигнал каждый час',
@@ -1635,8 +1647,9 @@ powerRank: {
     },
     TelConsent: {
         label: 'Разрешить телеметрию расхода (только локально)',
-        description: 'Если включено, часы считают расход по функциям локально; данные остаются на часах и телефоне.'
+        description: "Показывает расход каждой настройки для выбора функций. Счётчики только локально; данные остаются на часах и телефоне."
       },
+      privacy: 'Цель: понять, как каждая настройка влияет на батарею, чтобы осознанно выбирать функции. Конфиденциальность: телеметрия расхода работает только после включения переключателя выше (по умолчанию выключена). Если включена, часы записывают анонимные локальные счётчики (время подсветки, перерисовки, события пульса) — без личных данных, геолокации, аккаунтов и контента. Данные остаются на часах и телефоне; ничего не отправляется. Выключите переключатель в любой момент; кнопка Reset ниже очищает данные. Рейтинг рассчитывается полностью на устройстве.',
     ChimeVolume: {
       label: 'Громкость сигнала',
       description: 'Действует на все звуки; сохраните с прослушиванием, чтобы услышать новую громкость.'
@@ -1655,12 +1668,12 @@ powerRank: {
     },
     TapMode: {
       label: 'Взмах / постукивание',
-      description: 'Экономно ~0.1%/день. Работает только при поднятом запястье; при опущенном отключается — без ложных страниц.',
+      description: 'Экономно. Работает только при поднятом запястье; при опущенном отключается — без ложных страниц.',
       options: ['Выкл', 'Одиночный взмах / касание']
     },
     RotateSec: {
       label: 'Интервал смены / возврата',
-      description: 'Средне ~0.3%/день. Короче интервал — выше расход; от 30 с влияние мало.',
+      description: 'Средне. Короче интервал — выше расход; от 30 с влияние мало.',
       options: ['5 сек', '8 сек', '15 сек', '30 сек', '60 сек']
     },
     BottomPage: {
@@ -1735,7 +1748,7 @@ powerRank: {
     },
     IntroAnim: {
       label: 'Animaatiotyyli',
-      description: 'Keskitaso ~0.3%/päivä. Toistuu kerran palatessa; pois päältä on säästävintä.',
+      description: 'Keskitaso. Toistuu kerran palatessa; pois päältä on säästävintä.',
       options: ['Pois', 'Tutkapyyhkäisy', 'Ruutukuvio', 'Tähtipöly', 'Signaalilukko']
     },
     TimeFmt: {
@@ -1748,7 +1761,7 @@ powerRank: {
     },
     SmartRaiseLight: {
       label: 'Älykäs ranteen kääntövalo',
-      description: 'Suuri ~1%/päivä. Valo syttyy ranteen nostosta; säästää automaattisesti ~10 s paikallaanolon jälkeen.'
+      description: 'Suuri. Valo syttyy ranteen nostosta; säästää automaattisesti ~10 s paikallaanolon jälkeen.'
     },
     RaiseSensitivity: { label: 'Nostotila',
       description: '«Seisominen/istuminen + makuu» syttyy myös maaten; laajempi alue = enemmän virhesytytyksiä ja kulutusta.', options: ['Seisten & istuen', 'Seisten, istuen & maaten'] },
@@ -1758,7 +1771,7 @@ powerRank: {
     RespectQuietTime: { label: 'Ei sytytetä häiriöttömänä' },
     Blink: {
       label: 'Vilkkuva kaksoispiste',
-      description: 'Suuri ~1%/päivä. Päivittää näytön joka sekunti.'
+      description: 'Suuri. Päivittää näytön joka sekunti.'
     },
     HourlyChime: {
       label: 'Tuntimerkki',
@@ -1771,8 +1784,9 @@ powerRank: {
     },
     TelConsent: {
         label: 'Salli kulutustelemetria (vain paikallinen)',
-        description: 'Kun päällä, kello mittaa kulutuksen toiminnoittain paikallisesti; tiedot pysyvät kellossa ja puhelimessa.'
+        description: "Näyttää kunkin asetuksen kulutuksen toimintojen valintaan. Laskurit paikallisesti; tiedot kelloon ja puhelimeen."
       },
+      privacy: 'Tarkoitus: näyttää kunkin asetuksen vaikutus akunkestoon, jotta voit valita toiminnot. Yksityisyys: kulutustelemetria toimii vain kun kytkin yllä on päällä (oletuksena pois). Päällä ollessaan kello tallentaa anonyymejä paikallisia laskureita (taustavalo-aika, piirrot, syketapahtumat) — ei henkilötietoja, sijaintia, tilejä tai sisältöä. Tiedot pysyvät kellossa ja puhelimessa; mitään ei lähetetä. Sammuta kytkin koska tahansa; Reset alla tyhjentää tiedot. Ranking lasketaan kokonaan laitteessa.',
     ChimeVolume: {
       label: 'Kellosoiton voimakkuus',
       description: 'Vaikuttaa kaikkiin ääniin; tallenna esikatselu päällä kuullaksesi uuden äänenvoimakkuuden.'
@@ -1791,12 +1805,12 @@ powerRank: {
     },
     TapMode: {
       label: 'Ranneliike / Napautus',
-      description: 'Säästävä ~0.1%/päivä. Toimii vain ranteen ollessa koholla; sammuu automaattisesti alas laskettaessa – ei vahinkosivunvaihtoja.',
+      description: 'Säästävä. Toimii vain ranteen ollessa koholla; sammuu automaattisesti alas laskettaessa – ei vahinkosivunvaihtoja.',
       options: ['Pois', 'Yksi heilautus / napautus']
     },
     RotateSec: {
       label: 'Vaihto- / paluuväli',
-      description: 'Keskitaso ~0.3%/päivä. Lyhyemmät välit kuluttavat enemmän; 30 s ja yli vain vähän vaikutusta.',
+      description: 'Keskitaso. Lyhyemmät välit kuluttavat enemmän; 30 s ja yli vain vähän vaikutusta.',
       options: ['5 s', '8 s', '15 s', '30 s', '60 s']
     },
     BottomPage: {
@@ -1871,7 +1885,7 @@ powerRank: {
     },
     IntroAnim: {
       label: 'Styl animacji',
-      description: 'Średnie ~0.3%/dzień. Odtwarzana raz przy powrocie; wyłączona = najoszczędniej.',
+      description: 'Średnie. Odtwarzana raz przy powrocie; wyłączona = najoszczędniej.',
       options: ['Wył.', 'Zamiatanie radarowe', 'Szachownica', 'Gwiezdny pył', 'Blokada sygnału']
     },
     TimeFmt: {
@@ -1884,7 +1898,7 @@ powerRank: {
     },
     SmartRaiseLight: {
       label: 'Inteligentne podświetlenie nadgarstka',
-      description: 'Wysokie ~1%/dzień. Podświetlenie przy uniesieniu; oszczędność po ~10 s bezruchu.'
+      description: 'Wysokie. Podświetlenie przy uniesieniu; oszczędność po ~10 s bezruchu.'
     },
     RaiseSensitivity: { label: 'Tryb uniesienia',
       description: '«Stanie/siedzenie + leżenie» włącza się też na leżąco; większy zakres = więcej przypadkowych włączeń i zużycia.', options: ['Stojąc i siedząc', 'Stojąc, siedząc i leżąc'] },
@@ -1894,7 +1908,7 @@ powerRank: {
     RespectQuietTime: { label: 'Nie włączaj w czasie ciszy' },
     Blink: {
       label: 'Migający dwukropek',
-      description: 'Wysokie ~1%/dzień. Odświeża ekran co sekundę.'
+      description: 'Wysokie. Odświeża ekran co sekundę.'
     },
     HourlyChime: {
       label: 'Sygnał pełnej godziny',
@@ -1907,8 +1921,9 @@ powerRank: {
     },
     TelConsent: {
         label: 'Zezwalaj na telemetrię zużycia (tylko lokalnie)',
-        description: 'Gdy włączone, zegarek mierzy zużycie per funkcja lokalnie; dane zostają na zegarku i telefonie.'
+        description: "Pokazuje zużycie każdego ustawienia, by wybrać funkcje. Liczniki lokalnie; dane tylko na zegarku i telefonie."
       },
+      privacy: 'Cel: poznanie wpływu każdego ustawienia na baterię, by świadomie wybierać funkcje. Prywatność: telemetria zużycia działa tylko po włączeniu powyższego przełącznika (domyślnie wyłączona). Po włączeniu zegarek zapisuje anonimowe liczniki lokalne (czas podświetlenia, odświeżenia, zdarzenia tętna) — bez danych osobowych, lokalizacji, kont ani treści. Dane zostają na zegarku i telefonie; nic nie jest wysyłane. Wyłącz przełącznik w każdej chwili; Reset poniżej czyści dane. Ranking jest szacowany w całości na urządzeniu.',
     ChimeVolume: {
       label: 'Głośność sygnału',
       description: 'Dotyczy wszystkich dźwięków; zapisz z zaznaczonym odsłuchem, aby usłyszeć nową głośność.'
@@ -1927,12 +1942,12 @@ powerRank: {
     },
     TapMode: {
       label: 'Ruch nadgarstka / Stuknięcie',
-      description: 'Oszczędnie ~0.1%/dzień. Działa tylko przy uniesionym nadgarstku; po opuszczeniu wyłącza się samo — bez błędnych stron.',
+      description: 'Oszczędnie. Działa tylko przy uniesionym nadgarstku; po opuszczeniu wyłącza się samo — bez błędnych stron.',
       options: ['Wył.', 'Pojedynczy ruch / stuknięcie']
     },
     RotateSec: {
       label: 'Interwał zmiany / powrotu',
-      description: 'Średnie ~0.3%/dzień. Krótsze odstępy zużywają więcej; od 30 s wpływ niewielki.',
+      description: 'Średnie. Krótsze odstępy zużywają więcej; od 30 s wpływ niewielki.',
       options: ['5 s', '8 s', '15 s', '30 s', '60 s']
     },
     BottomPage: {

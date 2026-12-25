@@ -70,6 +70,24 @@ status_t persist_delete(const uint32_t key) {
   return remove(path);
 }
 
+bool persist_exists(const uint32_t key) {
+  char path[512]; key_path(key, path, sizeof(path));
+  FILE *f = fopen(path, "rb");
+  if (!f) return false;
+  fclose(f);
+  return true;
+}
+
+bool persist_read_bool(const uint32_t key) {
+  uint8_t v = 0;
+  return persist_read_data(key, &v, sizeof(v)) == (int)sizeof(v) && v != 0;
+}
+
+int persist_write_bool(const uint32_t key, bool value) {
+  uint8_t v = value ? 1 : 0;
+  return persist_write_data(key, &v, sizeof(v));
+}
+
 AppMessageResult app_message_outbox_begin(DictionaryIterator **iterator) {
   memset(&outbox, 0, sizeof(outbox));
   *iterator = &outbox;
@@ -153,6 +171,8 @@ int main(int argc, char **argv) {
 
   if (!strcmp(argv[1], "exercise")) {
     telemetry_init();
+    telemetry_add(TEL_HR_EVENTS, 3);  // consent off: must be dropped
+    telemetry_set_consent(1);
     telemetry_add(TEL_HR_EVENTS, 5);
     advance(1500);
     fake_battery.charge_percent = 86;

@@ -91,7 +91,7 @@ var clayConfig = [
         messageKey: 'Blink',
         defaultValue: false,
         label: '冒号闪烁',
-        description: '耗电约1%/天。屏幕每秒刷新一次'
+        description: '耗电。屏幕每秒刷新一次'
       },
       {
         type: 'select',
@@ -131,7 +131,7 @@ var clayConfig = [
         id: 'IntroAnim',
         defaultValue: '9',
         label: '动画效果',
-        description: '适中约0.3%/天。返回表盘时播放一次，关闭最省电',
+        description: '适中。返回表盘时播放一次，关闭最省电',
         options: [
           { label: '关', value: '0' },
           { label: '雷达扫描', value: '9' },
@@ -246,7 +246,7 @@ var clayConfig = [
         messageKey: 'RotateSec',
         defaultValue: '30',  // v0.9.38 battery: was 8 s
         label: '轮询 / 自动返回间隔',
-        description: '适中约0.3%/天。间隔越短越耗电，30 秒及以上影响小',
+        description: '适中。间隔越短越耗电，30 秒及以上影响小',
         options: [
           { label: '5 秒', value: '5' },
           { label: '8 秒', value: '8' },
@@ -284,7 +284,7 @@ var clayConfig = [
         messageKey: 'SmartRaiseLight',
         defaultValue: true,
         label: '智能抬腕亮屏',
-        description: '耗电约1%/天。抬腕自动亮屏；真正静止约 10 秒自动省电'
+        description: '耗电。抬腕自动亮屏；真正静止约 10 秒自动省电'
       },
       {
         type: 'select',
@@ -333,7 +333,7 @@ var clayConfig = [
         messageKey: 'TapMode',
         defaultValue: '1',
         label: '甩腕 / 轻敲切页',
-        description: '省电约0.1%/天。仅抬腕看表时生效，垂腕自动关闭检测防误翻页',
+        description: '省电。仅抬腕看表时生效，垂腕自动关闭检测防误翻页',
         options: [
           { label: '关闭', value: '0' },
           { label: '单次甩腕 / 轻敲', value: '1' }
@@ -401,9 +401,10 @@ var clayConfig = [
         messageKey: 'TelConsent',
         defaultValue: false,
         label: '同意收集耗电遥测（仅本机本地）',
-        description: '开启后表盘本地统计各功能耗电，数据只留在本机与手机。'
+        description: "帮您了解各设置的耗电情况，方便功能取舍；开启后本地统计耗电计数，数据只留在本机与手机。"
       },
-      { type: 'text', id: 'PowerRankBody', defaultValue: '开启遥测并佩戴约一天后显示。' }
+      { type: 'text', id: 'PowerRankBody', defaultValue: '开启遥测并佩戴约一天后显示。' },
+      { type: 'text', id: 'PrivacyNote', defaultValue: '用途：让您了解各表盘设置的耗电情况，方便功能取舍。隐私说明：耗电遥测仅在您开启上方同意开关后工作，默认关闭。开启后表盘在手表本地统计匿名功能计数（亮屏时长、刷新次数、心率事件等），不含任何个人信息、位置、账号或内容数据；数据仅保存在手表与本机手机，不上传任何服务器。可随时关闭开关停止统计，并用下方 Reset 清除已生成数据。耗电排行完全在本机估算。' }
     ]
   },
   {
@@ -1219,6 +1220,30 @@ var FxPreview = (function() {
     }
   }
 
+  // 2026-12-25 徐令：耗电标签不写死典型值。mountPowerRank 算出实测估算后
+  // 更新全部 tier 徽章；未开遥测/数据陈旧/不足时显示 ~?。
+  var tierBadgeEstimate = null;
+  function isTelConsentOn() {
+    var item = clayConfig.getItemByMessageKey('TelConsent');
+    if (!item) return false;
+    var v = item.get();
+    if (v && typeof v === 'object' && 'value' in v) v = v.value;
+    return v === true || v === 1 || v === '1' || v === 'true';
+  }
+  function refreshTierBadges() {
+    var all = clayConfig.meta && clayConfig.meta.userData && clayConfig.meta.userData.i18n || {};
+    var dict = all[currentLang] || all.en || {};
+    var perDay = (dict.powerRank && dict.powerRank.perDay) || '/day';
+    var est = isTelConsentOn() ? tierBadgeEstimate : null;
+    var badges = document.querySelectorAll('.tip-tier');
+    Array.prototype.forEach.call(badges, function(b) {
+      if (!b.dataset || !b.dataset.tier) return;
+      var v = est && b.dataset.tkey ? est[b.dataset.tkey] : null;
+      var num = (v == null || !isFinite(v)) ? '?' : (v >= 1 ? v.toFixed(1) : v.toFixed(2));
+      b.textContent = '\u00B7 ' + b.dataset.tier + ' ~' + num + '%' + perDay;
+    });
+  }
+
   function applyLang(lang) {
     currentLang = lang || 'zh';
     var all = clayConfig.meta && clayConfig.meta.userData && clayConfig.meta.userData.i18n;
@@ -1296,10 +1321,19 @@ var FxPreview = (function() {
       }
       if (descText) {
         var desc = el.querySelector('.description');
-        if (desc) { desc.textContent = descText; }
+        if (desc) {
+          desc.textContent = descText;
+          if (desc.dataset) desc.dataset.tkey = key;
+        }
       }
     }
     syncPageSlots(currentLang);
+    var pv = clayConfig.getItemById && clayConfig.getItemById('PrivacyNote');
+    if (pv && pv.$element && pv.$element[0] && dict.privacy) {
+      var pvContent = pv.$element[0].querySelector('div');
+      if (pvContent) pvContent.textContent = dict.privacy;
+    }
+    refreshTierBadges();
   }
 
   clayConfig.on(clayConfig.EVENTS.AFTER_BUILD, function() {
@@ -1490,6 +1524,8 @@ var FxPreview = (function() {
       if (!(spanMs > 3600000)) {
         list.textContent = hint;
         root.appendChild(list);
+        tierBadgeEstimate = null;
+        refreshTierBadges();
         return;
       }
       function delta(key) {
@@ -1502,6 +1538,31 @@ var FxPreview = (function() {
       var scale = 86400000 / spanMs;
       var ranked = MODEL.map(function(m) { return { id: m.id, v: m.calc(d) * scale }; })
         .sort(function(x, y) { return y.v - x.v; }).slice(0, 5);
+      // 2026-12-25 徐令：耗电标签不写死典型值。未开遥测（TelConsent 关）、
+      // 数据陈旧（末条快照超过 2h，正常每小时随天气 ACK 导出）或跨度不足时
+      // 徽章显示 ~?，开遥测且有新鲜数据时显示实测估算。
+      // 注意导出记录字段是 received_at(ISO 字符串)，兼容旧 received_at_ms。
+      ['redraws','backlight_on_events','rtw_light_fired','dirty_blink',
+       'redraws_with_rotate','animation_active_wall_ms','hw_tap_events']
+        .forEach(function(k) { d[k] = delta(k); });
+      var lastRec = recs[recs.length - 1] || {};
+      var lastRecvMs = lastRec.received_at_ms || Date.parse(lastRec.received_at || '') || 0;
+      var fresh = lastRecvMs > 0 && (Date.now() - lastRecvMs < 2 * 3600000);
+      var est = null;
+      if (fresh) {
+        var avgRedrawMs = d.redraws > 0 ? d.redraw_wall_ms / d.redraws : 0;
+        est = {
+          SmartRaiseLight: d.backlight_on_ms / 3600000 * 0.8 *
+                           (d.rtw_light_fired / Math.max(1, d.backlight_on_events)) * scale,
+          Blink: d.dirty_blink * avgRedrawMs / 3600000 * 5 * scale,
+          RotateSec: d.redraws_with_rotate * avgRedrawMs / 3600000 * 5 * scale,
+          IntroAnim: d.animation_active_wall_ms / 3600000 * 5 * scale,
+          TapMode: d.hw_tap_events * 0.00096 * scale
+        };
+      }
+      tierBadgeEstimate = est;
+      tierBadgePerDay = perDay;
+      refreshTierBadges();
       // 条形图 + 入场动画（2026-12-25 徐令）：各行头部「序号 名称 ~%/天」，
       // 条长按最大值归一，从 0 过渡到目标宽度，逐行错峰。
       var maxV = ranked.length ? ranked[0].v : 1;
@@ -1986,18 +2047,22 @@ var FxPreview = (function() {
     // 描述问号化（2026-12-25 徐令）：描述文本默认隐藏，行内仅留耗电标签
     // （省电/适中/耗电首句），点击 ? 图标展开/收起完整描述。applyLang 重设
     // 文本后重跑本函数刷新 tier 徽章（幂等）。
-    var TIER_RE = /^((?:省电|省電|适中|適中|適度|耗电|耗電|Efficient|Moderate|High|Sparsam|Mittel|Hoch|Économe|Modérée|Élevée|Eficiente|Medio|Alto|Económico|Médio|Zuinig|Gemiddeld|Hoog|Экономно|Средне|Высокий|Säästävä|Keskitaso|Suuri|Oszczędnie|Średnie|Wysokie|절전|보통|고전력)(?:\s*[~约約약]?\s*\d+(?:\.\d+)?%[^。.．:：]*?)?)\s*[。.．:：]\s*/;
+    var TIER_RE = /^((?:省电|省電|适中|適中|適度|耗电|耗電|消費電力高|Efficient|Moderate|High|Sparsam|Mittel|Hoch|Économe|Modérée|Élevée|Eficiente|Efficiente|Medio|Alto|Económico|Médio|Zuinig|Gemiddeld|Hoog|Экономно|Средне|Высокий|Säästävä|Keskitaso|Suuri|Oszczędnie|Średnie|Wysokie|절전|보통|고전력)(?:\s*[~约約약]?\s*\d+(?:\.\d+)?%[^。.．:：]*?)?)\s*[。.．:：]\s*/;
     function setupDescTips() {
       var comps = document.querySelectorAll('.component');
       for (var ci = 0; ci < comps.length; ci++) {
         var comp = comps[ci];
         var desc = comp.querySelector('.description');
         if (!desc) continue;
+        var key = desc.dataset ? desc.dataset.tkey : undefined;
         var m = desc.textContent.trim().match(TIER_RE);
         var oldBtn = comp.querySelector('.tip-btn');
         if (oldBtn) {
           var badge0 = comp.querySelector('.tip-tier');
-          if (badge0) badge0.textContent = m ? '· ' + m[1] : '';
+          if (badge0) {
+            badge0.textContent = m ? '· ' + m[1] : '';
+            if (m && badge0.dataset) { badge0.dataset.tier = m[1]; badge0.dataset.tkey = key; }
+          }
           desc.style.display = 'none';
           continue;
         }
@@ -2008,6 +2073,7 @@ var FxPreview = (function() {
         if (m) {
           var badge = document.createElement('span');
           badge.className = 'tip-tier';
+          if (badge.dataset) { badge.dataset.tier = m[1]; badge.dataset.tkey = key; }
           badge.textContent = '· ' + m[1];
           badge.style.cssText = 'font-size:11px;opacity:0.65;font-weight:normal;margin-left:4px;';
           anchor.appendChild(badge);
@@ -2019,6 +2085,7 @@ var FxPreview = (function() {
         anchor.appendChild(btn);
         desc.style.display = 'none';
       }
+      refreshTierBadges();
       if (!document._tipDelegate) {
         document._tipDelegate = true;
         document.addEventListener('click', function(e) {
@@ -2043,6 +2110,10 @@ var FxPreview = (function() {
       applyLang(langItem.get() || 'zh');
       setTimeout(setupDescTips, 50);
     });
+    var telConsentItem = clayConfig.getItemByMessageKey('TelConsent');
+    if (telConsentItem) {
+      telConsentItem.on('change', function() { refreshTierBadges(); });
+    }
     // v0.9.29 migration: legacy sensitivity tier 2 (Aggressive) -> mode 1
     var modeItem = clayConfig.getItemByMessageKey('RaiseSensitivity');
     if (modeItem && String(modeItem.get()) === '2') { modeItem.set('1'); }

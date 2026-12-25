@@ -770,21 +770,11 @@ static void draw_wx_1bit_bmp(GContext *ctx, const uint8_t *bmp, int x0, int y0) 
 }
 
 static GColor wx_icon_color(int idx) {
+  (void)idx;
+  // 2026-12-25 徐令：彩色点缀统一「天气蓝」，不再按天气类型分散配色；
+  // 只染图标，温度主数字保持前景色。
   if (!s_color_accents) return fg_color();
-  switch (idx) {
-    case WX_ICON_CLEAR:
-    case WX_ICON_PARTLY:
-      return s_style == 1 ? GColorWindsorTan : GColorChromeYellow;
-    case WX_ICON_DRIZZLE:
-    case WX_ICON_RAIN:
-      return GColorCobaltBlue;
-    case WX_ICON_STORM:
-      return s_style == 1 ? GColorDarkCandyAppleRed : GColorOrange;
-    case WX_ICON_SNOW:
-      return s_style == 1 ? GColorLiberty : GColorBabyBlueEyes;
-    default:
-      return fg_color();
-  }
+  return s_style == 1 ? GColorLiberty : GColorVividCerulean;
 }
 
 static void draw_wx_icon(GContext *ctx, int code, int cx, int cy) {
@@ -801,6 +791,24 @@ static int text_width(const char *str, GFont font) {
   return sz.w;
 }
 
+// 2026-12-25 徐令彩色点缀：心率红心 / 天气蓝 / 步数绿，只染小图标与
+// 单位字母，主数字保持前景色（不抢主数字）。全部走既有 s_color_accents 开关。
+static GColor accent_heart_color(void) {
+  return s_style == 1 ? GColorDarkCandyAppleRed : GColorRed;
+}
+static GColor accent_steps_color(void) {
+  return s_style == 1 ? GColorDarkGreen : GColorJaegerGreen;
+}
+static GColor accent_wx_color(void) {
+  return s_style == 1 ? GColorLiberty : GColorVividCerulean;
+}
+// Foot icon with optional green accent (HL page + top cell share this).
+static void draw_foot_icon(GContext *ctx, int x, int y) {
+  if (s_color_accents) graphics_context_set_fill_color(ctx, accent_steps_color());
+  draw_pixmap(ctx, FOOT_MAP, FOOT_ROWS, x, y, 1, 1);
+  if (s_color_accents) graphics_context_set_fill_color(ctx, fg_color());
+}
+
 // One top-row cell. align: 0 = left, 1 = center, 2 = right. Everything
 // sits on the same axis (values in Gothic 18 Bold).
 static void draw_top_cell_at(GContext *ctx, int kind, int align, int y_center,
@@ -809,7 +817,7 @@ static void draw_top_cell_at(GContext *ctx, int kind, int align, int y_center,
   char text[12];
   const char **icon = NULL;
   int icon_rows = 0, icon_w = 0;
-  bool is_batt = false, degree = false, hr_alert = false;
+  bool is_batt = false, degree = false;
   switch (kind) {
     case CELL_STEPS:
       steps_string(text, sizeof(text), now);
@@ -819,7 +827,6 @@ static void draw_top_cell_at(GContext *ctx, int kind, int align, int y_center,
       int hr = current_hr_bpm(now);
       if (hr > 0) snprintf(text, sizeof(text), "%d", hr);
       else snprintf(text, sizeof(text), "--");
-      hr_alert = (s_color_accents && hr >= 100);
       icon = HEART_MAP; icon_rows = HEART_ROWS; icon_w = HEART_W;
       break;
     }
@@ -872,12 +879,12 @@ static void draw_top_cell_at(GContext *ctx, int kind, int align, int y_center,
   else x = x_mid - group / 2;
 
   if (icon) {
-    if (hr_alert) {
+    if (s_color_accents) {
       graphics_context_set_fill_color(
-          ctx, s_style == 1 ? GColorDarkCandyAppleRed : GColorSunsetOrange);
+          ctx, kind == CELL_HR ? accent_heart_color() : accent_steps_color());
     }
     draw_pixmap(ctx, icon, icon_rows, x, y_center - icon_rows / 2, 1, 1);
-    if (hr_alert) {
+    if (s_color_accents) {
       graphics_context_set_fill_color(ctx, fg_color());
     }
     x += icon_w + 4;
@@ -886,6 +893,10 @@ static void draw_top_cell_at(GContext *ctx, int kind, int align, int y_center,
                      GTextOverflowModeFill, GTextAlignmentLeft, NULL);
   x += tw;
   if (degree) {
+    if (s_color_accents) {
+      graphics_context_set_stroke_color(ctx, accent_wx_color());
+      graphics_context_set_text_color(ctx, accent_wx_color());
+    }
     graphics_context_set_stroke_width(ctx, 2);
     graphics_draw_circle(ctx, GPoint(x + 4, y_center - 5), 3);
     graphics_context_set_stroke_width(ctx, 1);
@@ -893,6 +904,10 @@ static void draw_top_cell_at(GContext *ctx, int kind, int align, int y_center,
     graphics_draw_text(ctx, s_temp_unit == TEMP_UNIT_F ? "F" : "C", fu,
                        GRect(x + 10, y_center - 11, 12, 14),
                        GTextOverflowModeFill, GTextAlignmentLeft, NULL);
+    if (s_color_accents) {
+      graphics_context_set_stroke_color(ctx, fg_color());
+      graphics_context_set_text_color(ctx, fg_color());
+    }
   }
   if (is_batt) {
     int bx = x + 4, by = y_center - 6;
@@ -1293,9 +1308,11 @@ static void draw_page_weather(GContext *ctx, bool single_page) {
   draw_wx_icon(ctx, s_wcode, 62, 192 + wy);
   graphics_draw_text(ctx, temp_str, f28b, GRect(86, 175 + wy, 68, 34),
                      GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+  if (s_color_accents) graphics_context_set_text_color(ctx, accent_wx_color());
   graphics_draw_text(ctx, unit_ch, f14b,
                      GRect(86 + (68 + temp_tw) / 2 + 2, 179 + wy, 14, 16),
                      GTextOverflowModeFill, GTextAlignmentLeft, NULL);
+  if (s_color_accents) graphics_context_set_text_color(ctx, fg_color());
   graphics_draw_text(ctx, hl, f18b, GRect(152, 182 + wy, 74, 22),
                      GTextOverflowModeFill, GTextAlignmentRight, NULL);
   graphics_draw_line(ctx, GPoint(46, 212 + wy + (single_page ? 2 : 0)),
@@ -1312,9 +1329,11 @@ static void draw_page_weather(GContext *ctx, bool single_page) {
   draw_wx_icon(ctx, s_wcode, 32, 173 + wy);
   graphics_draw_text(ctx, temp_str, f28b, GRect(56, 154 + wy, 68, 34),
                      GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+  if (s_color_accents) graphics_context_set_text_color(ctx, accent_wx_color());
   graphics_draw_text(ctx, unit_ch, f14b,
                      GRect(56 + (68 + temp_tw) / 2 + 2, 158 + wy, 14, 16),
                      GTextOverflowModeFill, GTextAlignmentLeft, NULL);
+  if (s_color_accents) graphics_context_set_text_color(ctx, fg_color());
   graphics_draw_text(ctx, hl, f18b, GRect(122, 161 + wy, 74, 22),
                      GTextOverflowModeFill, GTextAlignmentRight, NULL);
   graphics_draw_line(ctx, GPoint(10, 195 + wy + extra_gap), GPoint(190, 195 + wy + extra_gap));
@@ -1560,7 +1579,7 @@ static void draw_page_fit(GContext *ctx, time_t now, bool single_page) {
   const int bar_h = single_page ? 8 : 6;
 #ifdef PBL_ROUND
   if (s_show_alarm) {
-    draw_pixmap(ctx, FOOT_MAP, FOOT_ROWS, 38, 177 + fy, 1, 1);
+    draw_foot_icon(ctx, 38, 177 + fy);
     graphics_draw_text(ctx, sbuf, fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD),
                        GRect(57, 171 + fy, 74, 22), GTextOverflowModeFill,
                        GTextAlignmentLeft, NULL);
@@ -1588,7 +1607,7 @@ static void draw_page_fit(GContext *ctx, time_t now, bool single_page) {
                        GRect(64, 233 + fy + (bar_h - 6), 132, 16), GTextOverflowModeFill,
                        GTextAlignmentCenter, NULL);
   } else {
-    draw_pixmap(ctx, FOOT_MAP, FOOT_ROWS, 38, 178 + fy, 1, 1);
+    draw_foot_icon(ctx, 38, 178 + fy);
     graphics_draw_text(ctx, sbuf, fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD),
                        GRect(57, 172 + fy, 74, 22), GTextOverflowModeFill,
                        GTextAlignmentLeft, NULL);
@@ -1605,7 +1624,7 @@ static void draw_page_fit(GContext *ctx, time_t now, bool single_page) {
   }
 #else
   if (s_show_alarm) {
-    draw_pixmap(ctx, FOOT_MAP, FOOT_ROWS, 6, 155 + fy, 1, 1);
+    draw_foot_icon(ctx, 6, 155 + fy);
     graphics_draw_text(ctx, sbuf, fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD),
                        GRect(25, 149 + fy, 74, 22), GTextOverflowModeFill,
                        GTextAlignmentLeft, NULL);
@@ -1632,7 +1651,7 @@ static void draw_page_fit(GContext *ctx, time_t now, bool single_page) {
     y_label = 197 + fy + (bar_h - 6);
     y_val = 210 + fy + (bar_h - 6);
   } else {
-    draw_pixmap(ctx, FOOT_MAP, FOOT_ROWS, 6, 158 + fy, 1, 1);
+    draw_foot_icon(ctx, 6, 158 + fy);
     graphics_draw_text(ctx, sbuf, fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD),
                        GRect(25, 152 + fy, 74, 22), GTextOverflowModeFill,
                        GTextAlignmentLeft, NULL);
