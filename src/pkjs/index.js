@@ -383,6 +383,16 @@ var clayConfig = [
         ]
       },
       {
+        type: 'slider',
+        messageKey: 'ChimeVolume',
+        defaultValue: 100,
+        min: 0,
+        max: 100,
+        step: 1,
+        label: '报时音量',
+        description: '全局音量，作用于全部报时音效（0-100，默认 100）。保存后如勾选试听，手表即按新音量播放；系统勿扰或静音仍可能阻止发声。'
+      },
+      {
         type: 'toggle',
         messageKey: 'ChimePreview',
         defaultValue: false,
@@ -1296,6 +1306,9 @@ var FxPreview = (function() {
       } else if (type === 'toggle') {
         var tLabel = el.querySelector('.label');
         if (tLabel && labelText) { tLabel.textContent = labelText; }
+      } else if (type === 'slider') {
+        var slLabel = el.querySelector('.label');
+        if (slLabel && labelText) { slLabel.textContent = labelText; }
       }
       if (descText) {
         var desc = el.querySelector('.description');

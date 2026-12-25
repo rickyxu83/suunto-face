@@ -76,6 +76,7 @@ static void telemetry_mark_layer_dirty(Layer *layer, const char *caller) {
 // 49-52 reserved for FitSlot WIP; 53 retired (former VibeOnReturn).
 #define PERSIST_HOURLY_CHIME 54
 #define PERSIST_CHIME_SOUND 55
+#define PERSIST_CHIME_VOLUME 56
 
 // Hourly chime sound styles (brand-inspired names in settings UI only;
 // store listing copy stays generic):
@@ -171,6 +172,9 @@ static void apply_tap_settings(void);
 static void rate_change_cb(void *ctx);
 static void boost_end_cb(void *ctx);
 static void request_accel_mode(int target_mode);
+static bool tap_window_open(void);
+static void tap_window_note_rtw(RtwEvent ev, RtwState state);
+static void tap_window_reset(void);
 
 enum { WX_STYLE_SOLID = 0, WX_STYLE_SWISS = 1, WX_STYLE_COUNT };
 enum { PAGE_DATE, PAGE_WEATHER, PAGE_TREND, PAGE_FIT, PAGE_COUNT };
@@ -291,6 +295,20 @@ static uint32_t s_last_tap_ms = 0;
 static int s_smart_light = 1;   // cold-boot iron rule: fresh default = ON
 static bool s_hourly_chime = false;  // default OFF
 static int s_chime_sound = CHIME_DOUBLE;
+static int s_chime_volume = 100;   // global chime volume 0-100 (v0.9.38, 徐 2026-12-25)
+
+// v0.9.38 raise-window gating for tap page-switch (徐 2026-12-25): tap
+// detection only acts while the RTW raise window is open. Window opens on any
+// RTW activity past WAIT_LOWERED, closes 2 s after LOWERED, hard-capped at
+// 15 s so a pose stuck in the view box cannot hold it open. RTW off => always open.
+#define TAP_WINDOW_GRACE_MS 2000U
+#define TAP_WINDOW_CAP_MS 15000U
+static bool s_tap_window_open = true;
+static bool s_tap_window_capped = false;
+static bool s_tap_window_saw_lowered = false;  // re-arm tracker after a cap close
+static AppTimer *s_tap_window_grace_timer = NULL;
+static AppTimer *s_tap_window_cap_timer = NULL;
+static RtwState s_rtw_dbg_prev_state = RTW_WAIT_LOWERED;
 
 // v0.9.22 bezel-tap discriminator state
 static int16_t s_bh_x[BEZEL_HIST_LEN];
@@ -2223,7 +2241,14 @@ static uint64_t bezel_now_ms(void);
 
 // Verified bezel tap: keep the original debounce (350 ms) and page-switch order.
 static bool bezel_tap_verified(uint32_t now_ms) {
+  // Raise-window gate (v0.9.38): outside the RTW raise window a tap never
+  // switches pages -- kills walk/desk/car false triggers and their burn.
+  if (!tap_window_open()) {
+    APP_LOG(APP_LOG_LEVEL_INFO, "tapwin: tap rejected (window closed)");
+    return false;
+  }
   if (s_has_tap && (uint32_t)(now_ms - s_last_tap_ms) < 350) return false;
+  APP_LOG(APP_LOG_LEVEL_INFO, "tapwin: tap verified -> page switch");
   telemetry_add(TEL_VERIFIED_TAP_EVENTS, 1);
   s_last_tap_ms = now_ms;
   s_has_tap = true;
@@ -2446,7 +2471,7 @@ static void accel_data_handler(AccelData *data, uint32_t num_samples) {
       if (!s_accel_has_prev || jerk < TB_MOTION_WAKE_JERK_MG) {
         accel_calm_track(x, y, z);
       }
-      if (s_accel_mode == ACCEL_MODE_FULL && s_accel_has_prev) {
+      if (s_accel_mode == ACCEL_MODE_FULL && s_accel_has_prev && tap_window_open()) {
         if (s_cand.active) {
           step_bezel_candidate(x, y, z, jerk, sample_ms);
         } else {
@@ -2478,6 +2503,14 @@ static void accel_data_handler(AccelData *data, uint32_t num_samples) {
           rtw_detector_release_view(&s_rtw);
         }
         RtwEvent rtw_ev = rtw_detector_update(&s_rtw, x, y, z, s_rtw_clock_ms, false);
+        tap_window_note_rtw(rtw_ev, s_rtw.state);
+        // State transitions / RTW events only (cheap); per-sample values and
+        // block-reason chatter stay out of logs.
+        if (s_rtw.state != s_rtw_dbg_prev_state || rtw_ev != RTW_EVENT_NONE) {
+          APP_LOG(APP_LOG_LEVEL_INFO, "rtw: %s->%s ev=%d",
+                  rtw_state_name(s_rtw_dbg_prev_state), rtw_state_name(s_rtw.state), (int)rtw_ev);
+          s_rtw_dbg_prev_state = s_rtw.state;
+        }
         // delayed lower-off pending but wrist returned to view: keep light on
         if (s_lower_off_timer && rtw_detector_in_view(&s_rtw)) {
           cancel_lower_off_timer();
@@ -2623,14 +2656,80 @@ static void boost_end_cb(void *ctx) {
   bool tap_ok = tb_boost_acc_is_tap(&s_boost_acc);
   bool verified = false;
   if (tap_ok) verified = bezel_tap_verified((uint32_t)bezel_now_ms());
-  bool keep_full = (tap_ok || tb_boost_acc_ongoing_motion(&s_boost_acc) ||
-                    s_light_owned || rtw_detector_in_view(&s_rtw));
+  // Outside the raise window a stray shock must not hold the 25 Hz stream;
+  // light ownership / in-view keep FULL regardless (light-off relies on RTW).
+  bool keep_full = ((tap_ok || tb_boost_acc_ongoing_motion(&s_boost_acc)) && tap_window_open()) ||
+                   s_light_owned || rtw_detector_in_view(&s_rtw);
   int next = keep_full ? ACCEL_MODE_FULL : ACCEL_MODE_LOW;
   APP_LOG(APP_LOG_LEVEL_INFO,
           "battery: boost end tap=%d verified=%d tail_jerk=%d cnt=%d next=%s",
           (int)tap_ok, (int)verified, s_boost_acc.tail_max_jerk, s_boost_acc.tail_cnt,
           keep_full ? "full" : "low");
   request_accel_mode(next);
+}
+
+// Raise-window helpers (v0.9.38). RTW off => window always open.
+static bool tap_window_open(void) {
+  return !s_smart_light || s_tap_window_open;
+}
+
+static void tap_window_grace_cb(void *ctx) {
+  (void)ctx;
+  s_tap_window_grace_timer = NULL;
+  if (s_tap_window_cap_timer) { app_timer_cancel(s_tap_window_cap_timer); s_tap_window_cap_timer = NULL; }
+  s_tap_window_open = false;
+  APP_LOG(APP_LOG_LEVEL_INFO, "tapwin: closed (lowered+2s grace)");
+}
+
+static void tap_window_cap_cb(void *ctx) {
+  (void)ctx;
+  s_tap_window_cap_timer = NULL;
+  s_tap_window_open = false;
+  s_tap_window_capped = true;   // reopens only on a fresh RAISE event
+  s_tap_window_saw_lowered = false;
+  APP_LOG(APP_LOG_LEVEL_INFO, "tapwin: closed (15s cap)");
+}
+
+static void tap_window_reset(void) {
+  if (s_tap_window_grace_timer) { app_timer_cancel(s_tap_window_grace_timer); s_tap_window_grace_timer = NULL; }
+  if (s_tap_window_cap_timer) { app_timer_cancel(s_tap_window_cap_timer); s_tap_window_cap_timer = NULL; }
+  s_tap_window_open = true;
+  s_tap_window_capped = false;
+  s_tap_window_saw_lowered = false;
+  // Bound the initial open window too: it closes after 15 s unless a raise happens.
+  if (s_smart_light && s_tap_mode != TAP_OFF) {
+    s_tap_window_cap_timer = app_timer_register(TAP_WINDOW_CAP_MS, tap_window_cap_cb, NULL);
+  }
+}
+
+static void tap_window_note_rtw(RtwEvent ev, RtwState state) {
+  if (!s_smart_light || s_tap_mode == TAP_OFF) return;
+  if (ev == RTW_EVENT_RAISE) s_tap_window_capped = false;
+  if (ev == RTW_EVENT_LOWERED) {
+    s_tap_window_saw_lowered = true;
+    if (s_tap_window_open && !s_tap_window_grace_timer) {
+      s_tap_window_grace_timer = app_timer_register(TAP_WINDOW_GRACE_MS, tap_window_grace_cb, NULL);
+      if (!s_tap_window_grace_timer) s_tap_window_open = false;  // no slot: close now
+    }
+    return;
+  }
+  if (s_tap_window_capped) {
+    // After a cap close, only a genuinely new raise (full lower first) reopens
+    // the window -- otherwise a wrist parked in the view box revives it forever.
+    if (state == RTW_WAIT_LOWERED) { s_tap_window_saw_lowered = true; return; }
+    if (!s_tap_window_saw_lowered) return;
+    s_tap_window_capped = false;
+  }
+  if (state == RTW_ROTATING || state == RTW_CONFIRMING_VIEW || state == RTW_VIEWING) {
+    // ARMED is the idle post-lower state, NOT raise-in-progress; opening on it
+    // would cancel the LOWERED grace instantly (12:12 QEMU evidence).
+    if (s_tap_window_grace_timer) { app_timer_cancel(s_tap_window_grace_timer); s_tap_window_grace_timer = NULL; }
+    if (!s_tap_window_open) {
+      s_tap_window_open = true;
+      s_tap_window_cap_timer = app_timer_register(TAP_WINDOW_CAP_MS, tap_window_cap_cb, NULL);
+      APP_LOG(APP_LOG_LEVEL_INFO, "tapwin: open");
+    }
+  }
 }
 
 // Hardware tap interrupt: in LOW it is an instant suspected-tap trigger for a
@@ -2640,6 +2739,10 @@ static void tap_handler(AccelAxisType axis, int32_t direction) {
   (void)axis;
   (void)direction;
   if (s_tap_mode == TAP_OFF) return;
+  if (!tap_window_open()) {
+    APP_LOG(APP_LOG_LEVEL_INFO, "tapwin: hw tap dropped (window closed)");
+    return;
+  }
   if (s_accel_mode == ACCEL_MODE_LOW) {
     request_accel_mode(ACCEL_MODE_BOOST);
     return;
@@ -2652,6 +2755,7 @@ static void tap_handler(AccelAxisType axis, int32_t direction) {
 // down-rate only reduces sampling rate, never drops the stream).
 static void apply_tap_settings(void) {
   s_has_tap = false;
+  tap_window_reset();
   bool features_on = (s_tap_mode != TAP_OFF) || s_smart_light;
   bool want_data = features_on;
   if (!want_data) {
@@ -2756,7 +2860,7 @@ static bool chime_play_sound(int sound) {
   } else {
     telemetry_add(TEL_DURATION_UNKNOWN_INTERVALS, 1);
   }
-  if (!speaker_stream_open(SpeakerPcmFormat_16kHz_8bit, 100)) {
+  if (!speaker_stream_open(SpeakerPcmFormat_16kHz_8bit, (uint8_t)s_chime_volume)) {
     // Preserve the ENTIRE phone sample if the native sample-track path works.
     // Never pretend a first-segment tone is the same double/triple/Ding-Dong.
     SpeakerSample sample = {
@@ -2935,6 +3039,16 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
       s_chime_sound = v;
       persist_write_int(PERSIST_CHIME_SOUND, v);
     }
+  }
+  // Global chime volume; handled before the save-preview token below so an
+  // audition in the same Clay save already plays at the new volume.
+  if ((tp = dict_find(iter, MESSAGE_KEY_ChimeVolume))) {
+    int v = tuple_int(tp, s_chime_volume);
+    if (v < 0) v = 0;
+    if (v > 100) v = 100;
+    s_chime_volume = v;
+    persist_write_int(PERSIST_CHIME_VOLUME, v);
+    APP_LOG(APP_LOG_LEVEL_INFO, "chime: volume=%d", s_chime_volume);
   }
   if ((tp = dict_find(iter, MESSAGE_KEY_BottomMode))) {
     int v = tuple_int(tp, s_bmode);
@@ -3355,6 +3469,7 @@ static void init(void) {
     s_hourly_chime = (hc == 1);
   }
   load_persist_int(PERSIST_CHIME_SOUND, &s_chime_sound, CHIME_DOUBLE, CHIME_COUNT - 1, CHIME_DOUBLE);
+  load_persist_int(PERSIST_CHIME_VOLUME, &s_chime_volume, 0, 100, 100);
   if (!chime_sound_allowed(s_chime_sound)) { s_chime_sound = CHIME_DOUBLE; persist_write_int(PERSIST_CHIME_SOUND, s_chime_sound); }
   if (persist_exists(PERSIST_TEMP)) {
     s_temp = persist_read_int(PERSIST_TEMP);

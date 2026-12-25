@@ -52,7 +52,8 @@ function makeLocale(cfg) {
     TempUnit: cfg.TempUnit,
     ShowAlarm: cfg.ShowAlarm,
     HourlyChime: cfg.HourlyChime,
-    ChimeSound: cfg.ChimeSound
+    ChimeSound: cfg.ChimeSound,
+    ChimeVolume: cfg.ChimeVolume
   };
 }
 
@@ -132,6 +133,10 @@ var I18N = {
       label: '报时音效',
       description: '全部为声音特征命名（不含品牌名，非品牌原声）。选音效时手机试听参数与手表一致；只震动以手机震动代替',
       options: ['双响提示音', '柔和提示音', '三连响', '清脆单响', '短促单音', '叮咚', '机械滴答', '只震动']
+    },
+    ChimeVolume: {
+      label: '报时音量',
+      description: '全局音量，作用于全部报时音效（0–100，默认 100）；保存并勾选试听时手表按新音量播放'
     },
     top1: '顶部左格',
     top2: '顶部中格',
@@ -250,6 +255,10 @@ var I18N = {
       description: '全部為聲音特徵命名（不含品牌名，非品牌原聲）。選音效時手機試聽參數與手錶一致；只震動以手機震動代替',
       options: ['雙響提示音', '柔和提示音', '三連響', '清脆單響', '短促單音', '叮咚', '機械滴答', '只震動']
     },
+    ChimeVolume: {
+      label: '報時音量',
+      description: '全域音量，套用於全部報時音效（0–100，預設 100）；儲存並勾選試聽時手錶依新音量播放'
+    },
     top1: '頂部左格',
     top2: '頂部中格',
     top3: '頂部右格',
@@ -366,6 +375,10 @@ var I18N = {
       label: 'Chime Sound',
       description: 'All options use sound-style names with no brand labels (not brand originals). Preview parameters match the watch',
       options: ['Double Beep Alert', 'Soft Alert Tone', 'Triple Beep', 'Crisp Single Beep', 'Short Single Beep', 'Ding-Dong', 'Mech Tick', 'Vibration Only']
+    },
+    ChimeVolume: {
+      label: 'Chime volume',
+      description: 'Global volume for all chime sounds (0–100, default 100); with preview-on-save enabled, the watch plays at the new volume.'
     },
     top1: 'Top Left',
     top2: 'Top Center',
@@ -484,6 +497,10 @@ var I18N = {
       description: 'すべて音の特徴名（ブランド名なし、ブランド原音ではありません）。試聴パラメータは時計と共通です',
       options: ['2連ビープ音', 'やわらかい提示音', '3連ビープ', 'クリアな単音', '短い単音', 'ピンポン', '機械式ティック', 'バイブのみ']
     },
+    ChimeVolume: {
+      label: '時報音量',
+      description: 'すべての時報音に適用される共通音量（0–100、既定 100）。保存時の試聴をオンにすると新しい音量で再生されます。'
+    },
     top1: '上部（左）',
     top2: '上部（中央）',
     top3: '上部（右）',
@@ -601,6 +618,10 @@ var I18N = {
       description: '모두 소리 특징명(브랜드명 없음, 브랜드 원음 아님). 미리듣기 값은 시계와 동일',
       options: ['2연음 알림음', '부드러운 알림음', '3연속음', '선명한 단음', '짧은 단음', '딩동', '기계식 틱', '진동만']
     },
+    ChimeVolume: {
+      label: '정시 알림 음량',
+      description: '모든 알림음에 적용되는 전역 음량(0–100, 기본값 100). 저장 후 듣기를 켜면 새 음량으로 재생됩니다.'
+    },
     top1: '상단 왼쪽',
     top2: '상단 가운데',
     top3: '상단 오른쪽',
@@ -717,6 +738,10 @@ var I18N = {
       label: 'Tonart',
       description: 'Alle Optionen tragen reine Klangbeschreibungen ohne Markennamen (keine Markenoriginale). Gleiche Parameter für Vorschau und Uhr',
       options: ['Doppel-Signalton', 'Sanfter Hinweiston', 'Dreifachsignal', 'Klarer Einzelton', 'Kurzer Einzelton', 'Ding-Dong', 'Mechanisches Ticken', 'Nur Vibration']
+    },
+    ChimeVolume: {
+      label: 'Signalton-Lautstärke',
+      description: 'Globale Lautstärke für alle Signaltöne (0–100, Standard 100); mit Hörprobe nach dem Speichern spielt die Uhr mit der neuen Lautstärke.'
     },
     top1: 'Oben links',
     top2: 'Oben Mitte',
@@ -837,6 +862,10 @@ var I18N = {
       description: 'Toutes les options décrivent le son sans nom de marque (pas l’original de marque). Aperçu identique à la montre',
       options: ['Double bip d’alerte', 'Son doux', 'Triple bip', 'Bip simple net', 'Bip court', 'Ding-dong', 'Tic mécanique', 'Vibration seule']
     },
+    ChimeVolume: {
+      label: 'Volume du carillon',
+      description: 'Volume global pour tous les sons du carillon (0–100, défaut 100) ; avec l’écoute après enregistrement, la montre joue au nouveau volume.'
+    },
     top1: 'Haut gauche',
     top2: 'Haut centre',
     top3: 'Haut droite',
@@ -953,6 +982,10 @@ var I18N = {
       label: 'Sonido del aviso',
       description: 'Todas las opciones usan nombres descriptivos del sonido sin marcas (no originales de marca). Mismos parámetros de vista previa',
       options: ['Doble pitido', 'Sonido suave', 'Triple bip', 'Bip nítido', 'Bip corto', 'Ding-dong', 'Tic mecánico', 'Solo vibración']
+    },
+    ChimeVolume: {
+      label: 'Volumen del aviso',
+      description: 'Volumen global para todos los sonidos del aviso (0–100, predeterminado 100); con la escucha al guardar, el reloj suena con el nuevo volumen.'
     },
     top1: 'Superior izquierda',
     top2: 'Superior centro',
@@ -1071,6 +1104,10 @@ var I18N = {
       description: 'Tutte le opzioni descrivono il suono senza nomi di marchi (non originali). Anteprima con gli stessi parametri dell’orologio',
       options: ['Doppio segnale', 'Suono morbido', 'Triplo bip', 'Bip nitido', 'Bip corto', 'Din-dong', 'Tic meccanico', 'Solo vibrazione']
     },
+    ChimeVolume: {
+      label: 'Volume del segnale',
+      description: 'Volume globale per tutti i suoni del segnale orario (0–100, predefinito 100); con l’ascolto al salvataggio, l’orologio suona al nuovo volume.'
+    },
     top1: 'In alto a sinistra',
     top2: 'In alto al centro',
     top3: 'In alto a destra',
@@ -1187,6 +1224,10 @@ var I18N = {
       label: 'Som do aviso',
       description: 'Todas as opções descrevem o som sem marcas (não originais). Mesmos parâmetros de pré-escuta',
       options: ['Sinal duplo', 'Som suave', 'Três bipes', 'Bipe nítido', 'Bipe curto', 'Ding-dong', 'Tique mecânico', 'Só vibração']
+    },
+    ChimeVolume: {
+      label: 'Volume do aviso',
+      description: 'Volume global para todos os sons do aviso (0–100, padrão 100); com a audição ao salvar, o relógio toca no novo volume.'
     },
     top1: 'Topo esquerda',
     top2: 'Topo centro',
@@ -1305,6 +1346,10 @@ var I18N = {
       description: 'Alle opties beschrijven het geluid zonder merknamen (geen merkorigineel). Zelfde voorproefparameters',
       options: ['Dubbel signaal', 'Zacht signaal', 'Drievoudige piep', 'Helder enkel signaal', 'Korte piep', 'Ding-dong', 'Mechanische tik', 'Alleen trillen']
     },
+    ChimeVolume: {
+      label: 'Signaalvolume',
+      description: 'Algemeen volume voor alle signaaltonen (0–100, standaard 100); met beluisteren na opslaan speelt het horloge op het nieuwe volume.'
+    },
     top1: 'Linksboven',
     top2: 'Middenboven',
     top3: 'Rechtsboven',
@@ -1421,6 +1466,10 @@ var I18N = {
       label: 'Звук сигнала',
       description: 'Все названия описывают тембр без брендов (не оригиналы брендов). Параметры прослушивания те же',
       options: ['Двойной сигнал', 'Мягкий сигнал', 'Тройной сигнал', 'Чистый одиночный сигнал', 'Короткий сигнал', 'Дин-дон', 'Механический тик', 'Только вибрация']
+    },
+    ChimeVolume: {
+      label: 'Громкость сигнала',
+      description: 'Общая громкость для всех звуков сигнала (0–100, по умолчанию 100); при прослушивании после сохранения часы играют с новой громкостью.'
     },
     top1: 'Верх слева',
     top2: 'Верх по центру',
@@ -1539,6 +1588,10 @@ var I18N = {
       description: 'Kaikki nimet kuvaavat ääntä ilman merkkinimiä (ei merkin alkuperäisiä). Samat esikuunteluasetukset',
       options: ['Kaksoisääni', 'Pehmeä merkkiääni', 'Kolmoisääni', 'Kirkas yksittäisääni', 'Lyhyt ääni', 'Ding-dong', 'Mekaaninen tiksi', 'Vain värinä']
     },
+    ChimeVolume: {
+      label: 'Kellosoiton voimakkuus',
+      description: 'Yleinen voimakkuus kaikille kellosoitoille (0–100, oletus 100); tallennuksen kuuntelulla kello soi uudella voimakkuudella.'
+    },
     top1: 'Ylhäällä vasen',
     top2: 'Ylhäällä keski',
     top3: 'Ylhäällä oikea',
@@ -1655,6 +1708,10 @@ var I18N = {
       label: 'Dźwięk sygnału',
       description: 'Wszystkie nazwy opisują barwę dźwięku bez marek (nie oryginały). Te same parametry odsłuchu',
       options: ['Podwójny ton', 'Łagodny sygnał', 'Potrójny sygnał', 'Czysty pojedynczy sygnał', 'Krótki sygnał', 'Ding-dong', 'Mechaniczny tyt', 'Tylko wibracja']
+    },
+    ChimeVolume: {
+      label: 'Głośność sygnału',
+      description: 'Globalna głośność wszystkich dźwięków sygnału (0–100, domyślnie 100); przy włączonym odsłuchu po zapisie zegarek odtwarza z nową głośnością.'
     },
     top1: 'Góra lewa',
     top2: 'Góra środek',
