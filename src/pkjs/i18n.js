@@ -53,7 +53,9 @@ function makeLocale(cfg) {
     ShowAlarm: cfg.ShowAlarm,
     HourlyChime: cfg.HourlyChime,
     ChimeSound: cfg.ChimeSound,
-    ChimeVolume: cfg.ChimeVolume
+    ChimeVolume: cfg.ChimeVolume,
+    TelConsent: cfg.TelConsent,
+    powerRank: cfg.powerRank
   };
 }
 
@@ -83,6 +85,7 @@ var I18N = {
         SecRaiseTap: '抬腕敲击',
         SecChime: '整点报时',
           SecPages: '功能页',
+          SecPowerRank: '耗电排行 · 遥测',
       },
     Lang: {
       label: '菜单语言 / Menu Language',
@@ -98,7 +101,7 @@ var I18N = {
     },
     IntroAnim: {
       label: '动画效果',
-      description: '适中。返回表盘时播放一次，关闭最省电',
+      description: '适中约0.3%/天。返回表盘时播放一次，关闭最省电',
       options: ['关', '雷达扫描', '棋盘觉醒', '星尘归位', '信号锁定']
     },
     TimeFmt: {
@@ -111,7 +114,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: '智能抬腕亮屏',
-      description: '耗电。抬腕自动亮屏；真正静止约 10 秒自动省电'
+      description: '耗电约1%/天。抬腕自动亮屏；真正静止约 10 秒自动省电'
     },
     RaiseSensitivity: { label: '抬腕模式',
       description: '「站坐+躺姿」夜间躺看也能亮；范围越大误亮越多、越耗电', options: ['站坐', '站坐+躺姿'] },
@@ -121,7 +124,7 @@ var I18N = {
     RespectQuietTime: { label: '勿扰时段不亮' },
     Blink: {
       label: '冒号闪烁',
-      description: '耗电。屏幕每秒刷新一次'
+      description: '耗电约1%/天。屏幕每秒刷新一次'
     },
     HourlyChime: {
       label: '整点报时',
@@ -132,6 +135,10 @@ var I18N = {
       description: '选音效即手机试听（与手表同参数）',
       options: ['双响提示音', '柔和提示音', '三连响', '清脆单响', '短促单音', '叮咚', '机械滴答', '只震动']
     },
+    TelConsent: {
+        label: '同意收集耗电遥测（仅本机本地）',
+        description: '开启后表盘本地统计各功能耗电，数据只留在本机与手机。'
+      },
     ChimeVolume: {
       label: '报时音量',
       description: '作用于全部报时音效；保存并勾选试听即按新音量播放'
@@ -150,12 +157,12 @@ var I18N = {
     },
     TapMode: {
       label: '甩腕 / 轻敲切页',
-      description: '省电。仅抬腕看表时生效，垂腕自动关闭检测防误翻页',
+      description: '省电约0.1%/天。仅抬腕看表时生效，垂腕自动关闭检测防误翻页',
       options: ['关闭', '单次甩腕 / 轻敲']
     },
     RotateSec: {
       label: '轮询 / 自动返回间隔',
-      description: '适中。间隔越短越耗电，30 秒及以上影响小',
+      description: '适中约0.3%/天。间隔越短越耗电，30 秒及以上影响小',
       options: ['5 秒', '8 秒', '15 秒', '30 秒', '60 秒']
     },
     BottomPage: {
@@ -166,7 +173,19 @@ var I18N = {
     pageOff: '关闭',
     pagePlugin: '插件',
     pageSlotDesc: '选「插件」显示 Pebble App 插件页内容；未选时零订阅不耗电',
-    DateFmt: {
+powerRank: {
+        hint: '开启遥测并佩戴约一天后，此处显示耗电前五（约 %/天，本地归因估算）',
+        perDay: '/天',
+        rows: {
+          accel: '抬腕与敲击（加速度）',
+          backlight: '背光',
+          redraw: '画面刷新',
+          hr: '心率监测',
+          weather: '天气更新',
+          chime: '整点报时',
+        }
+      },
+        DateFmt: {
       label: '日期显示格式 (DATE 页)',
       options: [
         'Sun 29.11.（颂拓原版：周几 日.月.）',
@@ -202,6 +221,7 @@ var I18N = {
         SecRaiseTap: '抬腕敲擊',
         SecChime: '整點報時',
           SecPages: '功能頁',
+          SecPowerRank: '耗電排行 · 遙測',
       },
     Lang: {
       label: '選單語言 / Menu Language',
@@ -217,7 +237,7 @@ var I18N = {
     },
     IntroAnim: {
       label: '動畫效果',
-      description: '適中。返回錶盤時播放一次，關閉最省電',
+      description: '適中約0.3%/天。返回錶盤時播放一次，關閉最省電',
       options: ['關', '雷達掃描', '棋盤覺醒', '星塵歸位', '信號鎖定']
     },
     TimeFmt: {
@@ -230,7 +250,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: '智慧抬腕亮屏',
-      description: '耗電。抬腕自動亮屏；真正靜止約 10 秒自動省電'
+      description: '耗電約1%/天。抬腕自動亮屏；真正靜止約 10 秒自動省電'
     },
     RaiseSensitivity: { label: '抬腕模式',
       description: '「站坐+躺姿」夜間躺看也能亮；範圍越大誤亮越多、越耗電', options: ['站坐', '站坐+躺姿'] },
@@ -240,7 +260,7 @@ var I18N = {
     RespectQuietTime: { label: '勿擾時段不亮' },
     Blink: {
       label: '冒號閃爍',
-      description: '耗電。螢幕每秒刷新一次'
+      description: '耗電約1%/天。螢幕每秒刷新一次'
     },
     HourlyChime: {
       label: '整點報時',
@@ -251,6 +271,10 @@ var I18N = {
       description: '選音效即手機試聽（與手錶同參數）',
       options: ['雙響提示音', '柔和提示音', '三連響', '清脆單響', '短促單音', '叮咚', '機械滴答', '只震動']
     },
+    TelConsent: {
+        label: '同意收集耗電遙測（僅本機）',
+        description: '開啟後錶盤本地統計各功能耗電，資料只留在本機與手機。'
+      },
     ChimeVolume: {
       label: '報時音量',
       description: '作用於全部報時音效；保存並勾選試聽即按新音量播放'
@@ -269,12 +293,12 @@ var I18N = {
     },
     TapMode: {
       label: '甩腕 / 輕敲切頁',
-      description: '省電。僅抬腕看錶時生效，垂腕自動關閉偵測防誤翻頁',
+      description: '省電約0.1%/天。僅抬腕看錶時生效，垂腕自動關閉偵測防誤翻頁',
       options: ['關閉', '單次甩腕 / 輕敲']
     },
     RotateSec: {
       label: '輪換 / 自動返回間隔',
-      description: '適中。間隔越短越耗電，30 秒以上影響小',
+      description: '適中約0.3%/天。間隔越短越耗電，30 秒以上影響小',
       options: ['5 秒', '8 秒', '15 秒', '30 秒', '60 秒']
     },
     BottomPage: {
@@ -285,7 +309,19 @@ var I18N = {
     pageOff: '關閉',
     pagePlugin: '外掛',
     pageSlotDesc: '選「外掛」顯示 Pebble App 外掛頁內容；未選時零訂閱不耗電',
-    DateFmt: {
+powerRank: {
+        hint: '開啟遙測並佩戴約一天後，此處顯示耗電前五（約 %/天，本地歸因估算）',
+        perDay: '/天',
+        rows: {
+          accel: '抬腕與敲擊（加速度）',
+          backlight: '背光',
+          redraw: '畫面刷新',
+          hr: '心率監測',
+          weather: '天氣更新',
+          chime: '整點報時',
+        }
+      },
+        DateFmt: {
       label: '日期顯示格式 (DATE 頁)',
       options: [
         'Sun 29.11.（Suunto 原版：週幾 日.月.）',
@@ -321,6 +357,7 @@ var I18N = {
         SecRaiseTap: 'Raise & tap',
         SecChime: 'Hourly Chime',
           SecPages: 'Pages',
+          SecPowerRank: 'Power ranking · telemetry',
       },
     Lang: {
       label: 'Menu Language',
@@ -336,7 +373,7 @@ var I18N = {
     },
     IntroAnim: {
       label: 'Animation Style',
-      description: 'Moderate. Plays once when returning to the watchface; off is most efficient.',
+      description: 'Moderate ~0.3%/day. Plays once when returning to the watchface; off is most efficient.',
       options: ['Off', 'Radar Sweep', 'Checker Ignite', 'Stardust Return', 'Glitch Lock']
     },
     TimeFmt: {
@@ -349,7 +386,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Smart Raise Light',
-      description: 'High. Auto backlight on raise; auto-saves after ~10 s of stillness.'
+      description: 'High ~1%/day. Auto backlight on raise; auto-saves after ~10 s of stillness.'
     },
     RaiseSensitivity: { label: 'Raise Mode',
       description: '"Stand/sit + lying" also lights up when lying at night; wider range means more false wakes and more power.', options: ['Stand & Sit', 'Stand, Sit & Lying'] },
@@ -359,7 +396,7 @@ var I18N = {
     RespectQuietTime: { label: 'Respect Quiet Time' },
     Blink: {
       label: 'Blinking Colon',
-      description: 'High. Refreshes the screen every second.'
+      description: 'High ~1%/day. Refreshes the screen every second.'
     },
     HourlyChime: {
       label: 'Hourly Chime',
@@ -370,6 +407,10 @@ var I18N = {
       description: 'Picking a sound plays it on the phone (same parameters as the watch).',
       options: ['Double Beep Alert', 'Soft Alert Tone', 'Triple Beep', 'Crisp Single Beep', 'Short Single Beep', 'Ding-Dong', 'Mech Tick', 'Vibration Only']
     },
+    TelConsent: {
+        label: 'Allow power telemetry (local only)',
+        description: 'When on, the watchface tracks per-feature power locally; data stays on watch and phone.'
+      },
     ChimeVolume: {
       label: 'Chime volume',
       description: 'Applies to all chime sounds; save with preview ticked to hear the new volume.'
@@ -388,12 +429,12 @@ var I18N = {
     },
     TapMode: {
       label: 'Wrist Flick / Tap',
-      description: 'Efficient. Works only while wrist is raised; auto-off when down, no mis-taps.',
+      description: 'Efficient ~0.1%/day. Works only while wrist is raised; auto-off when down, no mis-taps.',
       options: ['Off', 'Single Flick / Tap']
     },
     RotateSec: {
       label: 'Rotate / Return Interval',
-      description: 'Moderate. Shorter intervals use more power; 30 s and up has little impact.',
+      description: 'Moderate ~0.3%/day. Shorter intervals use more power; 30 s and up has little impact.',
       options: ['5 sec', '8 sec', '15 sec', '30 sec', '60 sec']
     },
     BottomPage: {
@@ -404,7 +445,19 @@ var I18N = {
     pageOff: 'Off',
     pagePlugin: 'Plugin',
     pageSlotDesc: 'Choose "Plugin" to show content from the Pebble app plugin page; zero subscription (no power) when unused.',
-    DateFmt: {
+powerRank: {
+        hint: 'Wear for about a day with telemetry on to see the top-5 power items here (≈ %/day, local estimate)',
+        perDay: '/day',
+        rows: {
+          accel: 'Raise & tap (accel)',
+          backlight: 'Backlight',
+          redraw: 'Screen redraws',
+          hr: 'Heart rate',
+          weather: 'Weather updates',
+          chime: 'Hourly chime',
+        }
+      },
+        DateFmt: {
       label: 'Date Format (DATE Page)',
       options: [
         'Sun 29.11. (Suunto Original)',
@@ -440,6 +493,7 @@ var I18N = {
         SecRaiseTap: '手首上げ・タップ',
         SecChime: '時報',
           SecPages: '機能ページ',
+          SecPowerRank: '消費電力ランキング・テレメトリ',
       },
     Lang: {
       label: 'メニュー言語 / Menu Language',
@@ -455,7 +509,7 @@ var I18N = {
     },
     IntroAnim: {
       label: 'アニメーション効果',
-      description: '適度。表に戻る時に1回再生。オフが最も節電',
+      description: '適度 約0.3%/日。表に戻る時に1回再生。オフが最も節電',
       options: ['オフ', 'レーダースイープ', 'チェッカー点火', 'スターダスト帰還', 'グリッチロック']
     },
     TimeFmt: {
@@ -468,7 +522,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'スマート手首上げライト',
-      description: '消費電力高。手首を上げると自動点灯。約10秒の静止で自動節電'
+      description: '消費電力高 約1%/日。手首を上げると自動点灯。約10秒の静止で自動節電'
     },
     RaiseSensitivity: { label: '点灯モード',
       description: '「立位・座位＋横たわり」は夜間の寝姿勢でも点灯。範囲が広いほど誤点灯・消費増', options: ['立ち・座り', '立ち・座り・寝姿'] },
@@ -478,7 +532,7 @@ var I18N = {
     RespectQuietTime: { label: 'おやすみ時間は点灯しない' },
     Blink: {
       label: 'コロンの点滅',
-      description: '消費電力高。画面を毎秒更新'
+      description: '消費電力高 約1%/日。画面を毎秒更新'
     },
     HourlyChime: {
       label: '時報',
@@ -489,6 +543,10 @@ var I18N = {
       description: '選択するとスマホで試聴（時計と同じパラメータ）',
       options: ['2連ビープ音', 'やわらかい提示音', '3連ビープ', 'クリアな単音', '短い単音', 'ピンポン', '機械式ティック', 'バイブのみ']
     },
+    TelConsent: {
+        label: '消費電力テレメトリを許可（ローカルのみ）',
+        description: 'オンにすると時計が機能別消費をローカル集計。データは時計とスマホ内のみ。'
+      },
     ChimeVolume: {
       label: '時報音量',
       description: '全報時音に適用。試聴にチェックを付けて保存すると新しい音量で再生'
@@ -507,12 +565,12 @@ var I18N = {
     },
     TapMode: {
       label: '手首フリック / タップ切替',
-      description: '省電。手首を上げている時だけ有効。下ろすと自動オフで誤操作防止',
+      description: '省電 約0.1%/日。手首を上げている時だけ有効。下ろすと自動オフで誤操作防止',
       options: ['オフ', '1回フリック / タップ']
     },
     RotateSec: {
       label: '自動切替 / 復帰間隔',
-      description: '適度。間隔が短いほど消費増。30秒以上なら影響小',
+      description: '適度 約0.3%/日。間隔が短いほど消費増。30秒以上なら影響小',
       options: ['5秒', '8秒', '15秒', '30秒', '60秒']
     },
     BottomPage: {
@@ -523,7 +581,19 @@ var I18N = {
     pageOff: 'オフ',
     pagePlugin: 'プラグイン',
     pageSlotDesc: '「プラグイン」で Pebble アプリのプラグインページ内容を表示。未選択時は購読ゼロで電力消費なし',
-    DateFmt: {
+powerRank: {
+        hint: 'テレメトリをオンにして約1日装着すると、ここに消費電力トップ5を表示（約%/日、ローカル推定）',
+        perDay: '/日',
+        rows: {
+          accel: '手首上げ・タップ（加速度）',
+          backlight: 'バックライト',
+          redraw: '画面更新',
+          hr: '心拍計測',
+          weather: '天気更新',
+          chime: '時報',
+        }
+      },
+        DateFmt: {
       label: '日付形式 (DATE ページ)',
       options: [
         'Sun 29.11.（Suunto 標準）',
@@ -559,6 +629,7 @@ var I18N = {
         SecRaiseTap: '손목 들기·탭',
         SecChime: '정시 알림',
           SecPages: '기능 페이지',
+          SecPowerRank: '전력 소모 순위·텔레메트리',
       },
     Lang: {
       label: '메뉴 언어 / Menu Language',
@@ -574,7 +645,7 @@ var I18N = {
     },
     IntroAnim: {
       label: '애니메이션 효과',
-      description: '보통. 시계 화면 복귀 시 한 번 재생. 끄기가 가장 절전',
+      description: '보통 약 0.3%/일. 시계 화면 복귀 시 한 번 재생. 끄기가 가장 절전',
       options: ['끄기', '레이더 스윕', '체커 점화', '스타더스트 귀환', '글리치 락']
     },
     TimeFmt: {
@@ -587,7 +658,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: '스마트 손목 들기 라이트',
-      description: '고전력. 손목 들면 자동 켜짐. 약 10초 정지 시 자동 절전'
+      description: '고전력 약 1%/일. 손목 들면 자동 켜짐. 약 10초 정지 시 자동 절전'
     },
     RaiseSensitivity: { label: '점등 모드',
       description: '「앉기/서기+눕기」는 누워서도 켜짐. 범위가 넓을수록 오점등·소모 증가', options: ['서기·앉기', '서기·앉기·눕기'] },
@@ -597,7 +668,7 @@ var I18N = {
     RespectQuietTime: { label: '방해금지 중 점등 안 함' },
     Blink: {
       label: '콜론 깜박임',
-      description: '고전력. 화면을 매초 새로 고침'
+      description: '고전력 약 1%/일. 화면을 매초 새로 고침'
     },
     HourlyChime: {
       label: '정시 알림',
@@ -608,6 +679,10 @@ var I18N = {
       description: '선택 시 폰에서 미리 듣기(시계와 동일 파라미터)',
       options: ['2연음 알림음', '부드러운 알림음', '3연속음', '선명한 단음', '짧은 단음', '딩동', '기계식 틱', '진동만']
     },
+    TelConsent: {
+        label: '전력 텔레메트리 허용(로컬 전용)',
+        description: '켜면 시계가 기능별 소모를 로컬 집계. 데이터는 시계와 폰에만 저장.'
+      },
     ChimeVolume: {
       label: '정시 알림 음량',
       description: '모든 시보 소리에 적용. 미리 듣기 체크 후 저장하면 새 음량으로 재생'
@@ -626,12 +701,12 @@ var I18N = {
     },
     TapMode: {
       label: '손목 흔들기 / 탭 전환',
-      description: '절전. 손목을 들 때만 동작, 내리면 자동 꺼짐(오동작 방지)',
+      description: '절전 약 0.1%/일. 손목을 들 때만 동작, 내리면 자동 꺼짐(오동작 방지)',
       options: ['끄기', '1회 흔들기 / 탭']
     },
     RotateSec: {
       label: '순환 / 자동 복귀 간격',
-      description: '보통. 간격이 짧을수록 소모 증가. 30초 이상은 영향 적음',
+      description: '보통 약 0.3%/일. 간격이 짧을수록 소모 증가. 30초 이상은 영향 적음',
       options: ['5초', '8초', '15초', '30초', '60초']
     },
     BottomPage: {
@@ -642,7 +717,19 @@ var I18N = {
     pageOff: '끄기',
     pagePlugin: '플러그인',
     pageSlotDesc: '「플러그인」 선택 시 Pebble 앱 플러그인 페이지 내용 표시. 미선택 시 구독 없음(전력 소모 없음)',
-    DateFmt: {
+powerRank: {
+        hint: '텔레메트리를 켜고 약 하루 착용하면 여기에 상위 5개 소모 항목 표시(약 %/일, 로컬 추정)',
+        perDay: '/일',
+        rows: {
+          accel: '손목 들기·탭(가속도)',
+          backlight: '백라이트',
+          redraw: '화면 갱신',
+          hr: '심박 측정',
+          weather: '날씨 갱신',
+          chime: '정각 알림',
+        }
+      },
+        DateFmt: {
       label: '날짜 형식 (DATE 페이지)',
       options: [
         'Sun 29.11. (Suunto 오리지널)',
@@ -678,6 +765,7 @@ var I18N = {
         SecRaiseTap: 'Anheben & Tippen',
         SecChime: 'Stündliches Zeichen',
           SecPages: 'Seiten',
+          SecPowerRank: 'Verbrauchsranking · Telemetrie',
       },
     Lang: {
       label: 'Menüsprache / Menu Language',
@@ -693,7 +781,7 @@ var I18N = {
     },
     IntroAnim: {
       label: 'Animationseffekt',
-      description: 'Mittel. Einmal beim Zurückkehren; Aus ist am sparsamsten.',
+      description: 'Mittel ~0.3%/Tag. Einmal beim Zurückkehren; Aus ist am sparsamsten.',
       options: ['Aus', 'Radar-Sweep', 'Schachbrett-Erwachen', 'Sternenstaub', 'Signal-Lock']
     },
     TimeFmt: {
@@ -706,7 +794,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Smart Raise Light',
-      description: 'Hoch. Licht bei Anheben; nach ca. 10 s Ruhe automatisch sparsam.'
+      description: 'Hoch ~1%/Tag. Licht bei Anheben; nach ca. 10 s Ruhe automatisch sparsam.'
     },
     RaiseSensitivity: { label: 'Hebemodus',
       description: '„Stehen/Sitzen + Liegen“ leuchtet auch im Liegen; mehr Bereich = mehr Fehlauslösungen = mehr Verbrauch.', options: ['Stehen & Sitzen', 'Stehen, Sitzen & Liegen'] },
@@ -716,7 +804,7 @@ var I18N = {
     RespectQuietTime: { label: 'Bei Ruhezeit nicht leuchten' },
     Blink: {
       label: 'Blinkender Doppelpunkt',
-      description: 'Hoch. Aktualisiert die Anzeige jede Sekunde.'
+      description: 'Hoch ~1%/Tag. Aktualisiert die Anzeige jede Sekunde.'
     },
     HourlyChime: {
       label: 'Stündliches Zeichen',
@@ -727,6 +815,10 @@ var I18N = {
       description: 'Auswahl spielt den Klang am Telefon (gleiche Parameter wie auf der Uhr).',
       options: ['Doppel-Signalton', 'Sanfter Hinweiston', 'Dreifachsignal', 'Klarer Einzelton', 'Kurzer Einzelton', 'Ding-Dong', 'Mechanisches Ticken', 'Nur Vibration']
     },
+    TelConsent: {
+        label: 'Verbrauchstelemetrie erlauben (nur lokal)',
+        description: 'Wenn an, erfasst die Uhr den Verbrauch je Funktion lokal; Daten bleiben auf Uhr und Telefon.'
+      },
     ChimeVolume: {
       label: 'Signalton-Lautstärke',
       description: 'Gilt für alle Stundentöne; mit Vorschau beim Speichern in neuer Lautstärke hören.'
@@ -745,12 +837,12 @@ var I18N = {
     },
     TapMode: {
       label: 'Handgelenksdreh / Tippen',
-      description: 'Sparsam. Nur bei angehobenem Handgelenk aktiv; unten automatisch aus – keine Fehlseiten.',
+      description: 'Sparsam ~0.1%/Tag. Nur bei angehobenem Handgelenk aktiv; unten automatisch aus – keine Fehlseiten.',
       options: ['Aus', 'Einfach drehen / tippen']
     },
     RotateSec: {
       label: 'Wechsel- / Rückkehrintervall',
-      description: 'Mittel. Kürzere Intervalle verbrauchen mehr; ab 30 s kaum Einfluss.',
+      description: 'Mittel ~0.3%/Tag. Kürzere Intervalle verbrauchen mehr; ab 30 s kaum Einfluss.',
       options: ['5 Sek.', '8 Sek.', '15 Sek.', '30 Sek.', '60 Sek.']
     },
     BottomPage: {
@@ -761,7 +853,19 @@ var I18N = {
     pageOff: 'Aus',
     pagePlugin: 'Plugin',
     pageSlotDesc: '„Plugin“ zeigt Inhalte der Pebble-App-Pluginseite; bei Nichtgebrauch kein Abo, kein Verbrauch',
-    DateFmt: {
+powerRank: {
+        hint: 'Nach ca. einem Tag mit aktiver Telemetrie erscheinen hier die Top-5-Verbraucher (≈ %/Tag, lokale Schätzung)',
+        perDay: '/Tag',
+        rows: {
+          accel: 'Anheben & Tippen (Beschl.)',
+          backlight: 'Hintergrundlicht',
+          redraw: 'Anzeige-Redraws',
+          hr: 'Herzfrequenz',
+          weather: 'Wetter',
+          chime: 'Stundenton',
+        }
+      },
+        DateFmt: {
       label: 'Datumsformat (DATE-Seite)',
       options: [
         'Sun 29.11. (Suunto Original)',
@@ -799,6 +903,7 @@ var I18N = {
         SecRaiseTap: 'Lever & taper',
         SecChime: 'Carillon horaire',
           SecPages: 'Pages',
+          SecPowerRank: 'Classement conso · télémétrie',
       },
     Lang: {
       label: 'Langue du menu / Menu Language',
@@ -814,7 +919,7 @@ var I18N = {
     },
     IntroAnim: {
       label: 'Style d’animation',
-      description: 'Modérée. Jouée une fois au retour ; désactivée = le plus économe.',
+      description: 'Modérée ~0.3%/jour. Jouée une fois au retour ; désactivée = le plus économe.',
       options: ['Arrêt', 'Pluie de pixels', 'Balayage radar', 'Damier', 'Poussière d\'étoiles', 'Verrou signal']
     },
     TimeFmt: {
@@ -827,7 +932,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Éclairage intelligent au poignet',
-      description: 'Élevée. Allumage au lever du poignet ; économie auto après ~10 s d’immobilité.'
+      description: 'Élevée ~1%/jour. Allumage au lever du poignet ; économie auto après ~10 s d’immobilité.'
     },
     RaiseSensitivity: { label: 'Mode de lever',
       description: '« Debout/assis + allongé » s’allume aussi allongé ; plus la plage est large, plus il y a de faux allumages et de conso.', options: ['Debout & assis', 'Debout, assis & allongé'] },
@@ -837,7 +942,7 @@ var I18N = {
     RespectQuietTime: { label: 'Ne pas allumer en mode silencieux' },
     Blink: {
       label: 'Deux-points clignotants',
-      description: 'Élevée. Rafraîchit l’écran chaque seconde.'
+      description: 'Élevée ~1%/jour. Rafraîchit l’écran chaque seconde.'
     },
     HourlyChime: {
       label: 'Carillon horaire',
@@ -848,6 +953,10 @@ var I18N = {
       description: 'Choisir un son le joue sur le téléphone (mêmes paramètres que la montre).',
       options: ['Double bip d’alerte', 'Son doux', 'Triple bip', 'Bip simple net', 'Bip court', 'Ding-dong', 'Tic mécanique', 'Vibration seule']
     },
+    TelConsent: {
+        label: 'Autoriser la télémétrie de conso (locale uniquement)',
+        description: 'Si activé, la montre mesure la conso par fonction en local ; les données restent sur la montre et le téléphone.'
+      },
     ChimeVolume: {
       label: 'Volume du carillon',
       description: 'S’applique à toutes les sonneries ; cochez l’écoute et enregistrez pour le nouveau volume.'
@@ -866,12 +975,12 @@ var I18N = {
     },
     TapMode: {
       label: 'Poignet / Tapotement',
-      description: 'Économe. Actif uniquement poignet levé ; coupure auto poignet baissé, pas de fausses pages.',
+      description: 'Économe ~0.1%/jour. Actif uniquement poignet levé ; coupure auto poignet baissé, pas de fausses pages.',
       options: ['Désactivé', 'Un geste / tapotement']
     },
     RotateSec: {
       label: 'Intervalle de rotation / retour',
-      description: 'Modérée. Intervalles courts = plus de conso ; au-delà de 30 s, impact faible.',
+      description: 'Modérée ~0.3%/jour. Intervalles courts = plus de conso ; au-delà de 30 s, impact faible.',
       options: ['5 s', '8 s', '15 s', '30 s', '60 s']
     },
     BottomPage: {
@@ -882,7 +991,19 @@ var I18N = {
     pageOff: 'Désactivée',
     pagePlugin: 'Plugin',
     pageSlotDesc: '« Plugin » affiche le contenu du plugin de l’app Pebble ; sans utilisation, aucun abonnement ni conso',
-    DateFmt: {
+powerRank: {
+        hint: 'Après environ un jour avec la télémétrie active, les 5 premiers postes s’affichent ici (≈ %/jour, estimation locale)',
+        perDay: '/jour',
+        rows: {
+          accel: 'Lever & taper (accél.)',
+          backlight: 'Rétroéclairage',
+          redraw: 'Rafraîchissement',
+          hr: 'Fréquence cardiaque',
+          weather: 'Météo',
+          chime: 'Carillon',
+        }
+      },
+        DateFmt: {
       label: 'Format de date (page DATE)',
       options: [
         'Sun 29.11. (Suunto original)',
@@ -918,6 +1039,7 @@ var I18N = {
         SecRaiseTap: 'Levantar y tocar',
         SecChime: 'Aviso de hora',
           SecPages: 'Páginas',
+          SecPowerRank: 'Ranking de consumo · telemetría',
       },
     Lang: {
       label: 'Idioma del menú / Menu Language',
@@ -933,7 +1055,7 @@ var I18N = {
     },
     IntroAnim: {
       label: 'Estilo de animación',
-      description: 'Medio. Suena una vez al volver; desactivada es lo más eficiente.',
+      description: 'Medio ~0.3%/día. Suena una vez al volver; desactivada es lo más eficiente.',
       options: ['Apagado', 'Barrido radar', 'Tablero', 'Polvo estelar', 'Bloqueo de señal']
     },
     TimeFmt: {
@@ -946,7 +1068,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Luz inteligente al girar la muñeca',
-      description: 'Alto. Luz al levantar la muñeca; ahorro auto tras ~10 s quieto.'
+      description: 'Alto ~1%/día. Luz al levantar la muñeca; ahorro auto tras ~10 s quieto.'
     },
     RaiseSensitivity: { label: 'Modo de elevación',
       description: '«De pie/sentado + tumbado» también se enciende tumbado; más rango = más falsos encendidos y más consumo.', options: ['De pie y sentado', 'De pie, sentado y tumbado'] },
@@ -956,7 +1078,7 @@ var I18N = {
     RespectQuietTime: { label: 'No encender en modo no molestar' },
     Blink: {
       label: 'Dos puntos parpadeantes',
-      description: 'Alto. Actualiza la pantalla cada segundo.'
+      description: 'Alto ~1%/día. Actualiza la pantalla cada segundo.'
     },
     HourlyChime: {
       label: 'Aviso de hora',
@@ -967,6 +1089,10 @@ var I18N = {
       description: 'Al elegir un sonido suena en el teléfono (mismos parámetros que el reloj).',
       options: ['Doble pitido', 'Sonido suave', 'Triple bip', 'Bip nítido', 'Bip corto', 'Ding-dong', 'Tic mecánico', 'Solo vibración']
     },
+    TelConsent: {
+        label: 'Permitir telemetría de consumo (solo local)',
+        description: 'Si está activa, el reloj mide el consumo por función en local; los datos quedan en reloj y teléfono.'
+      },
     ChimeVolume: {
       label: 'Volumen del aviso',
       description: 'Aplica a todos los sonidos; guarda con la escucha marcada para oír el nuevo volumen.'
@@ -985,12 +1111,12 @@ var I18N = {
     },
     TapMode: {
       label: 'Giro de muñeca / Toque',
-      description: 'Eficiente. Solo con la muñeca levantada; apagado auto al bajar, sin falsas páginas.',
+      description: 'Eficiente ~0.1%/día. Solo con la muñeca levantada; apagado auto al bajar, sin falsas páginas.',
       options: ['Desactivado', 'Un giro / toque']
     },
     RotateSec: {
       label: 'Intervalo de rotación / retorno',
-      description: 'Medio. Intervalos cortos consumen más; desde 30 s el impacto es mínimo.',
+      description: 'Medio ~0.3%/día. Intervalos cortos consumen más; desde 30 s el impacto es mínimo.',
       options: ['5 s', '8 s', '15 s', '30 s', '60 s']
     },
     BottomPage: {
@@ -1001,7 +1127,19 @@ var I18N = {
     pageOff: 'Desactivada',
     pagePlugin: 'Plugin',
     pageSlotDesc: '«Plugin» muestra el contenido del plugin de la app Pebble; sin uso, sin suscripción ni consumo',
-    DateFmt: {
+powerRank: {
+        hint: 'Tras ~1 día con la telemetría activa, aquí aparecerán los 5 mayores consumos (≈ %/día, estimación local)',
+        perDay: '/día',
+        rows: {
+          accel: 'Levantar y tocar (acel.)',
+          backlight: 'Retroiluminación',
+          redraw: 'Redibujado',
+          hr: 'Frecuencia cardíaca',
+          weather: 'Tiempo',
+          chime: 'Sonería',
+        }
+      },
+        DateFmt: {
       label: 'Formato de fecha (página DATE)',
       options: [
         'Sun 29.11. (Suunto original)',
@@ -1037,6 +1175,7 @@ var I18N = {
         SecRaiseTap: 'Solleva e tocca',
         SecChime: 'Segnalazione oraria',
           SecPages: 'Pagine',
+          SecPowerRank: 'Classifica consumi · telemetria',
       },
     Lang: {
       label: 'Lingua del menu / Menu Language',
@@ -1052,7 +1191,7 @@ var I18N = {
     },
     IntroAnim: {
       label: 'Stile animazione',
-      description: 'Medio. Una volta al ritorno al quadrante; disattivata è il massimo risparmio.',
+      description: 'Medio ~0.3%/giorno. Una volta al ritorno al quadrante; disattivata è il massimo risparmio.',
       options: ['Spento', 'Scansione radar', 'Scacchiera', 'Polvere di stelle', 'Blocco segnale']
     },
     TimeFmt: {
@@ -1065,7 +1204,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Luce intelligente al polso',
-      description: 'Alto. Luce al sollevamento del polso; risparmio automatico dopo ~10 s di immobilità.'
+      description: 'Alto ~1%/giorno. Luce al sollevamento del polso; risparmio automatico dopo ~10 s di immobilità.'
     },
     RaiseSensitivity: { label: 'Modalità di sollevamento',
       description: '«In piedi/seduti + sdraiati» si accende anche da sdraiati; più ampio = più accensioni false e più consumo.', options: ['In piedi e seduti', 'In piedi, seduti e sdraiati'] },
@@ -1075,7 +1214,7 @@ var I18N = {
     RespectQuietTime: { label: 'Non accendere in modalità silenziosa' },
     Blink: {
       label: 'Due punti lampeggianti',
-      description: 'Alto. Aggiorna lo schermo ogni secondo.'
+      description: 'Alto ~1%/giorno. Aggiorna lo schermo ogni secondo.'
     },
     HourlyChime: {
       label: 'Segnalazione oraria',
@@ -1086,6 +1225,10 @@ var I18N = {
       description: 'La scelta riproduce il suono sul telefono (stessi parametri dell’orologio).',
       options: ['Doppio segnale', 'Suono morbido', 'Triplo bip', 'Bip nitido', 'Bip corto', 'Din-dong', 'Tic meccanico', 'Solo vibrazione']
     },
+    TelConsent: {
+        label: 'Consenti telemetria consumi (solo locale)',
+        description: 'Se attiva, l’orologio misura i consumi per funzione in locale; i dati restano su orologio e telefono.'
+      },
     ChimeVolume: {
       label: 'Volume del segnale',
       description: 'Si applica a tutti i suoni; salva con l’anteprima spuntata per il nuovo volume.'
@@ -1104,12 +1247,12 @@ var I18N = {
     },
     TapMode: {
       label: 'Rotazione polso / Tocco',
-      description: 'Efficiente. Solo a polso alzato; spegnimento automatico a polso abbassato, niente pagine errate.',
+      description: 'Efficiente ~0.1%/giorno. Solo a polso alzato; spegnimento automatico a polso abbassato, niente pagine errate.',
       options: ['Disattivo', 'Singolo gesto / tocco']
     },
     RotateSec: {
       label: 'Intervallo rotazione / ritorno',
-      description: 'Medio. Intervalli più brevi consumano di più; da 30 s impatto minimo.',
+      description: 'Medio ~0.3%/giorno. Intervalli più brevi consumano di più; da 30 s impatto minimo.',
       options: ['5 sec', '8 sec', '15 sec', '30 sec', '60 sec']
     },
     BottomPage: {
@@ -1120,7 +1263,19 @@ var I18N = {
     pageOff: 'Disattiva',
     pagePlugin: 'Plugin',
     pageSlotDesc: '«Plugin» mostra il contenuto del plugin dell’app Pebble; se non usato, nessuna sottoscrizione né consumo',
-    DateFmt: {
+powerRank: {
+        hint: 'Dopo ~1 giorno con la telemetria attiva, qui compaiono i 5 maggiori consumi (≈ %/giorno, stima locale)',
+        perDay: '/giorno',
+        rows: {
+          accel: 'Solleva e tocca (accel.)',
+          backlight: 'Retroilluminazione',
+          redraw: 'Ridisegno',
+          hr: 'Frequenza cardiaca',
+          weather: 'Meteo',
+          chime: 'Suoneria',
+        }
+      },
+        DateFmt: {
       label: 'Formato data (pagina DATE)',
       options: [
         'Sun 29.11. (Suunto originale)',
@@ -1156,6 +1311,7 @@ var I18N = {
         SecRaiseTap: 'Levantar e tocar',
         SecChime: 'Aviso de hora cheia',
           SecPages: 'Páginas',
+          SecPowerRank: 'Ranking de consumo · telemetria',
       },
     Lang: {
       label: 'Idioma do menu / Menu Language',
@@ -1171,7 +1327,7 @@ var I18N = {
     },
     IntroAnim: {
       label: 'Estilo da animação',
-      description: 'Médio. Toca uma vez ao voltar ao mostrador; desligada é o mais económico.',
+      description: 'Médio ~0.3%/dia. Toca uma vez ao voltar ao mostrador; desligada é o mais económico.',
       options: ['Desligado', 'Varredura radar', 'Tabuleiro', 'Poeira estelar', 'Bloqueio de sinal']
     },
     TimeFmt: {
@@ -1184,7 +1340,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Luz inteligente ao levantar o pulso',
-      description: 'Alto. Luz ao levantar o pulso; poupança automática após ~10 s parado.'
+      description: 'Alto ~1%/dia. Luz ao levantar o pulso; poupança automática após ~10 s parado.'
     },
     RaiseSensitivity: { label: 'Modo de levantar',
       description: '«De pé/sentado + deitado» também acende deitado; mais alcance = mais ativações falsas e mais consumo.', options: ['Em pé e sentado', 'Em pé, sentado e deitado'] },
@@ -1194,7 +1350,7 @@ var I18N = {
     RespectQuietTime: { label: 'Não acender em modo silencioso' },
     Blink: {
       label: 'Dois-pontos piscando',
-      description: 'Alto. Atualiza o ecrã a cada segundo.'
+      description: 'Alto ~1%/dia. Atualiza o ecrã a cada segundo.'
     },
     HourlyChime: {
       label: 'Aviso de hora cheia',
@@ -1205,6 +1361,10 @@ var I18N = {
       description: 'Ao escolher, o som toca no telemóvel (mesmos parâmetros do relógio).',
       options: ['Sinal duplo', 'Som suave', 'Três bipes', 'Bipe nítido', 'Bipe curto', 'Ding-dong', 'Tique mecânico', 'Só vibração']
     },
+    TelConsent: {
+        label: 'Permitir telemetria de consumo (apenas local)',
+        description: 'Se ativa, o relógio mede o consumo por função localmente; os dados ficam no relógio e no telemóvel.'
+      },
     ChimeVolume: {
       label: 'Volume do aviso',
       description: 'Aplica-se a todos os sons; guarde com a audição marcada para ouvir o novo volume.'
@@ -1223,12 +1383,12 @@ var I18N = {
     },
     TapMode: {
       label: 'Giro de pulso / Toque',
-      description: 'Económico. Só com o pulso levantado; desliga sozinho ao baixar, sem páginas erradas.',
+      description: 'Económico ~0.1%/dia. Só com o pulso levantado; desliga sozinho ao baixar, sem páginas erradas.',
       options: ['Desativado', 'Um giro / toque']
     },
     RotateSec: {
       label: 'Intervalo de rotação / retorno',
-      description: 'Médio. Intervalos curtos consomem mais; a partir de 30 s o impacto é pequeno.',
+      description: 'Médio ~0.3%/dia. Intervalos curtos consomem mais; a partir de 30 s o impacto é pequeno.',
       options: ['5 seg', '8 seg', '15 seg', '30 seg', '60 seg']
     },
     BottomPage: {
@@ -1239,7 +1399,19 @@ var I18N = {
     pageOff: 'Desativada',
     pagePlugin: 'Plugin',
     pageSlotDesc: '«Plugin» mostra o conteúdo do plugin da app Pebble; sem uso, sem subscrição nem consumo',
-    DateFmt: {
+powerRank: {
+        hint: 'Após ~1 dia com a telemetria ativa, os 5 maiores consumos aparecem aqui (≈ %/dia, estimativa local)',
+        perDay: '/dia',
+        rows: {
+          accel: 'Levantar e tocar (acel.)',
+          backlight: 'Luz de fundo',
+          redraw: 'Redesenho',
+          hr: 'Frequência cardíaca',
+          weather: 'Meteorologia',
+          chime: 'Toque de horas',
+        }
+      },
+        DateFmt: {
       label: 'Formato de data (página DATE)',
       options: [
         'Sun 29.11. (Suunto original)',
@@ -1275,6 +1447,7 @@ var I18N = {
         SecRaiseTap: 'Pols & tik',
         SecChime: 'Uurlijkse melding',
           SecPages: 'Pagina\'s',
+          SecPowerRank: 'Verbruiksranglijst · telemetrie',
       },
     Lang: {
       label: 'Menutaal / Menu Language',
@@ -1290,7 +1463,7 @@ var I18N = {
     },
     IntroAnim: {
       label: 'Animatiestijl',
-      description: 'Gemiddeld. Speelt eenmalig bij terugkeer; uit is het zuinigst.',
+      description: 'Gemiddeld ~0.3%/dag. Speelt eenmalig bij terugkeer; uit is het zuinigst.',
       options: ['Uit', 'Radarsweep', 'Dambord', 'Sterrenstof', 'Signaalvergrendeling']
     },
     TimeFmt: {
@@ -1303,7 +1476,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Slimme polslicht',
-      description: 'Hoog. Licht aan bij polsheffen; bespaart automatisch na ~10 s stilte.'
+      description: 'Hoog ~1%/dag. Licht aan bij polsheffen; bespaart automatisch na ~10 s stilte.'
     },
     RaiseSensitivity: { label: 'Hefmodus',
       description: '„Staan/zitten + liggen” licht ook liggend op; groter bereik = meer valse activeringen en verbruik.', options: ['Staan & zitten', 'Staan, zitten & liggen'] },
@@ -1313,7 +1486,7 @@ var I18N = {
     RespectQuietTime: { label: 'Niet oplichten tijdens stille tijd' },
     Blink: {
       label: 'Knipperende dubbele punt',
-      description: 'Hoog. Ververst het scherm elke seconde.'
+      description: 'Hoog ~1%/dag. Ververst het scherm elke seconde.'
     },
     HourlyChime: {
       label: 'Uurlijkse melding',
@@ -1324,6 +1497,10 @@ var I18N = {
       description: 'Kiezen speelt het geluid op de telefoon (zelfde parameters als het horloge).',
       options: ['Dubbel signaal', 'Zacht signaal', 'Drievoudige piep', 'Helder enkel signaal', 'Korte piep', 'Ding-dong', 'Mechanische tik', 'Alleen trillen']
     },
+    TelConsent: {
+        label: 'Verbruikstelemetrie toestaan (alleen lokaal)',
+        description: 'Indien aan meet het horloge het verbruik per functie lokaal; gegevens blijven op horloge en telefoon.'
+      },
     ChimeVolume: {
       label: 'Signaalvolume',
       description: 'Geldt voor alle uursignalen; bewaar met voorbeluisteren aan voor het nieuwe volume.'
@@ -1342,12 +1519,12 @@ var I18N = {
     },
     TapMode: {
       label: 'Polsbeweging / Tikken',
-      description: 'Zuinig. Alleen actief met opgeheven pols; automatisch uit bij neergelaten pols – geen missers.',
+      description: 'Zuinig ~0.1%/dag. Alleen actief met opgeheven pols; automatisch uit bij neergelaten pols – geen missers.',
       options: ['Uit', 'Eenmaal draaien / tikken']
     },
     RotateSec: {
       label: 'Wissel- / terugkeerinterval',
-      description: 'Gemiddeld. Kortere intervallen verbruiken meer; vanaf 30 s nauwelijks effect.',
+      description: 'Gemiddeld ~0.3%/dag. Kortere intervallen verbruiken meer; vanaf 30 s nauwelijks effect.',
       options: ['5 sec', '8 sec', '15 sec', '30 sec', '60 sec']
     },
     BottomPage: {
@@ -1358,7 +1535,19 @@ var I18N = {
     pageOff: 'Uit',
     pagePlugin: 'Plugin',
     pageSlotDesc: '„Plugin” toont inhoud van de Pebble-app-pluginpagina; zonder gebruik geen abonnement en geen verbruik',
-    DateFmt: {
+powerRank: {
+        hint: 'Draag ~1 dag met telemetrie aan; hier verschijnen de top-5 verbruikers (≈ %/dag, lokale schatting)',
+        perDay: '/dag',
+        rows: {
+          accel: 'Pols & tik (versn.)',
+          backlight: 'Verlichting',
+          redraw: 'Schermopbouw',
+          hr: 'Hartslag',
+          weather: 'Weer',
+          chime: 'Uursignaal',
+        }
+      },
+        DateFmt: {
       label: 'Datumnotatie (DATE-pagina)',
       options: [
         'Sun 29.11. (Suunto origineel)',
@@ -1394,6 +1583,7 @@ var I18N = {
         SecRaiseTap: 'Подъём и тап',
         SecChime: 'Сигнал каждый час',
           SecPages: 'Страницы',
+          SecPowerRank: 'Расход по функциям · телеметрия',
       },
     Lang: {
       label: 'Язык меню / Menu Language',
@@ -1409,7 +1599,7 @@ var I18N = {
     },
     IntroAnim: {
       label: 'Эффект анимации',
-      description: 'Средне. Проигрывается раз при возврате; выключено — экономичнее всего.',
+      description: 'Средне ~0.3%/день. Проигрывается раз при возврате; выключено — экономичнее всего.',
       options: ['Выкл', 'Радарная развёртка', 'Шахматное пробуждение', 'Звёздная пыль', 'Захват сигнала']
     },
     TimeFmt: {
@@ -1422,7 +1612,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Умная подсветка при взгляде',
-      description: 'Высокий. Подсветка при поднятии; экономия после ~10 с неподвижности.'
+      description: 'Высокий ~1%/день. Подсветка при поднятии; экономия после ~10 с неподвижности.'
     },
     RaiseSensitivity: { label: 'Режим подъёма',
       description: '«Стоя/сидя + лёжа» включается и лёжа; шире диапазон — больше ложных включений и расхода.', options: ['Стоя и сидя', 'Стоя, сидя и лёжа'] },
@@ -1432,7 +1622,7 @@ var I18N = {
     RespectQuietTime: { label: 'Не включать в режиме покоя' },
     Blink: {
       label: 'Мигающее двоеточие',
-      description: 'Высокий. Обновляет экран каждую секунду.'
+      description: 'Высокий ~1%/день. Обновляет экран каждую секунду.'
     },
     HourlyChime: {
       label: 'Сигнал каждый час',
@@ -1443,6 +1633,10 @@ var I18N = {
       description: 'Выбор звука проигрывает его на телефоне (те же параметры, что на часах).',
       options: ['Двойной сигнал', 'Мягкий сигнал', 'Тройной сигнал', 'Чистый одиночный сигнал', 'Короткий сигнал', 'Дин-дон', 'Механический тик', 'Только вибрация']
     },
+    TelConsent: {
+        label: 'Разрешить телеметрию расхода (только локально)',
+        description: 'Если включено, часы считают расход по функциям локально; данные остаются на часах и телефоне.'
+      },
     ChimeVolume: {
       label: 'Громкость сигнала',
       description: 'Действует на все звуки; сохраните с прослушиванием, чтобы услышать новую громкость.'
@@ -1461,12 +1655,12 @@ var I18N = {
     },
     TapMode: {
       label: 'Взмах / постукивание',
-      description: 'Экономно. Работает только при поднятом запястье; при опущенном отключается — без ложных страниц.',
+      description: 'Экономно ~0.1%/день. Работает только при поднятом запястье; при опущенном отключается — без ложных страниц.',
       options: ['Выкл', 'Одиночный взмах / касание']
     },
     RotateSec: {
       label: 'Интервал смены / возврата',
-      description: 'Средне. Короче интервал — выше расход; от 30 с влияние мало.',
+      description: 'Средне ~0.3%/день. Короче интервал — выше расход; от 30 с влияние мало.',
       options: ['5 сек', '8 сек', '15 сек', '30 сек', '60 сек']
     },
     BottomPage: {
@@ -1477,7 +1671,19 @@ var I18N = {
     pageOff: 'Выкл',
     pagePlugin: 'Плагин',
     pageSlotDesc: '«Плагин» показывает содержимое страницы плагина приложения Pebble; без использования — нет подписки и расхода',
-    DateFmt: {
+powerRank: {
+        hint: 'Носите ~день с включённой телеметрией — здесь появится топ-5 расхода (≈ %/день, локальная оценка)',
+        perDay: '/день',
+        rows: {
+          accel: 'Подъём и тап (аксел.)',
+          backlight: 'Подсветка',
+          redraw: 'Перерисовка',
+          hr: 'Пульс',
+          weather: 'Погода',
+          chime: 'Звук часов',
+        }
+      },
+        DateFmt: {
       label: 'Формат даты (страница DATE)',
       options: [
         'Sun 29.11. (оригинал Suunto)',
@@ -1513,6 +1719,7 @@ var I18N = {
         SecRaiseTap: 'Nosto & napautus',
         SecChime: 'Tuntimerkki',
           SecPages: 'Sivut',
+          SecPowerRank: 'Kulutusranking · telemetria',
       },
     Lang: {
       label: 'Valikon kieli / Menu Language',
@@ -1528,7 +1735,7 @@ var I18N = {
     },
     IntroAnim: {
       label: 'Animaatiotyyli',
-      description: 'Keskitaso. Toistuu kerran palatessa; pois päältä on säästävintä.',
+      description: 'Keskitaso ~0.3%/päivä. Toistuu kerran palatessa; pois päältä on säästävintä.',
       options: ['Pois', 'Tutkapyyhkäisy', 'Ruutukuvio', 'Tähtipöly', 'Signaalilukko']
     },
     TimeFmt: {
@@ -1541,7 +1748,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Älykäs ranteen kääntövalo',
-      description: 'Suuri. Valo syttyy ranteen nostosta; säästää automaattisesti ~10 s paikallaanolon jälkeen.'
+      description: 'Suuri ~1%/päivä. Valo syttyy ranteen nostosta; säästää automaattisesti ~10 s paikallaanolon jälkeen.'
     },
     RaiseSensitivity: { label: 'Nostotila',
       description: '«Seisominen/istuminen + makuu» syttyy myös maaten; laajempi alue = enemmän virhesytytyksiä ja kulutusta.', options: ['Seisten & istuen', 'Seisten, istuen & maaten'] },
@@ -1551,7 +1758,7 @@ var I18N = {
     RespectQuietTime: { label: 'Ei sytytetä häiriöttömänä' },
     Blink: {
       label: 'Vilkkuva kaksoispiste',
-      description: 'Suuri. Päivittää näytön joka sekunti.'
+      description: 'Suuri ~1%/päivä. Päivittää näytön joka sekunti.'
     },
     HourlyChime: {
       label: 'Tuntimerkki',
@@ -1562,6 +1769,10 @@ var I18N = {
       description: 'Valinta soittaa äänen puhelimessa (sama parametrein kuin kellossa).',
       options: ['Kaksoisääni', 'Pehmeä merkkiääni', 'Kolmoisääni', 'Kirkas yksittäisääni', 'Lyhyt ääni', 'Ding-dong', 'Mekaaninen tiksi', 'Vain värinä']
     },
+    TelConsent: {
+        label: 'Salli kulutustelemetria (vain paikallinen)',
+        description: 'Kun päällä, kello mittaa kulutuksen toiminnoittain paikallisesti; tiedot pysyvät kellossa ja puhelimessa.'
+      },
     ChimeVolume: {
       label: 'Kellosoiton voimakkuus',
       description: 'Vaikuttaa kaikkiin ääniin; tallenna esikatselu päällä kuullaksesi uuden äänenvoimakkuuden.'
@@ -1580,12 +1791,12 @@ var I18N = {
     },
     TapMode: {
       label: 'Ranneliike / Napautus',
-      description: 'Säästävä. Toimii vain ranteen ollessa koholla; sammuu automaattisesti alas laskettaessa – ei vahinkosivunvaihtoja.',
+      description: 'Säästävä ~0.1%/päivä. Toimii vain ranteen ollessa koholla; sammuu automaattisesti alas laskettaessa – ei vahinkosivunvaihtoja.',
       options: ['Pois', 'Yksi heilautus / napautus']
     },
     RotateSec: {
       label: 'Vaihto- / paluuväli',
-      description: 'Keskitaso. Lyhyemmät välit kuluttavat enemmän; 30 s ja yli vain vähän vaikutusta.',
+      description: 'Keskitaso ~0.3%/päivä. Lyhyemmät välit kuluttavat enemmän; 30 s ja yli vain vähän vaikutusta.',
       options: ['5 s', '8 s', '15 s', '30 s', '60 s']
     },
     BottomPage: {
@@ -1596,7 +1807,19 @@ var I18N = {
     pageOff: 'Pois',
     pagePlugin: 'Liitännäinen',
     pageSlotDesc: '«Plugin» näyttää Pebble-sovelluksen liitännäissivun sisällön; käyttämättömänä ei tilausta eikä kulutusta',
-    DateFmt: {
+powerRank: {
+        hint: 'Käytä ~päivä telemetria päällä; tässä näkyvät 5 suurinta kuluerää (≈ %/pv, paikallinen arvio)',
+        perDay: '/pv',
+        rows: {
+          accel: 'Nosto & napautus (kiiht.)',
+          backlight: 'Taustavalo',
+          redraw: 'Piirrot',
+          hr: 'Syke',
+          weather: 'Sää',
+          chime: 'Tasailmoitus',
+        }
+      },
+        DateFmt: {
       label: 'Päivämäärän muoto (DATE-sivu)',
       options: [
         'Sun 29.11. (Suunto alkuperäinen)',
@@ -1632,6 +1855,7 @@ var I18N = {
         SecRaiseTap: 'Uniesienie i stuknięcie',
         SecChime: 'Sygnał pełnej godziny',
           SecPages: 'Strony',
+          SecPowerRank: 'Ranking zużycia · telemetria',
       },
     Lang: {
       label: 'Język menu / Menu Language',
@@ -1647,7 +1871,7 @@ var I18N = {
     },
     IntroAnim: {
       label: 'Styl animacji',
-      description: 'Średnie. Odtwarzana raz przy powrocie; wyłączona = najoszczędniej.',
+      description: 'Średnie ~0.3%/dzień. Odtwarzana raz przy powrocie; wyłączona = najoszczędniej.',
       options: ['Wył.', 'Zamiatanie radarowe', 'Szachownica', 'Gwiezdny pył', 'Blokada sygnału']
     },
     TimeFmt: {
@@ -1660,7 +1884,7 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Inteligentne podświetlenie nadgarstka',
-      description: 'Wysokie. Podświetlenie przy uniesieniu; oszczędność po ~10 s bezruchu.'
+      description: 'Wysokie ~1%/dzień. Podświetlenie przy uniesieniu; oszczędność po ~10 s bezruchu.'
     },
     RaiseSensitivity: { label: 'Tryb uniesienia',
       description: '«Stanie/siedzenie + leżenie» włącza się też na leżąco; większy zakres = więcej przypadkowych włączeń i zużycia.', options: ['Stojąc i siedząc', 'Stojąc, siedząc i leżąc'] },
@@ -1670,7 +1894,7 @@ var I18N = {
     RespectQuietTime: { label: 'Nie włączaj w czasie ciszy' },
     Blink: {
       label: 'Migający dwukropek',
-      description: 'Wysokie. Odświeża ekran co sekundę.'
+      description: 'Wysokie ~1%/dzień. Odświeża ekran co sekundę.'
     },
     HourlyChime: {
       label: 'Sygnał pełnej godziny',
@@ -1681,6 +1905,10 @@ var I18N = {
       description: 'Wybór odtwarza dźwięk na telefonie (te same parametry co na zegarku).',
       options: ['Podwójny ton', 'Łagodny sygnał', 'Potrójny sygnał', 'Czysty pojedynczy sygnał', 'Krótki sygnał', 'Ding-dong', 'Mechaniczny tyt', 'Tylko wibracja']
     },
+    TelConsent: {
+        label: 'Zezwalaj na telemetrię zużycia (tylko lokalnie)',
+        description: 'Gdy włączone, zegarek mierzy zużycie per funkcja lokalnie; dane zostają na zegarku i telefonie.'
+      },
     ChimeVolume: {
       label: 'Głośność sygnału',
       description: 'Dotyczy wszystkich dźwięków; zapisz z zaznaczonym odsłuchem, aby usłyszeć nową głośność.'
@@ -1699,12 +1927,12 @@ var I18N = {
     },
     TapMode: {
       label: 'Ruch nadgarstka / Stuknięcie',
-      description: 'Oszczędnie. Działa tylko przy uniesionym nadgarstku; po opuszczeniu wyłącza się samo — bez błędnych stron.',
+      description: 'Oszczędnie ~0.1%/dzień. Działa tylko przy uniesionym nadgarstku; po opuszczeniu wyłącza się samo — bez błędnych stron.',
       options: ['Wył.', 'Pojedynczy ruch / stuknięcie']
     },
     RotateSec: {
       label: 'Interwał zmiany / powrotu',
-      description: 'Średnie. Krótsze odstępy zużywają więcej; od 30 s wpływ niewielki.',
+      description: 'Średnie ~0.3%/dzień. Krótsze odstępy zużywają więcej; od 30 s wpływ niewielki.',
       options: ['5 s', '8 s', '15 s', '30 s', '60 s']
     },
     BottomPage: {
@@ -1715,7 +1943,19 @@ var I18N = {
     pageOff: 'Wył.',
     pagePlugin: 'Wtyczka',
     pageSlotDesc: '«Wtyczka» pokazuje zawartość strony wtyczki aplikacji Pebble; bez użycia — brak subskrypcji i zużycia',
-    DateFmt: {
+powerRank: {
+        hint: 'Noś ~dzień z włączoną telemetrią; tu pojawi się top-5 zużycia (≈ %/dzień, szacunek lokalny)',
+        perDay: '/dzień',
+        rows: {
+          accel: 'Uniesienie i stuknięcie (akcel.)',
+          backlight: 'Podświetlenie',
+          redraw: 'Odświeżanie',
+          hr: 'Tętno',
+          weather: 'Pogoda',
+          chime: 'Dźwięk godzin',
+        }
+      },
+        DateFmt: {
       label: 'Format daty (strona DATE)',
       options: [
         'Sun 29.11. (oryginał Suunto)',

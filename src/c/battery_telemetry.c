@@ -9,6 +9,7 @@
 
 #define TEL_PERSIST_KEY_A 60
 #define TEL_PERSIST_KEY_B 61
+#define TEL_PERSIST_KEY_CONSENT 62
 #define TEL_DISK_MAGIC 0x53424C31u  // "SBL1"
 #define TEL_DISK_VERSION_COUNT ((1u << 16) | 56u)
 #define TEL_CHECKPOINT_INTERVAL_S 300
@@ -46,6 +47,9 @@ typedef char TelemetryDiskSizeCheck[(sizeof(TelemetryDisk) == 256) ? 1 : -1];
 static uint32_t s_counters[TELEMETRY_COUNTER_COUNT];
 static uint32_t s_export_values[TELEMETRY_EXPORT_VALUE_COUNT];
 static bool s_initialised;
+// User consent gate (2026-12-25 徐令): counters only accumulate when the user
+// opted in from the settings page. Default off.
+static bool s_consent = false;
 static bool s_dirty;
 static uint32_t s_checkpoint_seq;
 static uint32_t s_export_seq;
@@ -128,7 +132,7 @@ static void telemetry_add_internal(TelemetryCounter counter, uint32_t delta) {
 }
 
 void telemetry_add(TelemetryCounter counter, uint32_t delta) {
-  if (!s_initialised) return;
+  if (!s_initialised || !s_consent) return;
   telemetry_add_internal(counter, delta);
 }
 
@@ -319,7 +323,7 @@ static void telemetry_update_battery(BatteryChargeState state) {
 }
 
 void telemetry_minute_battery(BatteryChargeState state) {
-  if (!s_initialised) return;
+  if (!s_initialised || !s_consent) return;
   telemetry_add(TEL_BATTERY_SAMPLES, 1);
   telemetry_update_battery(state);
   time_t now = time(NULL);
@@ -328,7 +332,7 @@ void telemetry_minute_battery(BatteryChargeState state) {
 }
 
 void telemetry_battery_event(BatteryChargeState state) {
-  if (!s_initialised) return;
+  if (!s_initialised || !s_consent) return;
   uint32_t old_pct = s_battery_pct;
   uint32_t old_flags = s_battery_flags;
   telemetry_add(TEL_BATTERY_EVENTS, 1);
@@ -362,7 +366,7 @@ void telemetry_backlight_event(bool on) {
 }
 
 void telemetry_set_accel_state(bool subscribed, bool low_rate, bool night_suspended) {
-  if (!s_initialised) return;
+  if (!s_initialised || !s_consent) return;
   uint64_t now = telemetry_mono_now();
   if (!s_accel_state_ready && subscribed) telemetry_add(TEL_ACCEL_SUBSCRIBE, 1);
   if (s_accel_state_ready) {
@@ -387,7 +391,7 @@ void telemetry_set_accel_state(bool subscribed, bool low_rate, bool night_suspen
 }
 
 void telemetry_animation_setup(void) {
-  if (!s_initialised) return;
+  if (!s_initialised || !s_consent) return;
   if (s_animation_active) telemetry_animation_teardown();
   telemetry_add(TEL_ANIMATION_STARTS, 1);
   s_animation_active = true;
@@ -396,14 +400,14 @@ void telemetry_animation_setup(void) {
 }
 
 void telemetry_animation_teardown(void) {
-  if (!s_initialised || !s_animation_active) return;
+  if (!s_initialised || !s_consent || !s_animation_active) return;
   telemetry_close_interval(TEL_ANIMATION_ACTIVE_WALL_MS,
                            s_animation_start_ms, s_animation_start_valid);
   s_animation_active = false;
 }
 
 void telemetry_dirty(const char *caller) {
-  if (!s_initialised) return;
+  if (!s_initialised || !s_consent) return;
   telemetry_add(TEL_DIRTY_REQUESTS, 1);
   if (caller && strstr(caller, "rotate")) {
     s_dirty_causes |= TEL_DIRTY_ROTATE_BIT;
@@ -418,7 +422,7 @@ void telemetry_dirty(const char *caller) {
 }
 
 void telemetry_render_begin(void) {
-  if (!s_initialised || s_render_active) return;
+  if (!s_initialised || !s_consent || s_render_active) return;
   telemetry_add(TEL_REDRAWS, 1);
   if (s_dirty_causes & TEL_DIRTY_ROTATE_BIT) telemetry_add(TEL_REDRAWS_WITH_ROTATE, 1);
   s_dirty_causes = 0;
@@ -428,7 +432,7 @@ void telemetry_render_begin(void) {
 }
 
 void telemetry_render_end(void) {
-  if (!s_initialised || !s_render_active) return;
+  if (!s_initialised || !s_consent || !s_render_active) return;
   telemetry_close_interval(TEL_REDRAW_WALL_MS, s_render_start_ms, s_render_start_valid);
   s_render_active = false;
 }
@@ -698,10 +702,18 @@ void telemetry_reset(void) {
   telemetry_request_export();
 }
 
+void telemetry_set_consent(int enabled) {
+  s_consent = (enabled != 0);
+  persist_write_bool(TEL_PERSIST_KEY_CONSENT, s_consent);
+  if (s_initialised && s_consent) telemetry_checkpoint(true);
+}
+
 void telemetry_init(void) {
   if (s_initialised) return;
   s_initialised = true;
   memset(s_counters, 0, sizeof(s_counters));
+  s_consent = persist_exists(TEL_PERSIST_KEY_CONSENT) &&
+              persist_read_bool(TEL_PERSIST_KEY_CONSENT);
   telemetry_load();
   s_boot_id++;
   if (s_boot_id == 0) s_boot_id = 1;

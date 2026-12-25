@@ -78,6 +78,7 @@ typedef enum {
 
 void telemetry_init(void);
 void telemetry_deinit(void);
+void telemetry_set_consent(int enabled);
 void telemetry_reset(void);
 
 void telemetry_add(TelemetryCounter counter, uint32_t delta);

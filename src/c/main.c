@@ -2985,6 +2985,7 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
     return;  // control-only packet: do not create an extra measured redraw
   }
   if ((tp = dict_find(iter, MESSAGE_KEY_TelReset)) && tuple_int(tp, 0)) telemetry_reset();
+  if ((tp = dict_find(iter, MESSAGE_KEY_TelConsent))) telemetry_set_consent(tuple_int(tp, 0));
   bool wx_packet = dict_find(iter, MESSAGE_KEY_Temp) || dict_find(iter, MESSAGE_KEY_WCode) ||
       dict_find(iter, MESSAGE_KEY_Trend) || dict_find(iter, MESSAGE_KEY_TrendHour) ||
       dict_find(iter, MESSAGE_KEY_THigh) || dict_find(iter, MESSAGE_KEY_TLow) ||

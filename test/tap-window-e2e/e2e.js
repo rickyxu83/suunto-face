@@ -63,8 +63,9 @@ async function waitLog(pred, timeoutMs, label) {
     while (Date.now() - t0 < ms) { motion([pose, pose, pose, pose, pose]); await sleep(200); }
   }
 
-  // RTW on, tap on. Fresh boot => initial window open, capped at 15 s.
-  sendSettings({ [APP_KEYS.SmartRaiseLight]: 1, [APP_KEYS.TapMode]: 1 });
+  // RTW on, tap on, telemetry consent on (2026-12-25: counters are gated by
+  // user consent; the e2e must opt in explicitly to see fresh counts).
+  sendSettings({ [APP_KEYS.SmartRaiseLight]: 1, [APP_KEYS.TapMode]: 1, [APP_KEYS.TelConsent]: 1 });
   calm(); await sleep(1000);
 
   // S0: wait for initial-window cap close (boot may predate log attach).

@@ -91,7 +91,7 @@ var clayConfig = [
         messageKey: 'Blink',
         defaultValue: false,
         label: '冒号闪烁',
-        description: '耗电。屏幕每秒刷新一次'
+        description: '耗电约1%/天。屏幕每秒刷新一次'
       },
       {
         type: 'select',
@@ -131,7 +131,7 @@ var clayConfig = [
         id: 'IntroAnim',
         defaultValue: '9',
         label: '动画效果',
-        description: '适中。返回表盘时播放一次，关闭最省电',
+        description: '适中约0.3%/天。返回表盘时播放一次，关闭最省电',
         options: [
           { label: '关', value: '0' },
           { label: '雷达扫描', value: '9' },
@@ -246,7 +246,7 @@ var clayConfig = [
         messageKey: 'RotateSec',
         defaultValue: '30',  // v0.9.38 battery: was 8 s
         label: '轮询 / 自动返回间隔',
-        description: '适中。间隔越短越耗电，30 秒及以上影响小',
+        description: '适中约0.3%/天。间隔越短越耗电，30 秒及以上影响小',
         options: [
           { label: '5 秒', value: '5' },
           { label: '8 秒', value: '8' },
@@ -284,7 +284,7 @@ var clayConfig = [
         messageKey: 'SmartRaiseLight',
         defaultValue: true,
         label: '智能抬腕亮屏',
-        description: '耗电。抬腕自动亮屏；真正静止约 10 秒自动省电'
+        description: '耗电约1%/天。抬腕自动亮屏；真正静止约 10 秒自动省电'
       },
       {
         type: 'select',
@@ -333,7 +333,7 @@ var clayConfig = [
         messageKey: 'TapMode',
         defaultValue: '1',
         label: '甩腕 / 轻敲切页',
-        description: '省电。仅抬腕看表时生效，垂腕自动关闭检测防误翻页',
+        description: '省电约0.1%/天。仅抬腕看表时生效，垂腕自动关闭检测防误翻页',
         options: [
           { label: '关闭', value: '0' },
           { label: '单次甩腕 / 轻敲', value: '1' }
@@ -390,6 +390,20 @@ var clayConfig = [
         label: '保存后在手表试听',
         description: '记住开关：之后每次保存都在手表试听所选音效'
       }
+    ]
+  },
+  {
+    type: 'section',
+    items: [
+      { type: 'heading', id: 'SecPowerRank', defaultValue: '耗电排行 · 遥测' },
+      {
+        type: 'toggle',
+        messageKey: 'TelConsent',
+        defaultValue: false,
+        label: '同意收集耗电遥测（仅本机本地）',
+        description: '开启后表盘本地统计各功能耗电，数据只留在本机与手机。'
+      },
+      { type: 'text', id: 'PowerRankBody', defaultValue: '开启遥测并佩戴约一天后显示。' }
     ]
   },
   {
@@ -1436,6 +1450,64 @@ var FxPreview = (function() {
         manualFallback('Ready for system Select All / Copy / Share.');
       });
     })();
+    (function mountPowerRank() {
+      var item = clayConfig.getItemById('PowerRankBody');
+      if (!item || !item.$element || !item.$element[0]) return;
+      var root = item.$element[0];
+      root.innerHTML = '';
+      var all = clayConfig.meta && clayConfig.meta.userData && clayConfig.meta.userData.i18n || {};
+      var dict = all[currentLang] || all.en || {};
+      var pr = dict.powerRank || {};
+      var rows = pr.rows || {};
+      var perDay = pr.perDay || '/day';
+      var hint = pr.hint || '';
+      // Linear attribution calibration constants (per counter unit), calibrated
+      // to the ~9.5%/day baseline at 56% FULL-25 Hz duty. Estimates only.
+      var MODEL = [
+        { id: 'accel',     calc: function(d) { return (d.accel_full_rate_ms * 0.394 + d.accel_low_rate_ms * 0.157) / 3600000; } },
+        { id: 'backlight', calc: function(d) { return d.backlight_on_ms / 3600000 * 0.8; } },
+        { id: 'redraw',    calc: function(d) { return d.redraw_wall_ms / 3600000 * 5; } },
+        { id: 'hr',        calc: function(d) { return d.hr_events * 0.0003; } },
+        { id: 'weather',   calc: function(d) { return d.weather_requests * 0.013; } },
+        { id: 'chime',     calc: function(d) { return (d.chime_pcm_samples / 16000) * 0.002; } }
+      ];
+      function getJson() {
+        var embedded = clayConfig.meta && clayConfig.meta.userData && clayConfig.meta.userData.telemetryJson || '';
+        var stored = '';
+        try { stored = localStorage.getItem('suunto-battery-telemetry-json-v1') || ''; } catch (e) {}
+        function count(t) { try { return (JSON.parse(t).records || []).length; } catch (e) { return -1; } }
+        return count(stored) >= count(embedded) ? stored : embedded;
+      }
+      var parsed = null;
+      try { parsed = JSON.parse(getJson()); } catch (e) {}
+      var recs = parsed && Array.isArray(parsed.records) ? parsed.records : [];
+      var list = document.createElement('div');
+      list.style.cssText = 'font:13px monospace;margin:4px 0;line-height:1.7;';
+      var spanMs = 0;
+      if (recs.length >= 2 && recs[0].time && recs[recs.length - 1].time) {
+        spanMs = (recs[recs.length - 1].time.wall_epoch_s - recs[0].time.wall_epoch_s) * 1000;
+      }
+      if (!(spanMs > 3600000)) {
+        list.textContent = hint;
+        root.appendChild(list);
+        return;
+      }
+      function delta(key) {
+        var a = recs[0].counters || {}, b = recs[recs.length - 1].counters || {};
+        return Math.max(0, (b[key] || 0) - (a[key] || 0));
+      }
+      var d = {};
+      ['accel_full_rate_ms','accel_low_rate_ms','backlight_on_ms','redraw_wall_ms',
+       'hr_events','weather_requests','chime_pcm_samples'].forEach(function(k) { d[k] = delta(k); });
+      var scale = 86400000 / spanMs;
+      var ranked = MODEL.map(function(m) { return { id: m.id, v: m.calc(d) * scale }; })
+        .sort(function(x, y) { return y.v - x.v; }).slice(0, 5);
+      list.innerHTML = ranked.map(function(r, i) {
+        var approx = r.v >= 1 ? r.v.toFixed(1) : r.v.toFixed(2);
+        return (i + 1) + '. ' + (rows[r.id] || r.id) + ' ~' + approx + '%' + perDay;
+      }).join('<br>');
+      root.appendChild(list);
+    })();
     if (clayConfig.meta && clayConfig.meta.userData && clayConfig.meta.userData.isNewRound) {
       var t1 = clayConfig.getItemByMessageKey('Top1');
       var t2 = clayConfig.getItemByMessageKey('Top2');
@@ -1890,7 +1962,7 @@ var FxPreview = (function() {
     // 描述问号化（2026-12-25 徐令）：描述文本默认隐藏，行内仅留耗电标签
     // （省电/适中/耗电首句），点击 ? 图标展开/收起完整描述。applyLang 重设
     // 文本后重跑本函数刷新 tier 徽章（幂等）。
-    var TIER_RE = /^(省电|省電|适中|適中|適度|耗电|耗電|Efficient|Moderate|High|Sparsam|Mittel|Hoch|Économe|Modérée|Élevée|Eficiente|Medio|Alto|Económico|Médio|Zuinig|Gemiddeld|Hoog|Экономно|Средне|Высокий|Säästävä|Keskitaso|Suuri|Oszczędnie|Średnie|Wysokie|절전|보통|고전력)\s*[。.．:：]?\s*/;
+    var TIER_RE = /^((?:省电|省電|适中|適中|適度|耗电|耗電|Efficient|Moderate|High|Sparsam|Mittel|Hoch|Économe|Modérée|Élevée|Eficiente|Medio|Alto|Económico|Médio|Zuinig|Gemiddeld|Hoog|Экономно|Средне|Высокий|Säästävä|Keskitaso|Suuri|Oszczędnie|Średnie|Wysokie|절전|보통|고전력)(?:\s*[~约約약]?\s*\d+(?:\.\d+)?%[^。.．:：]*?)?)\s*[。.．:：]\s*/;
     function setupDescTips() {
       var comps = document.querySelectorAll('.component');
       for (var ci = 0; ci < comps.length; ci++) {
@@ -1908,18 +1980,19 @@ var FxPreview = (function() {
         if (!desc.textContent.trim()) continue;
         var labelEl = comp.querySelector('label') || comp;
         var spanLabel = comp.querySelector('span.label');
+        var anchor = spanLabel || labelEl; // ?紧跟标题文字，不飘行尾
         if (m) {
           var badge = document.createElement('span');
           badge.className = 'tip-tier';
           badge.textContent = '· ' + m[1];
           badge.style.cssText = 'font-size:11px;opacity:0.65;font-weight:normal;margin-left:4px;';
-          (spanLabel || labelEl).appendChild(badge);
+          anchor.appendChild(badge);
         }
         var btn = document.createElement('span');
         btn.className = 'tip-btn';
         btn.textContent = '?';
         btn.style.cssText = 'margin-left:6px;font-size:11px;opacity:0.6;cursor:pointer;border:1px solid;border-radius:50%;padding:0 4px;';
-        labelEl.appendChild(btn);
+        anchor.appendChild(btn);
         desc.style.display = 'none';
       }
       if (!document._tipDelegate) {
