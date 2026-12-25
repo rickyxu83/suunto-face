@@ -49,8 +49,8 @@ var clayConfig = [
     items: [
       {
         type: 'heading',
-        id: 'SecAppearance',
-        defaultValue: '外观'
+        id: 'SecDisplay',
+        defaultValue: '显示'
       },
       {
         type: 'radiogroup',
@@ -92,73 +92,6 @@ var clayConfig = [
         defaultValue: false,
         label: '冒号闪烁',
         description: '开启后屏幕每秒刷新一次，耗电明显增加'
-      }
-    ]
-  },
-  {
-    type: 'section',
-    items: [
-      {
-        type: 'heading',
-        id: 'SecRaise',
-        defaultValue: '抬腕亮屏'
-      },
-      {
-        type: 'toggle',
-        messageKey: 'SmartRaiseLight',
-        defaultValue: true,
-        label: '智能抬腕亮屏',
-        description: '高耗电：需常开加速度计。真正静止约 20 秒即自动降采样省电、动作即恢复全速，敲击短时全速确认；全天 24 小时工作（含夜间，不再夜间退订）'
-      },
-      {
-        type: 'select',
-        messageKey: 'RaiseSensitivity',
-        defaultValue: '1',
-        label: '抬腕模式',
-        options: [
-          { label: '站坐', value: '0' },
-          { label: '站坐+躺姿', value: '1' }
-        ]
-      },
-      {
-        type: 'select',
-        messageKey: 'ViewAngle',
-        defaultValue: '0',
-        label: '观看角度',
-        options: [
-          { label: '标准', value: '0' },
-          { label: '偏低', value: '1' },
-          { label: '平放', value: '2' }
-        ]
-      },
-      {
-        type: 'select',
-        messageKey: 'LowerOff',
-        defaultValue: '1',
-        label: '放下熄灯',
-        options: [
-          { label: '关', value: '0' },
-          { label: '立即', value: '1' },
-          { label: '3 秒', value: '2' },
-          { label: '5 秒', value: '3' },
-          { label: '8 秒', value: '4' }
-        ]
-      },
-      {
-        type: 'toggle',
-        messageKey: 'RespectQuietTime',
-        defaultValue: false,
-        label: '勿扰时段不亮'
-      },
-    ]
-  },
-  {
-    type: 'section',
-    items: [
-      {
-        type: 'heading',
-        id: 'SecTopMid',
-        defaultValue: '顶栏与主显示'
       },
       {
         type: 'select',
@@ -191,16 +124,6 @@ var clayConfig = [
           { label: '步数', value: '1' },
           { label: '心率', value: '2' }
         ]
-      }
-    ]
-  },
-  {
-    type: 'section',
-    items: [
-      {
-        type: 'heading',
-        id: 'SecBottom',
-        defaultValue: '信息页与轮换'
       },
       {
         type: 'select',
@@ -269,17 +192,6 @@ var clayConfig = [
         ]
       },
       {
-        type: 'radiogroup',
-        messageKey: 'TapMode',
-        defaultValue: '1',
-        label: '甩腕 / 轻敲切页',
-        description: '中耗电：与抬腕亮屏共用加速度计数据流；全天 24 小时可用（夜间不暂停）',
-        options: [
-          { label: '关闭', value: '0' },
-          { label: '单次甩腕 / 轻敲', value: '1' }
-        ]
-      },
-      {
         type: 'select',
         messageKey: 'DateFmt',
         defaultValue: '2',
@@ -292,46 +204,6 @@ var clayConfig = [
           { label: 'Sun 11-29（周几 月-日）', value: '4' },
           { label: 'Sun 11/29（周几 月/日）', value: '5' }
         ]
-      }
-    ]
-  },
-  {
-    type: 'section',
-    items: [
-      {
-        type: 'heading',
-        id: 'SecWeather',
-        defaultValue: '天气'
-      },
-      {
-        type: 'radiogroup',
-        messageKey: 'TempUnit',
-        defaultValue: '0',
-        label: '温度单位',
-        options: [
-          { label: '摄氏 (°C)', value: '0' },
-          { label: '华氏 (°F)', value: '1' }
-        ]
-      },
-      {
-        type: 'radiogroup',
-        messageKey: 'WxIcon',
-        defaultValue: '1',
-        label: '天气图标风格',
-        options: [
-          { label: '实心剪影风', value: '0' },
-          { label: '极简几何线条风', value: '1' }
-        ]
-      }
-    ]
-  },
-  {
-    type: 'section',
-    items: [
-      {
-        type: 'heading',
-        id: 'SecIntro',
-        defaultValue: '入场动画'
       },
       {
         type: 'select',
@@ -346,6 +218,74 @@ var clayConfig = [
           { label: '棋盘觉醒', value: '10' },
           { label: '星尘归位', value: '14' },
           { label: '信号锁定', value: '15' }
+        ]
+      }
+    ]
+  },
+  {
+    type: 'section',
+    items: [
+      {
+        type: 'heading',
+        id: 'SecRaiseTap',
+        defaultValue: '抬腕与敲击'
+      },
+      {
+        type: 'toggle',
+        messageKey: 'SmartRaiseLight',
+        defaultValue: true,
+        label: '智能抬腕亮屏',
+        description: '高耗电：需常开加速度计。真正静止约 20 秒即自动降采样省电、动作即恢复全速，敲击短时全速确认；全天 24 小时工作（含夜间，不再夜间退订）'
+      },
+      {
+        type: 'select',
+        messageKey: 'RaiseSensitivity',
+        defaultValue: '1',
+        label: '抬腕模式',
+        options: [
+          { label: '站坐', value: '0' },
+          { label: '站坐+躺姿', value: '1' }
+        ]
+      },
+      {
+        type: 'select',
+        messageKey: 'ViewAngle',
+        defaultValue: '0',
+        label: '观看角度',
+        options: [
+          { label: '标准', value: '0' },
+          { label: '偏低', value: '1' },
+          { label: '平放', value: '2' }
+        ]
+      },
+      {
+        type: 'select',
+        messageKey: 'LowerOff',
+        defaultValue: '1',
+        label: '放下熄灯',
+        options: [
+          { label: '关', value: '0' },
+          { label: '立即', value: '1' },
+          { label: '3 秒', value: '2' },
+          { label: '5 秒', value: '3' },
+          { label: '8 秒', value: '4' }
+        ]
+      },
+      {
+        type: 'toggle',
+        messageKey: 'RespectQuietTime',
+        defaultValue: false,
+        label: '勿扰时段不亮'
+      },
+      {
+        type: 'radiogroup',
+        messageKey: 'TapMode',
+        defaultValue: '1',
+        label: '甩腕 / 轻敲切页',
+        description: '中耗电：与抬腕亮屏共用加速度计数据流；全天 24 小时可用（夜间不暂停）',
+        options: [
+          { label: '关闭', value: '0' },
+          { label: '单次甩腕 / 轻敲', value: '1' }
         ]
       }
     ]
@@ -406,8 +346,28 @@ var clayConfig = [
     items: [
       {
         type: 'heading',
-        id: 'SecOther',
-        defaultValue: '健康与其他'
+        id: 'SecWeatherHealth',
+        defaultValue: '天气与健康'
+      },
+      {
+        type: 'radiogroup',
+        messageKey: 'TempUnit',
+        defaultValue: '0',
+        label: '温度单位',
+        options: [
+          { label: '摄氏 (°C)', value: '0' },
+          { label: '华氏 (°F)', value: '1' }
+        ]
+      },
+      {
+        type: 'radiogroup',
+        messageKey: 'WxIcon',
+        defaultValue: '1',
+        label: '天气图标风格',
+        options: [
+          { label: '实心剪影风', value: '0' },
+          { label: '极简几何线条风', value: '1' }
+        ]
       },
       {
         type: 'select',

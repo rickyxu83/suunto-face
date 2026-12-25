@@ -79,15 +79,11 @@ var I18N = {
     heading: '颂拓 Core Like 表盘设置',
     submit: '保存',
     sections: {
-      SecChime: '整点报时',
-      SecRaise: '抬腕亮屏',
-      SecAppearance: '外观',
-      SecTopMid: '顶栏与主显示',
-      SecBottom: '信息页与轮换',
-      SecWeather: '天气',
-      SecIntro: '入场动画',
-      SecOther: '健康与其他'
-    },
+        SecDisplay: '显示',
+        SecRaiseTap: '抬腕与敲击',
+        SecWeatherHealth: '天气与健康',
+        SecChime: '整点报时',
+      },
     Lang: {
       label: '菜单语言 / Menu Language',
       description: '仅影响手机设置菜单的显示语言，不改变表盘本身'
@@ -102,7 +98,7 @@ var I18N = {
     },
     IntroAnim: {
       label: '动画效果',
-      description: '从系统菜单返回表盘时播放一次；保存后表盘会立即实播一遍所选动效',
+      description: '从系统菜单返回表盘时播放一次；动画增加耗电（关闭最省电）；保存后表盘会立即实播一遍所选动效',
       options: ['关', '雷达扫描', '棋盘觉醒', '星尘归位', '信号锁定']
     },
     TimeFmt: {
@@ -115,11 +111,13 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: '智能抬腕亮屏',
-      description: '高耗电：需常开加速度计。真正静止约 20 秒即自动降采样省电、动作即恢复全速，敲击短时全速确认；全天 24 小时工作（含夜间，不再夜间退订）'
+      description: '高耗电（本表盘主要耗电项）：常开加速度计做抬腕检测并点亮背光。真正静止约 20 秒自动降采样、动作即恢复；关闭后敲击翻页仍可用（事件式更省电）'
     },
-    RaiseSensitivity: { label: '抬腕模式', options: ['站坐', '站坐+躺姿'] },
+    RaiseSensitivity: { label: '抬腕模式',
+      description: '抬腕检测姿态范围。「站坐+躺姿」覆盖夜间躺看；检测范围越大误亮屏越多、耗电越高', options: ['站坐', '站坐+躺姿'] },
     ViewAngle: { label: '观看角度', options: ['标准', '偏低', '平放'] },
-    LowerOff: { label: '放下熄灯', options: ['关', '立即', '3 秒', '5 秒', '8 秒'] },
+    LowerOff: { label: '放下熄灯',
+      description: '放下手腕后延迟熄屏。背光是主要耗电项之一：「立即」最省电', options: ['关', '立即', '3 秒', '5 秒', '8 秒'] },
     RespectQuietTime: { label: '勿扰时段不亮' },
     Blink: {
       label: '冒号闪烁',
@@ -152,7 +150,7 @@ var I18N = {
     },
     TapMode: {
       label: '甩腕 / 轻敲切页',
-      description: '中耗电：与抬腕亮屏共用加速度计数据流；全天 24 小时可用（夜间不暂停）',
+      description: '低–中耗电：仅在抬腕看表时生效——垂腕自动关闭敲击检测与相关高速采样，防口袋/步行误翻页；与抬腕亮屏共用加速度计数据流，全天 24 小时可用',
       options: ['关闭', '单次甩腕 / 轻敲']
     },
     RotateSec: {
@@ -200,15 +198,11 @@ var I18N = {
     heading: 'Suunto Core Like 錶面設定',
     submit: '儲存',
     sections: {
-      SecChime: '整點報時',
-      SecRaise: '抬腕亮屏',
-      SecAppearance: '外觀',
-      SecTopMid: '頂欄與主顯示',
-      SecBottom: '資訊頁與輪換',
-      SecWeather: '天氣',
-      SecIntro: '入場動畫',
-      SecOther: '健康與其他'
-    },
+        SecDisplay: '顯示',
+        SecRaiseTap: '抬腕與敲擊',
+        SecWeatherHealth: '天氣與健康',
+        SecChime: '整點報時',
+      },
     Lang: {
       label: '選單語言 / Menu Language',
       description: '僅影響手機設定選單的顯示語言，不改變錶面本身'
@@ -223,7 +217,7 @@ var I18N = {
     },
     IntroAnim: {
       label: '動畫效果',
-      description: '從系統選單返回錶盤時播放一次；儲存後錶盤會立即實播一遍所選動效',
+      description: '從系統選單返回錶盤時播放一次；動畫增加耗電（關閉最省電）；儲存後錶盤會立即實播一遍所選動效',
       options: ['關', '雷達掃描', '棋盤覺醒', '星塵歸位', '信號鎖定']
     },
     TimeFmt: {
@@ -236,11 +230,13 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: '智慧抬腕亮屏',
-      description: '高耗電：需常開加速度計。真正靜止約 20 秒即自動降採樣省電、動作即恢復全速，敲擊短時全速確認；全天 24 小時工作（含夜間，不再夜間退訂）'
+      description: '高耗電（本錶盤主要耗電項）：常開加速度計做抬腕偵測並點亮背光。真正靜止約 20 秒自動降取樣、動作即恢復；關閉後敲擊翻頁仍可用（事件式更省電）'
     },
-    RaiseSensitivity: { label: '抬腕模式', options: ['站坐', '站坐+躺姿'] },
+    RaiseSensitivity: { label: '抬腕模式',
+      description: '抬腕偵測姿態範圍。「站坐+躺姿」涵蓋夜間躺看；偵測範圍越大誤亮屏越多、耗電越高', options: ['站坐', '站坐+躺姿'] },
     ViewAngle: { label: '觀看角度', options: ['標準', '偏低', '平放'] },
-    LowerOff: { label: '放下熄燈', options: ['關', '立即', '3 秒', '5 秒', '8 秒'] },
+    LowerOff: { label: '放下熄燈',
+      description: '放下手腕後延遲熄屏。背光是主要耗電項之一：「立即」最省電', options: ['關', '立即', '3 秒', '5 秒', '8 秒'] },
     RespectQuietTime: { label: '勿擾時段不亮' },
     Blink: {
       label: '冒號閃爍',
@@ -273,7 +269,7 @@ var I18N = {
     },
     TapMode: {
       label: '甩腕 / 輕敲切頁',
-      description: '中耗電：與抬腕亮屏共用加速度計資料流；全天 24 小時可用（夜間不暫停）',
+      description: '低–中耗電：僅在抬腕看錶時生效——垂腕自動關閉敲擊偵測與相關高速取樣，防口袋/步行誤翻頁；與抬腕亮屏共用加速度計資料流，全天 24 小時可用',
       options: ['關閉', '單次甩腕 / 輕敲']
     },
     RotateSec: {
@@ -321,15 +317,11 @@ var I18N = {
     heading: 'Suunto Core Like Settings',
     submit: 'Save',
     sections: {
-      SecChime: 'Hourly Chime',
-      SecRaise: 'Raise to Wake',
-      SecAppearance: 'Appearance',
-      SecTopMid: 'Top Bar & Main Display',
-      SecBottom: 'Info Pages & Rotation',
-      SecWeather: 'Weather',
-      SecIntro: 'Intro Animation',
-      SecOther: 'Fitness & Other'
-    },
+        SecDisplay: 'Display',
+        SecRaiseTap: 'Raise & tap',
+        SecWeatherHealth: 'Weather & health',
+        SecChime: 'Hourly Chime',
+      },
     Lang: {
       label: 'Menu Language',
       description: 'Only changes the language of this settings menu; the watchface itself is not affected.'
@@ -344,7 +336,7 @@ var I18N = {
     },
     IntroAnim: {
       label: 'Animation Style',
-      description: 'Plays once when returning from the system menu; saving settings immediately replays the selected animation on the watch',
+      description: 'Plays once when returning from the system menu; animations cost extra power (off is most efficient). After saving, the watch plays the chosen animation once immediately.',
       options: ['Off', 'Radar Sweep', 'Checker Ignite', 'Stardust Return', 'Glitch Lock']
     },
     TimeFmt: {
@@ -357,11 +349,13 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Smart Raise Light',
-      description: 'Highest battery cost: keeps the accelerometer running 24 h a day, including at night. Drops to low rate after ~20 s of true stillness, back to full speed on motion; taps briefly boost to confirm'
+      description: 'High power (the biggest consumer of this watchface): keeps the accelerometer on to detect raises and drive the backlight. Auto down-samples after ~20 s of real stillness, back to full speed on motion. With it off, tap page-switch still works (event-driven, more efficient).'
     },
-    RaiseSensitivity: { label: 'Raise Mode', options: ['Stand & Sit', 'Stand, Sit & Lying'] },
+    RaiseSensitivity: { label: 'Raise Mode',
+      description: 'Wrist-raise detection range. "Stand/sit + lying" also covers lying at night; wider detection means more false wake-ups and more power.', options: ['Stand & Sit', 'Stand, Sit & Lying'] },
     ViewAngle: { label: 'View Angle', options: ['Standard', 'Lower', 'Flat'] },
-    LowerOff: { label: 'Lower-off', options: ['Off', 'Now', '3 s', '5 s', '8 s'] },
+    LowerOff: { label: 'Lower-off',
+      description: 'Delay before the backlight turns off after lowering the wrist. Backlight is a major power item: "Now" is most efficient.', options: ['Off', 'Now', '3 s', '5 s', '8 s'] },
     RespectQuietTime: { label: 'Respect Quiet Time' },
     Blink: {
       label: 'Blinking Colon',
@@ -394,7 +388,7 @@ var I18N = {
     },
     TapMode: {
       label: 'Wrist Flick / Tap',
-      description: 'Medium battery cost: shares the accelerometer stream with Raise Light; available 24 hours a day (no night pause)',
+      description: 'Low–medium power: works only while your wrist is raised — with the wrist down, tap detection and its high-rate sampling switch off automatically, preventing pocket/walking mis-taps. Shares the accelerometer stream with raise-to-wake; available 24 h.',
       options: ['Off', 'Single Flick / Tap']
     },
     RotateSec: {
@@ -442,15 +436,11 @@ var I18N = {
     heading: 'Suunto Core Like 設定',
     submit: '保存',
     sections: {
-      SecChime: '時報',
-      SecRaise: '手首を上げて点灯',
-      SecAppearance: '外観',
-      SecTopMid: '上部バー・メイン表示',
-      SecBottom: '情報ページ・切替',
-      SecWeather: '天気',
-      SecIntro: '開始アニメーション',
-      SecOther: 'フィットネス・その他'
-    },
+        SecDisplay: '表示',
+        SecRaiseTap: '手首上げとタップ',
+        SecWeatherHealth: '天気と健康',
+        SecChime: '時報',
+      },
     Lang: {
       label: 'メニュー言語 / Menu Language',
       description: 'この設定メニューの表示言語のみを変更します。ウォッチフェイス本体の表示は変わりません。'
@@ -465,7 +455,7 @@ var I18N = {
     },
     IntroAnim: {
       label: 'アニメーション効果',
-      description: 'システムメニューから文字盤に戻るときに1回再生。設定を保存すると選択したアニメーションが時計ですぐに再再生されます',
+      description: 'システムメニューから戻る時に1回再生。アニメーションは追加で電力を消費します（オフが最も省電力）。保存後、選択したアニメーションを時計上で即座に1回再生します',
       options: ['オフ', 'レーダースイープ', 'チェッカー点火', 'スターダスト帰還', 'グリッチロック']
     },
     TimeFmt: {
@@ -478,11 +468,13 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'スマート手首上げライト',
-      description: '電池消費大：加速度センサーが夜間も含め24時間常時稼働。本当の静止約20秒で自動降速、動きで即全速復帰、ノックは短時間フルスピードで確認（夜間停止なし）'
+      description: '高消費電力（本ウォッチフェイス最大の消費項目）：加速度センサーを常時稼働して手首の持ち上げを検出しバックライトを点灯。完全な静止から約20秒で自動的に低サンプリング化、動作で即復帰。オフでもタップページ送りは利用可能（イベント式でより省電力）'
     },
-    RaiseSensitivity: { label: '点灯モード', options: ['立ち・座り', '立ち・座り・寝姿'] },
+    RaiseSensitivity: { label: '点灯モード',
+      description: '手首上げ検出の姿勢範囲。「立位・座位＋横たわり」は夜間の寝姿勢もカバー。検出範囲が広いほど誤点灯が増え消費電力が上がります', options: ['立ち・座り', '立ち・座り・寝姿'] },
     ViewAngle: { label: '視認角度', options: ['標準', '低め', '平置き'] },
-    LowerOff: { label: '放下で消灯', options: ['オフ', 'すぐ', '3秒', '5秒', '8秒'] },
+    LowerOff: { label: '放下で消灯',
+      description: '手首を下ろしてからバックライトが消えるまでの遅延。バックライトは主要な消費項目の一つ：「今すぐ」が最も省電力', options: ['オフ', 'すぐ', '3秒', '5秒', '8秒'] },
     RespectQuietTime: { label: 'おやすみ時間は点灯しない' },
     Blink: {
       label: 'コロンの点滅',
@@ -515,7 +507,7 @@ var I18N = {
     },
     TapMode: {
       label: '手首フリック / タップ切替',
-      description: '中程度の消費：点灯検出と加速度ストリームを共用。夜間も含め24時間利用可能',
+      description: '低〜中消費電力：手首を上げて見ている時だけ有効。手を下ろすとタップ検出と高速サンプリングを自動停止し、ポケットや歩行での誤ページ送りを防止。手首上げ点灯と加速度センサーを共有。24時間利用可能',
       options: ['オフ', '1回フリック / タップ']
     },
     RotateSec: {
@@ -563,15 +555,11 @@ var I18N = {
     heading: 'Suunto Core Like 설정',
     submit: '저장',
     sections: {
-      SecChime: '정시 알림',
-      SecRaise: '손목 들어 켜기',
-      SecAppearance: '외관',
-      SecTopMid: '상단 바 및 메인 표시',
-      SecBottom: '정보 페이지 및 전환',
-      SecWeather: '날씨',
-      SecIntro: '진입 애니메이션',
-      SecOther: '피트니스 및 기타'
-    },
+        SecDisplay: '표시',
+        SecRaiseTap: '손목 들기와 탭',
+        SecWeatherHealth: '날씨와 건강',
+        SecChime: '정시 알림',
+      },
     Lang: {
       label: '메뉴 언어 / Menu Language',
       description: '이 설정 메뉴의 표시 언어만 변경되며 워치페이스 자체에는 영향을 주지 않습니다.'
@@ -586,7 +574,7 @@ var I18N = {
     },
     IntroAnim: {
       label: '애니메이션 효과',
-      description: '시스템 메뉴에서 워치페이스로 돌아올 때 한 번 재생됩니다. 설정을 저장하면 선택한 애니메이션이 워치에서 즉시 다시 재생됩니다',
+      description: '시스템 메뉴에서 돌아올 때 한 번 재생. 애니메이션은 추가 전력을 소모합니다(끄기가 가장 절전). 저장 후 선택한 효과를 시계에서 즉시 한 번 재생합니다',
       options: ['끄기', '레이더 스윕', '체커 점화', '스타더스트 귀환', '글리치 락']
     },
     TimeFmt: {
@@ -599,11 +587,13 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: '스마트 손목 들기 라이트',
-      description: '높은 배터리 소모: 가속도계가 밤에도 24시간 작동합니다. 실제 정지 약 20초 후 자동 저속 전환, 움직임 시 즉시 원속도 복귀, 노크는 짧게 풀속도 확인(야간 중단 없음)'
+      description: '고전력(이 워치페이스 최대 소모 항목): 가속도계를 항상 켜 손목 들기를 감지하고 백라이트를 켭니다. 완전 정지 후 약 20초면 자동 저속 샘플링, 움직이면 즉시 복귀. 꺼도 탭 페이지 전환은 사용 가능(이벤트 방식이라 더 절전)'
     },
-    RaiseSensitivity: { label: '점등 모드', options: ['서기·앉기', '서기·앉기·눕기'] },
+    RaiseSensitivity: { label: '점등 모드',
+      description: '손목 들기 감지 자세 범위. 「앉기/서기+눕기」는 야간에 누워서 보는 경우도 커버. 감지 범위가 넓을수록 오점등이 늘고 전력 소모가 커집니다', options: ['서기·앉기', '서기·앉기·눕기'] },
     ViewAngle: { label: '보기 각도', options: ['표준', '낮음', '평평'] },
-    LowerOff: { label: '내리면 끄기', options: ['끔', '즉시', '3초', '5초', '8초'] },
+    LowerOff: { label: '내리면 끄기',
+      description: '손목을 내린 후 백라이트가 꺼질 때까지의 지연. 백라이트는 주요 소모 항목 중 하나: 「즉시」가 가장 절전', options: ['끔', '즉시', '3초', '5초', '8초'] },
     RespectQuietTime: { label: '방해금지 중 점등 안 함' },
     Blink: {
       label: '콜론 깜박임',
@@ -636,7 +626,7 @@ var I18N = {
     },
     TapMode: {
       label: '손목 흔들기 / 탭 전환',
-      description: '중간 소모: 손목 들기 점등과 가속도 스트림 공유. 밤에도 24시간 사용 가능',
+      description: '저~중 전력: 손목을 들어 시계를 볼 때만 동작. 손목을 내리면 탭 감지와 고속 샘플링이 자동으로 꺼져 주머니/걸음 오동작을 방지. 손목 들기 화면 켜기와 가속도계 공유, 24시간 사용 가능',
       options: ['끄기', '1회 흔들기 / 탭']
     },
     RotateSec: {
@@ -684,15 +674,11 @@ var I18N = {
     heading: 'Suunto Core Like Einstellungen',
     submit: 'Speichern',
     sections: {
-      SecChime: 'Stündliches Zeichen',
-      SecRaise: 'Handgelenk anheben',
-      SecAppearance: 'Darstellung',
-      SecTopMid: 'Obere Leiste & Hauptanzeige',
-      SecBottom: 'Infoseiten & Wechsel',
-      SecWeather: 'Wetter',
-      SecIntro: 'Eingangsanimation',
-      SecOther: 'Fitness & Weiteres'
-    },
+        SecDisplay: 'Anzeige',
+        SecRaiseTap: 'Anheben & Tippen',
+        SecWeatherHealth: 'Wetter & Gesundheit',
+        SecChime: 'Stündliches Zeichen',
+      },
     Lang: {
       label: 'Menüsprache / Menu Language',
       description: 'Ändert nur die Sprache dieses Einstellungsmenüs; das Zifferblatt selbst bleibt unverändert.'
@@ -707,7 +693,7 @@ var I18N = {
     },
     IntroAnim: {
       label: 'Animationseffekt',
-      description: 'Wird einmal beim Zurückkehren aus dem Systemmenü abgespielt; beim Speichern wird die gewählte Animation sofort auf der Uhr abgespielt',
+      description: 'Wird einmal beim Zurückkehren aus dem Systemmenü abgespielt; Animationen kosten zusätzlichen Strom (Aus ist am sparsamsten). Nach dem Speichern spielt die Uhr die gewählte Animation einmal ab',
       options: ['Aus', 'Radar-Sweep', 'Schachbrett-Erwachen', 'Sternenstaub', 'Signal-Lock']
     },
     TimeFmt: {
@@ -720,11 +706,13 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Smart Raise Light',
-      description: 'Höchster Akkuverbrauch: Beschleunigungssensor 24 h täglich (auch nachts) aktiv. Senkt nach ca. 20 s echter Ruhe herunter, bei Bewegung sofort volle Rate; Klopfen kurz Vollrate'
+      description: 'Hoher Verbrauch (größter Posten dieses Zifferblatts): Beschleunigungssensor dauerhaft aktiv für Anhebe-Erkennung plus Hintergrundlicht. Nach ca. 20 s echter Ruhe automatisch reduzierte Abtastrate, bei Bewegung sofort volle Rate. Wenn aus, funktioniert der Tipp-Seitenwechsel weiter (ereignisbasiert, sparsamer)'
     },
-    RaiseSensitivity: { label: 'Hebemodus', options: ['Stehen & Sitzen', 'Stehen, Sitzen & Liegen'] },
+    RaiseSensitivity: { label: 'Hebemodus',
+      description: 'Erkennungsbereich für Handgelenk-Anheben. „Stehen/Sitzen + Liegen“ deckt auch nächtliches Liegen ab; größerer Bereich bedeutet mehr Fehlaktivierungen und mehr Verbrauch', options: ['Stehen & Sitzen', 'Stehen, Sitzen & Liegen'] },
     ViewAngle: { label: 'Blickwinkel', options: ['Standard', 'Niedriger', 'Flach'] },
-    LowerOff: { label: 'Absenken aus', options: ['Aus', 'Sofort', '3 s', '5 s', '8 s'] },
+    LowerOff: { label: 'Absenken aus',
+      description: 'Verzögerung bis zum Erlöschen der Hintergrundbeleuchtung nach dem Absenken. Die Beleuchtung ist ein Hauptverbraucher: „Sofort“ ist am sparsamsten', options: ['Aus', 'Sofort', '3 s', '5 s', '8 s'] },
     RespectQuietTime: { label: 'Bei Ruhezeit nicht leuchten' },
     Blink: {
       label: 'Blinkender Doppelpunkt',
@@ -757,7 +745,7 @@ var I18N = {
     },
     TapMode: {
       label: 'Handgelenksdreh / Tippen',
-      description: 'Mittlerer Verbrauch: teilt den Sensorstrom mit der Anhebe-Erkennung; 24 h täglich verfügbar (keine Nachtpause)',
+      description: 'Niedriger bis mittlerer Verbrauch: nur aktiv bei angehobenem Handgelenk – bei abgesenktem Handgelenk schalten sich Tipp-Erkennung und Schnellabtastung automatisch ab und verhindern Fehlseiten in Tasche oder beim Gehen. Nutzt denselben Beschleunigungsstrom wie Raise-to-Wake; rund um die Uhr verfügbar',
       options: ['Aus', 'Einfach drehen / tippen']
     },
     RotateSec: {
@@ -807,15 +795,11 @@ var I18N = {
     raiseSensInfo0: 'Prudente : idéale debout et assis ; ne s\'allume pas allongé, quasi aucun déclenchement intempestif.',
     raiseSensInfo2: 'Agressive : s\'allume au moindre lever de poignet ; les mouvements de bras peuvent aussi la déclencher.',
     sections: {
-      SecChime: 'Carillon horaire',
-      SecRaise: 'Lever du poignet',
-      SecAppearance: 'Apparence',
-      SecTopMid: 'Barre supérieure & Affichage principal',
-      SecBottom: 'Pages d’info & Rotation',
-      SecWeather: 'Météo',
-      SecIntro: 'Animation d’entrée',
-      SecOther: 'Forme & Autres'
-    },
+        SecDisplay: 'Affichage',
+        SecRaiseTap: 'Geste et tapotement',
+        SecWeatherHealth: 'Météo & santé',
+        SecChime: 'Carillon horaire',
+      },
     Lang: {
       label: 'Langue du menu / Menu Language',
       description: 'Modifie uniquement la langue de ce menu de réglages ; le cadran lui-même n’est pas affecté.'
@@ -830,7 +814,7 @@ var I18N = {
     },
     IntroAnim: {
       label: 'Style d’animation',
-      description: 'Jouée une fois au retour du menu système ; l’enregistrement des réglages rejoue immédiatement l’animation choisie sur la montre',
+      description: 'Jouée une fois au retour du menu système ; les animations consomment plus (désactivée = le plus économe). Après enregistrement, la montre joue l’animation choisie une fois',
       options: ['Arrêt', 'Pluie de pixels', 'Balayage radar', 'Damier', 'Poussière d\'étoiles', 'Verrou signal']
     },
     TimeFmt: {
@@ -843,11 +827,13 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Éclairage intelligent au poignet',
-      description: 'Coût batterie élevé : accéléromètre actif 24 h/24, la nuit comprise. Débit réduit après ~20 s d’immobilité réelle, pleine vitesse dès le mouvement, chocs confirmés en pleine vitesse brève'
+      description: 'Conso élevée (premier poste de ce cadran) : accéléromètre en permanence pour détecter le lever du poignet et piloter le rétroéclairage. Réduction automatique de l’échantillonnage après ~20 s d’immobilité réelle, retour pleine vitesse au moindre mouvement. Désactivé, le changement de page par tapotement reste disponible (événementiel, plus économe)'
     },
-    RaiseSensitivity: { label: 'Mode de lever', options: ['Debout & assis', 'Debout, assis & allongé'] },
+    RaiseSensitivity: { label: 'Mode de lever',
+      description: 'Plage de détection du lever du poignet. « Debout/assis + allongé » couvre aussi la position allongée la nuit ; plus la plage est large, plus il y a de faux allumages et de consommation', options: ['Debout & assis', 'Debout, assis & allongé'] },
     ViewAngle: { label: 'Angle de vue', options: ['Standard', 'Bas', 'Plat'] },
-    LowerOff: { label: 'Extinction au repos', options: ['Off', 'Immédiat', '3 s', '5 s', '8 s'] },
+    LowerOff: { label: 'Extinction au repos',
+      description: 'Délai d’extinction du rétroéclairage après avoir baissé le poignet. Le rétroéclairage est un poste majeur : « Immédiat » est le plus économe', options: ['Off', 'Immédiat', '3 s', '5 s', '8 s'] },
     RespectQuietTime: { label: 'Ne pas allumer en mode silencieux' },
     Blink: {
       label: 'Deux-points clignotants',
@@ -880,7 +866,7 @@ var I18N = {
     },
     TapMode: {
       label: 'Poignet / Tapotement',
-      description: 'Coût moyen : partage le flux accéléromètre avec l’éclairage ; disponible 24 h/24, sans pause nocturne',
+      description: 'Conso faible à moyenne : actif uniquement poignet levé — poignet baissé, la détection des tapotements et l’échantillonnage rapide se coupent automatiquement, évitant les changements de page accidentels (poche/marche). Partage le flux accéléromètre avec l’allumage au poignet ; disponible 24 h/24',
       options: ['Désactivé', 'Un geste / tapotement']
     },
     RotateSec: {
@@ -928,15 +914,11 @@ var I18N = {
     heading: 'Ajustes de Suunto Core Like',
     submit: 'Guardar',
     sections: {
-      SecChime: 'Aviso de hora',
-      SecRaise: 'Levantar la muñeca',
-      SecAppearance: 'Apariencia',
-      SecTopMid: 'Barra superior y pantalla principal',
-      SecBottom: 'Páginas de info y rotación',
-      SecWeather: 'Clima',
-      SecIntro: 'Animación de entrada',
-      SecOther: 'Actividad y otros'
-    },
+        SecDisplay: 'Pantalla',
+        SecRaiseTap: 'Gesto y toques',
+        SecWeatherHealth: 'Tiempo y salud',
+        SecChime: 'Aviso de hora',
+      },
     Lang: {
       label: 'Idioma del menú / Menu Language',
       description: 'Solo cambia el idioma de este menú de ajustes; la esfera del reloj no se modifica.'
@@ -951,7 +933,7 @@ var I18N = {
     },
     IntroAnim: {
       label: 'Estilo de animación',
-      description: 'Se reproduce una vez al volver del menú del sistema; al guardar, la animación elegida se reproduce de inmediato en el reloj',
+      description: 'Se reproduce una vez al volver del menú del sistema; las animaciones consumen más (desactivada es lo más eficiente). Al guardar, el reloj reproduce la animación elegida una vez',
       options: ['Apagado', 'Barrido radar', 'Tablero', 'Polvo estelar', 'Bloqueo de señal']
     },
     TimeFmt: {
@@ -964,11 +946,13 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Luz inteligente al girar la muñeca',
-      description: 'Mayor consumo: acelerómetro activo 24 h al día (también de noche). Baja la tasa tras ~20 s de reposo real y vuelve al instante con el movimiento; golpes con impulso breve de confirmación'
+      description: 'Consumo alto (mayor partida de esta esfera): acelerómetro siempre activo para detectar el gesto y encender la retroiluminación. Reduce el muestreo tras ~20 s de quietud real y vuelve a plena velocidad al moverse. Si se desactiva, el cambio de página por toques sigue funcionando (por eventos, más eficiente)'
     },
-    RaiseSensitivity: { label: 'Modo de elevación', options: ['De pie y sentado', 'De pie, sentado y tumbado'] },
+    RaiseSensitivity: { label: 'Modo de elevación',
+      description: 'Rango de detección del gesto de levantar. «De pie/sentado + tumbado» cubre también estar tumbado por la noche; más rango implica más encendidos falsos y más consumo', options: ['De pie y sentado', 'De pie, sentado y tumbado'] },
     ViewAngle: { label: 'Ángulo de vista', options: ['Estándar', 'Bajo', 'Plano'] },
-    LowerOff: { label: 'Apagar al bajar', options: ['No', 'Ahora', '3 s', '5 s', '8 s'] },
+    LowerOff: { label: 'Apagar al bajar',
+      description: 'Retardo para apagar la retroiluminación al bajar la muñeca. La retroiluminación es una partida importante: «Ahora» es lo más eficiente', options: ['No', 'Ahora', '3 s', '5 s', '8 s'] },
     RespectQuietTime: { label: 'No encender en modo no molestar' },
     Blink: {
       label: 'Dos puntos parpadeantes',
@@ -1001,7 +985,7 @@ var I18N = {
     },
     TapMode: {
       label: 'Giro de muñeca / Toque',
-      description: 'Consumo medio: comparte el flujo del acelerómetro; disponible 24 h al día sin pausa nocturna',
+      description: 'Consumo bajo-medio: solo funciona con la muñeca levantada — al bajarla, la detección de toques y el muestreo rápido se desactivan solos, evitando cambios de página en el bolsillo o al caminar. Comparte el flujo del acelerómetro con la activación por gesto; disponible 24 h',
       options: ['Desactivado', 'Un giro / toque']
     },
     RotateSec: {
@@ -1049,15 +1033,11 @@ var I18N = {
     heading: 'Impostazioni Suunto Core Like',
     submit: 'Salva',
     sections: {
-      SecChime: 'Segnalazione oraria',
-      SecRaise: 'Solleva il polso',
-      SecAppearance: 'Aspetto',
-      SecTopMid: 'Barra superiore e display principale',
-      SecBottom: 'Pagine info e rotazione',
-      SecWeather: 'Meteo',
-      SecIntro: 'Animazione di ingresso',
-      SecOther: 'Fitness e altro'
-    },
+        SecDisplay: 'Visualizzazione',
+        SecRaiseTap: 'Gesto e tocchi',
+        SecWeatherHealth: 'Meteo e salute',
+        SecChime: 'Segnalazione oraria',
+      },
     Lang: {
       label: 'Lingua del menu / Menu Language',
       description: 'Cambia solo la lingua di questo menu impostazioni; il quadrante non viene modificato.'
@@ -1072,7 +1052,7 @@ var I18N = {
     },
     IntroAnim: {
       label: 'Stile animazione',
-      description: 'Viene riprodotta una volta al ritorno dal menu di sistema; salvando, l’animazione scelta viene riprodotta subito sull’orologio',
+      description: 'Riprodotta una volta al ritorno dal menu di sistema; le animazioni consumano di più (disattivata è il massimo risparmio). Dopo il salvataggio l’orologio riproduce l’animazione scelta una volta',
       options: ['Spento', 'Scansione radar', 'Scacchiera', 'Polvere di stelle', 'Blocco segnale']
     },
     TimeFmt: {
@@ -1085,11 +1065,13 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Luce intelligente al polso',
-      description: 'Massimo consumo: accelerometro attivo 24 ore al giorno, anche di notte. Riduce la frequenza dopo ~20 s di fermo reale, piena velocità al movimento; tocchi con breve boost di conferma'
+      description: 'Consumo alto (voce principale di questo quadrante): accelerometro sempre attivo per rilevare il sollevamento e accendere la retroilluminazione. Riduce il campionamento dopo ~20 s di vera immobilità e torna a piena velocità al movimento. Se disattivato, il cambio pagina a tocchi resta disponibile (a eventi, più efficiente)'
     },
-    RaiseSensitivity: { label: 'Modalità di sollevamento', options: ['In piedi e seduti', 'In piedi, seduti e sdraiati'] },
+    RaiseSensitivity: { label: 'Modalità di sollevamento',
+      description: 'Intervallo di rilevamento del sollevamento. «In piedi/seduti + sdraiati» copre anche la posizione sdraiata notturna; più ampio è l’intervallo, più accensioni accidentali e più consumo', options: ['In piedi e seduti', 'In piedi, seduti e sdraiati'] },
     ViewAngle: { label: 'Angolo di vista', options: ['Standard', 'Basso', 'Piatto'] },
-    LowerOff: { label: 'Spegni abbassando', options: ['Off', 'Subito', '3 s', '5 s', '8 s'] },
+    LowerOff: { label: 'Spegni abbassando',
+      description: 'Ritardo prima dello spegnimento della retroilluminazione dopo aver abbassato il polso. La retroilluminazione è una voce importante: «Ora» è il massimo risparmio', options: ['Off', 'Subito', '3 s', '5 s', '8 s'] },
     RespectQuietTime: { label: 'Non accendere in modalità silenziosa' },
     Blink: {
       label: 'Due punti lampeggianti',
@@ -1122,7 +1104,7 @@ var I18N = {
     },
     TapMode: {
       label: 'Rotazione polso / Tocco',
-      description: 'Consumo medio: condivide il flusso accelerometro; disponibile 24 ore su 24 senza pausa notturna',
+      description: 'Consumo basso-medio: attivo solo a polso alzato — a polso abbassato rilevamento tocchi e campionamento rapido si disattivano da soli, evitando cambi pagina in tasca o camminando. Condivide il flusso accelerometro con l’accensione al polso; disponibile 24 h',
       options: ['Disattivo', 'Singolo gesto / tocco']
     },
     RotateSec: {
@@ -1170,15 +1152,11 @@ var I18N = {
     heading: 'Configurações Suunto Core Like',
     submit: 'Salvar',
     sections: {
-      SecChime: 'Aviso de hora cheia',
-      SecRaise: 'Levantar o pulso',
-      SecAppearance: 'Aparência',
-      SecTopMid: 'Barra superior e tela principal',
-      SecBottom: 'Páginas de info e rotação',
-      SecWeather: 'Clima',
-      SecIntro: 'Animação de entrada',
-      SecOther: 'Atividade e outros'
-    },
+        SecDisplay: 'Exibição',
+        SecRaiseTap: 'Gesto e toques',
+        SecWeatherHealth: 'Tempo e saúde',
+        SecChime: 'Aviso de hora cheia',
+      },
     Lang: {
       label: 'Idioma do menu / Menu Language',
       description: 'Altera apenas o idioma deste menu de configurações; o mostrador do relógio não é alterado.'
@@ -1193,7 +1171,7 @@ var I18N = {
     },
     IntroAnim: {
       label: 'Estilo da animação',
-      description: 'Reproduz uma vez ao voltar do menu do sistema; ao salvar, a animação escolhida é reproduzida imediatamente no relógio',
+      description: 'Reproduzida uma vez ao voltar do menu do sistema; animações consomem mais (desligada é o mais económico). Ao guardar, o relógio reproduz a animação escolhida uma vez',
       options: ['Desligado', 'Varredura radar', 'Tabuleiro', 'Poeira estelar', 'Bloqueio de sinal']
     },
     TimeFmt: {
@@ -1206,11 +1184,13 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Luz inteligente ao levantar o pulso',
-      description: 'Maior consumo: acelerómetro ativo 24 h por dia (também à noite). Reduz a taxa após ~20 s de parada real e recupera logo ao mover; batidas com confirmação breve a toda velocidade'
+      description: 'Consumo alto (maior parcela deste mostrador): acelerómetro sempre ligado para detetar o gesto e acender a luz de fundo. Reduz a amostragem após ~20 s de imobilidade real e volta à velocidade plena ao mover. Desligado, a mudança de página por toques continua disponível (por eventos, mais eficiente)'
     },
-    RaiseSensitivity: { label: 'Modo de levantar', options: ['Em pé e sentado', 'Em pé, sentado e deitado'] },
+    RaiseSensitivity: { label: 'Modo de levantar',
+      description: 'Intervalo de deteção do gesto de levantar. «De pé/sentado + deitado» cobre também estar deitado à noite; maior alcance significa mais ativações falsas e mais consumo', options: ['Em pé e sentado', 'Em pé, sentado e deitado'] },
     ViewAngle: { label: 'Ângulo de visão', options: ['Padrão', 'Baixo', 'Plano'] },
-    LowerOff: { label: 'Desligar ao baixar', options: ['Off', 'Já', '3 s', '5 s', '8 s'] },
+    LowerOff: { label: 'Desligar ao baixar',
+      description: 'Atraso até apagar a luz de fundo após baixar o pulso. A luz de fundo é uma parcela importante: «Agora» é o mais económico', options: ['Off', 'Já', '3 s', '5 s', '8 s'] },
     RespectQuietTime: { label: 'Não acender em modo silencioso' },
     Blink: {
       label: 'Dois-pontos piscando',
@@ -1243,7 +1223,7 @@ var I18N = {
     },
     TapMode: {
       label: 'Giro de pulso / Toque',
-      description: 'Consumo médio: partilha o fluxo do acelerómetro; disponível 24 h por dia sem pausa noturna',
+      description: 'Consumo baixo-médio: só funciona com o pulso levantado — ao baixar, a deteção de toques e a amostragem rápida desligam-se sozinhas, evitando mudanças de página no bolso ou a andar. Partilha o fluxo do acelerómetro com a ativação por gesto; disponível 24 h',
       options: ['Desativado', 'Um giro / toque']
     },
     RotateSec: {
@@ -1291,15 +1271,11 @@ var I18N = {
     heading: 'Suunto Core Like Instellingen',
     submit: 'Opslaan',
     sections: {
-      SecChime: 'Uurlijkse melding',
-      SecRaise: 'Pols omhoog',
-      SecAppearance: 'Weergave',
-      SecTopMid: 'Bovenbalk & Hoofddisplay',
-      SecBottom: 'Infopagina’s & Rotatie',
-      SecWeather: 'Weer',
-      SecIntro: 'Intro-animatie',
-      SecOther: 'Fitness & Overig'
-    },
+        SecDisplay: 'Weergave',
+        SecRaiseTap: 'Pols & tikken',
+        SecWeatherHealth: 'Weer & gezondheid',
+        SecChime: 'Uurlijkse melding',
+      },
     Lang: {
       label: 'Menutaal / Menu Language',
       description: 'Wijzigt alleen de taal van dit instellingenmenu; de wijzerplaat zelf verandert niet.'
@@ -1314,7 +1290,7 @@ var I18N = {
     },
     IntroAnim: {
       label: 'Animatiestijl',
-      description: 'Speelt één keer bij terugkeer uit het systeemmenu; bij het opslaan wordt de gekozen animatie direct op het horloge afgespeeld',
+      description: 'Speelt eenmalig bij terugkeer uit het systeemmenu; animaties kosten extra stroom (uit is het zuinigst). Na opslaan speelt het horloge de gekozen animatie eenmaal af',
       options: ['Uit', 'Radarsweep', 'Dambord', 'Sterrenstof', 'Signaalvergrendeling']
     },
     TimeFmt: {
@@ -1327,11 +1303,13 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Slimme polslicht',
-      description: 'Hoog verbruik: versnellingsmeter 24 uur per dag actief, ook ’s nachts. Vertraagt na ~20 s echte stilte, direct volledig bij beweging; tikken kort volle snelheid voor bevestiging'
+      description: 'Hoog verbruik (grootste post van deze wijzerplaat): versnellingsmeter continu actief om polsheffen te detecteren en de achtergrondverlichting aan te sturen. Verlaagt de samplerate na ~20 s echte stilte, direct volle snelheid bij beweging. Uitgeschakeld blijft bladeren met tikken werken (gebeurtenisgestuurd, zuiniger)'
     },
-    RaiseSensitivity: { label: 'Hefmodus', options: ['Staan & zitten', 'Staan, zitten & liggen'] },
+    RaiseSensitivity: { label: 'Hefmodus',
+      description: 'Detectiebereik voor polsheffen. „Staan/zitten + liggen” dekt ook liggen in de nacht; groter bereik betekent meer valse activeringen en meer verbruik', options: ['Staan & zitten', 'Staan, zitten & liggen'] },
     ViewAngle: { label: 'Kijkhoek', options: ['Standaard', 'Lager', 'Vlak'] },
-    LowerOff: { label: 'Uit bij neerleggen', options: ['Uit', 'Meteen', '3 s', '5 s', '8 s'] },
+    LowerOff: { label: 'Uit bij neerleggen',
+      description: 'Vertraging tot het doven van de achtergrondverlichting na het laten zakken van de pols. De verlichting is een hoofdpost: „Nu” is het zuinigst', options: ['Uit', 'Meteen', '3 s', '5 s', '8 s'] },
     RespectQuietTime: { label: 'Niet oplichten tijdens stille tijd' },
     Blink: {
       label: 'Knipperende dubbele punt',
@@ -1364,7 +1342,7 @@ var I18N = {
     },
     TapMode: {
       label: 'Polsbeweging / Tikken',
-      description: 'Gemiddeld verbruik: deelt de sensorstroom met polslicht; 24 uur per dag beschikbaar zonder nachtpauze',
+      description: 'Laag-middel verbruik: werkt alleen met opgeheven pols — bij neergelaten pols schakelen tikdetectie en snelle sampling automatisch uit, wat paginawissels in zak of tijdens lopen voorkomt. Deelt de versnellingsmeterstroom met raise-to-wake; 24 u beschikbaar',
       options: ['Uit', 'Eenmaal draaien / tikken']
     },
     RotateSec: {
@@ -1412,15 +1390,11 @@ var I18N = {
     heading: 'Настройки Suunto Core Like',
     submit: 'Сохранить',
     sections: {
-      SecChime: 'Сигнал каждый час',
-      SecRaise: 'Подъём запястья',
-      SecAppearance: 'Внешний вид',
-      SecTopMid: 'Верхняя строка и главный экран',
-      SecBottom: 'Инфо-страницы и смена',
-      SecWeather: 'Погода',
-      SecIntro: 'Анимация входа',
-      SecOther: 'Фитнес и прочее'
-    },
+        SecDisplay: 'Экран',
+        SecRaiseTap: 'Поднятие и касания',
+        SecWeatherHealth: 'Погода и здоровье',
+        SecChime: 'Сигнал каждый час',
+      },
     Lang: {
       label: 'Язык меню / Menu Language',
       description: 'Меняет только язык этого меню настроек; сам циферблат не изменяется.'
@@ -1435,7 +1409,7 @@ var I18N = {
     },
     IntroAnim: {
       label: 'Эффект анимации',
-      description: 'Проигрывается один раз при возврате из системного меню; после сохранения выбранная анимация сразу проигрывается на часах',
+      description: 'Проигрывается один раз при возврате из системного меню; анимации расходуют больше (выключено — экономичнее всего). После сохранения часы один раз проигрывают выбранную анимацию',
       options: ['Выкл', 'Радарная развёртка', 'Шахматное пробуждение', 'Звёздная пыль', 'Захват сигнала']
     },
     TimeFmt: {
@@ -1448,11 +1422,13 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Умная подсветка при взгляде',
-      description: 'Высокий расход: акселерометр активен 24 ч в сутки, включая ночь. Снижает частоту через ~20 с реального покоя, при движении — сразу полная скорость, стук проверяется коротким бустом'
+      description: 'Высокое потребление (главная статья расхода этого циферблата): акселерометр постоянно активен для распознавания поднятия и подсветки. После ~20 с полной неподвижности частота опроса снижается, при движении сразу восстанавливается. При выключении перелистывание касанием остаётся доступным (по событиям, экономичнее)'
     },
-    RaiseSensitivity: { label: 'Режим подъёма', options: ['Стоя и сидя', 'Стоя, сидя и лёжа'] },
+    RaiseSensitivity: { label: 'Режим подъёма',
+      description: 'Диапазон распознавания поднятия. «Стоя/сидя + лёжа» охватывает и положение лёжа ночью; чем шире диапазон, тем больше ложных включений и выше расход', options: ['Стоя и сидя', 'Стоя, сидя и лёжа'] },
     ViewAngle: { label: 'Угол обзора', options: ['Стандартный', 'Ниже', 'Плоско'] },
-    LowerOff: { label: 'Гаснуть при опускании', options: ['Выкл', 'Сразу', '3 с', '5 с', '8 с'] },
+    LowerOff: { label: 'Гаснуть при опускании',
+      description: 'Задержка выключения подсветки после опускания запястья. Подсветка — крупная статья расхода: «Сразу» — экономичнее всего', options: ['Выкл', 'Сразу', '3 с', '5 с', '8 с'] },
     RespectQuietTime: { label: 'Не включать в режиме покоя' },
     Blink: {
       label: 'Мигающее двоеточие',
@@ -1485,7 +1461,7 @@ var I18N = {
     },
     TapMode: {
       label: 'Взмах / постукивание',
-      description: 'Средний расход: общий поток акселерометра с подсветкой; доступно 24 ч в сутки без ночной паузы',
+      description: 'Низкое–среднее энергопотребление: работает только при поднятом запястье — при опущенном обнаружение касаний и быстрая выборка отключаются автоматически, предотвращая листание страниц в кармане или на ходу. Использует общий поток акселерометра с активацией поднятием; доступно 24 ч',
       options: ['Выкл', 'Одиночный взмах / касание']
     },
     RotateSec: {
@@ -1533,15 +1509,11 @@ var I18N = {
     heading: 'Suunto Core Like -asetukset',
     submit: 'Tallenna',
     sections: {
-      SecChime: 'Tuntimerkki',
-      SecRaise: 'Ranne ylös',
-      SecAppearance: 'Ulkoasu',
-      SecTopMid: 'Ylärivi ja päänäyttö',
-      SecBottom: 'Tietosivut ja vaihto',
-      SecWeather: 'Sää',
-      SecIntro: 'Aloitusanimaatio',
-      SecOther: 'Aktiivisuus ja muut'
-    },
+        SecDisplay: 'Näyttö',
+        SecRaiseTap: 'Nosto & napautus',
+        SecWeatherHealth: 'Sää & terveys',
+        SecChime: 'Tuntimerkki',
+      },
     Lang: {
       label: 'Valikon kieli / Menu Language',
       description: 'Muuttaa vain tämän asetusvalikon kielen; itse kellotaulu ei muutu.'
@@ -1556,7 +1528,7 @@ var I18N = {
     },
     IntroAnim: {
       label: 'Animaatiotyyli',
-      description: 'Toistuu kerran palattaessa järjestelmävalikosta; tallennus toistaa valitun animaation heti kellossa',
+      description: 'Toistetaan kerran järjestelmävalikosta palatessa; animaatiot kuluttavat virtaa (pois päältä on säästävintä). Tallennuksen jälkeen kello toistaa valitun animaation kerran',
       options: ['Pois', 'Tutkapyyhkäisy', 'Ruutukuvio', 'Tähtipöly', 'Signaalilukko']
     },
     TimeFmt: {
@@ -1569,11 +1541,13 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Älykäs ranteen kääntövalo',
-      description: 'Suuri kulutus: kiihtyvyysanturi päällä 24 h vuorokaudessa myös yöllä. Hidastaa ~20 s todellisen paikallaanolon jälkeen, palautuu heti liikkeestä; naputus vahvistetaan lyhyellä täydellä nopeudella'
+      description: 'Suuri virrankulutus (tämän kellotaulun suurin kuluerä): kiihtyvyysanturi on jatkuvasti päällä ranteen noston tunnistukseen ja taustavaloon. Näytteenotto laskee ~20 s todellisen paikallaanolon jälkeen ja palaa heti täyteen liikkeestä. Pois päältä -asennossakin sivunvaihto napauttamalla toimii (tapahtumapohjainen, säästäväisempi)'
     },
-    RaiseSensitivity: { label: 'Nostotila', options: ['Seisten & istuen', 'Seisten, istuen & maaten'] },
+    RaiseSensitivity: { label: 'Nostotila',
+      description: 'Ranteen noston tunnistusalue. «Seisominen/istuminen + makuu» kattaa myös yöllisen makuuasennon; mitä laajempi alue, sitä enemmän virhesytytyksiä ja kulutusta', options: ['Seisten & istuen', 'Seisten, istuen & maaten'] },
     ViewAngle: { label: 'Katselukulma', options: ['Vakio', 'Matala', 'Litteä'] },
-    LowerOff: { label: 'Sammuta laskiessa', options: ['Pois', 'Heti', '3 s', '5 s', '8 s'] },
+    LowerOff: { label: 'Sammuta laskiessa',
+      description: 'Viive taustavalon sammumiseen ranteen laskun jälkeen. Taustavalo on merkittävä kuluerä: «Heti» on säästävin', options: ['Pois', 'Heti', '3 s', '5 s', '8 s'] },
     RespectQuietTime: { label: 'Ei sytytetä häiriöttömänä' },
     Blink: {
       label: 'Vilkkuva kaksoispiste',
@@ -1606,7 +1580,7 @@ var I18N = {
     },
     TapMode: {
       label: 'Ranneliike / Napautus',
-      description: 'Keskitason kulutus: jakaa anturivirran valon kanssa; käytettävissä 24 h vuorokaudessa ilman yötaukoa',
+      description: 'Pieni–keskitason virrankulutus: toimii vain ranteen ollessa koholla — ranne alas laskettaessa napautustunnistus ja nopea näytteenotto sammuvat automaattisesti, mikä estää sivunvaihdot taskussa tai kävellessä. Jakaa kiihtyvyysanturivirran ranteennosto-herätyksen kanssa; käytettävissä 24 h',
       options: ['Pois', 'Yksi heilautus / napautus']
     },
     RotateSec: {
@@ -1654,15 +1628,11 @@ var I18N = {
     heading: 'Ustawienia Suunto Core Like',
     submit: 'Zapisz',
     sections: {
-      SecChime: 'Sygnał pełnej godziny',
-      SecRaise: 'Uniesienie nadgarstka',
-      SecAppearance: 'Wygląd',
-      SecTopMid: 'Górny pasek i główny ekran',
-      SecBottom: 'Strony informacji i przełączanie',
-      SecWeather: 'Pogoda',
-      SecIntro: 'Animacja wejścia',
-      SecOther: 'Aktywność i inne'
-    },
+        SecDisplay: 'Wyświetlanie',
+        SecRaiseTap: 'Uniesienie i stukanie',
+        SecWeatherHealth: 'Pogoda i zdrowie',
+        SecChime: 'Sygnał pełnej godziny',
+      },
     Lang: {
       label: 'Język menu / Menu Language',
       description: 'Zmienia wyłącznie język tego menu ustawień; sama tarcza zegarka pozostaje bez zmian.'
@@ -1677,7 +1647,7 @@ var I18N = {
     },
     IntroAnim: {
       label: 'Styl animacji',
-      description: 'Odtwarzana raz przy powrocie z menu systemowego; zapis natychmiast odtwarza wybraną animację na zegarku',
+      description: 'Odtwarzana raz po powrocie z menu systemowego; animacje zużywają więcej (wyłączona = najoszczędniej). Po zapisaniu zegarek odtwarza wybraną animację raz',
       options: ['Wył.', 'Zamiatanie radarowe', 'Szachownica', 'Gwiezdny pył', 'Blokada sygnału']
     },
     TimeFmt: {
@@ -1690,11 +1660,13 @@ var I18N = {
     },
     SmartRaiseLight: {
       label: 'Inteligentne podświetlenie nadgarstka',
-      description: 'Duże zużycie: akcelerometr aktywny 24 h na dobę, także w nocy. Zwalnia po ~20 s prawdziwego bezruchu, wraca przy ruchu; stuk potwierdzany krótkim pełnym taktowaniem (bez przerwy nocnej)'
+      description: 'Wysoki pobór (główna pozycja zużycia tej tarczy): akcelerometr stale aktywny do wykrywania uniesienia i podświetlenia. Po ~20 s bezruchu próbkowanie spada, przy ruchu wraca natychmiast. Po wyłączeniu zmiana strony stuknięciem nadal działa (zdarzeniowo, oszczędniej)'
     },
-    RaiseSensitivity: { label: 'Tryb uniesienia', options: ['Stojąc i siedząc', 'Stojąc, siedząc i leżąc'] },
+    RaiseSensitivity: { label: 'Tryb uniesienia',
+      description: 'Zakres wykrywania uniesienia nadgarstka. «Stanie/siedzenie + leżenie» obejmuje też leżenie w nocy; większy zakres to więcej przypadkowych włączeń i większe zużycie', options: ['Stojąc i siedząc', 'Stojąc, siedząc i leżąc'] },
     ViewAngle: { label: 'Kąt widzenia', options: ['Standardowy', 'Niski', 'Płaski'] },
-    LowerOff: { label: 'Gaś przy opuszczeniu', options: ['Wył.', 'Od razu', '3 s', '5 s', '8 s'] },
+    LowerOff: { label: 'Gaś przy opuszczeniu',
+      description: 'Opóźnienie wygaszenia podświetlenia po opuszczeniu nadgarstka. Podświetlenie to istotna pozycja zużycia: «Natychmiast» jest najoszczędniejsze', options: ['Wył.', 'Od razu', '3 s', '5 s', '8 s'] },
     RespectQuietTime: { label: 'Nie włączaj w czasie ciszy' },
     Blink: {
       label: 'Migający dwukropek',
@@ -1727,7 +1699,7 @@ var I18N = {
     },
     TapMode: {
       label: 'Ruch nadgarstka / Stuknięcie',
-      description: 'Średni pobór: współdzieli strumień akcelerometru z podświetleniem; dostępne 24 h na dobę bez nocnej przerwy',
+      description: 'Niski–średni pobór: działa tylko przy uniesionym nadgarstku — po opuszczeniu wykrywanie stuknięć i szybkie próbkowanie wyłączają się same, zapobiegając zmianom strony w kieszeni czy podczas chodzenia. Współdzieli strumień akcelerometru z wybudzaniem ruchem; dostępne 24 h',
       options: ['Wył.', 'Pojedynczy ruch / stuknięcie']
     },
     RotateSec: {
