@@ -487,7 +487,7 @@ var FxPreview = (function() {
   var PAGE_LABELS = ['DATE', 'WEATHER', 'TREND', 'FIT'];
   // 示例数据（预览专用，与真机无关）
   var DEMO = { steps: 6842, hr: 72, batt: 85, tempC: 3, tlow: -3, thigh: 9,
-               hum: 62, wind: 4, trend: [3,2,1,0,-1,-2,-3,-2,-1,0,2,4,6],
+               hum: 62, wind: 4, trend: [5,4,3,4,6,9,11,10,8,6,5,6],
                dist: '4.8k', kcal: '312', sleep: '7h12', alarm: '07:30' };
 
   function renderFace(S) {
@@ -836,79 +836,142 @@ var FxPreview = (function() {
         text('WIND ' + DEMO.wind, 149, 199 + wy + eg + 11, 15, true, 'center', fgCss);
       }
     } else if (page === 2) { // TREND
-      var tr = DEMO.trend, rem = tr.length;
+      // 实时预览与手表 main.c draw_page_trend()（AGY final-f8 新版）1:1 对齐：
+      // 12 整点窗口、5 相邻蓝青绝对色带阶梯色块（上段实心/中段棋盘格/下段点阵渐隐）、2px 前景顶缘线、
+      // H/L 参考虚线、最高/最低 r=4 底色外圈+r=3 前景圆点、谷底抬高 8px 不压底线、左右内缩 3px。
+      var tr = DEMO.trend.slice(0, 12), rem = tr.length;
       var tmin = Math.min.apply(null, tr), tmax = Math.max.apply(null, tr);
       var maxI = tr.indexOf(tmax), minI = tr.indexOf(tmin);
+      var dispMin = dispTemp(tmin), dispMax = dispTemp(tmax);
       var delta = dispTemp(tr[rem - 1]) - dispTemp(tr[0]);
-      var left = rem + 'H ' + (delta > 0 ? '+' : '') + delta + '°';
-      var rhs = 'H ' + dispTemp(tmax) + '°', rls = 'L ' + dispTemp(tmin) + '°';
-      function drawHlRight(rx) {
-        var wr = textW(rls, 12, true), wh2 = textW(rhs, 12, true);
-        text(rls, rx - wr, hdrY + 8, 12, true, 'left', fgCss);
-        text(rhs, rx - wr - 18 - wh2, hdrY + 8, 12, true, 'left', fgCss);
-      }
-      var hdrY, gx0, gx1, gyTop, gyBot, baseX0, baseX1, baseY, tickX, hx, hy;
+      var leftTxt = rem + 'H ' + (delta > 0 ? '+' : '') + delta;
       var hdrCol = S.accents ? (dark ? 'rgb(0,170,255)' : 'rgb(0,85,170)') : fgCss;
+
+      function numDegW(str) { return textW(str, 12, true) + 2 + textW('°', 12, true); }
+      function drawNumDeg(str, px, cy, color) {
+        var wn = textW(str, 12, true);
+        text(str, px, cy, 12, true, 'left', color);
+        text('°', px + wn + 2, cy, 12, true, 'left', color);
+      }
+      var hdrY, x0, x1, yTop, yBot, baseX0, baseX1, baseY, tickX, hx, hy;
       if (S.round) {
         hdrY = single ? 166 : 175;
-        text(left, 38, hdrY + 8, 12, true, 'left', hdrCol);
-        drawHlRight(222);
         baseX0 = 48; baseX1 = 212; baseY = single ? 222 : 220;
-        gx0 = 44; gx1 = 216; gyTop = single ? 186 : 195; gyBot = baseY;
+        x0 = 51; x1 = 209; yTop = single ? 184 : 192; yBot = baseY - 8;
         tickX = [62, 107, 153, 198]; hx = [58, 87, 133, 166]; hy = baseY + 3;
       } else {
         hdrY = single ? 142 : 153;
-        text(left, 8, hdrY + 8, 12, true, 'left', hdrCol);
-        drawHlRight(192);
         baseX0 = 8; baseX1 = 192; baseY = single ? 207 : 203;
-        gx0 = 8; gx1 = 192; gyTop = single ? 164 : 175; gyBot = baseY;
+        x0 = 11; x1 = 189; yTop = single ? 162 : 172; yBot = baseY - 8;
         tickX = [8, 69, 131, 192]; hx = [8, 49, 111, 156]; hy = baseY + 3;
       }
-      var pts = tr.map(function(v, i) {
-        return [gx0 + (gx1 - gx0) * i / (rem - 1),
-                tmax === tmin ? (gyTop + gyBot) / 2 : gyBot - (v - tmin) * (gyBot - gyTop) / (tmax - tmin)];
-      });
-      function node(p, col) { x.fillStyle = col; x.beginPath(); x.arc(p[0], p[1], 3, 0, 6.2832); x.fill(); x.fillStyle = fgCss; }
-      var yspanT = Math.max(1, gyBot - gyTop);
+      var hdrCy = hdrY + 7.5;
+      drawNumDeg(leftTxt, S.round ? 38 : 8, hdrCy, hdrCol);
+      // C draw_trend_hl_header：H 组 + 18px 净间距 + L 组，组内 ° 留 2px，右对齐不越框，前景色
+      var rhs = 'H ' + dispMax, rls = 'L ' + dispMin;
+      var hlRx = S.round ? 222 : 192;
+      var wlR = numDegW(rls), whR = numDegW(rhs);
+      var xrL = hlRx - wlR, xhL = xrL - 18 - whR;
+      drawNumDeg(rhs, xhL, hdrCy, fgCss);
+      drawNumDeg(rls, xrL, hdrCy, fgCss);
+
+      // 整数坐标与 C 整数截断除法一致
+      var range = tmax - tmin, pts = [];
+      for (var pi = 0; pi < rem; pi++) {
+        var pxI = x0 + Math.trunc((x1 - x0) * pi / (rem - 1));
+        var pyI = range === 0 ? Math.trunc((yTop + yBot) / 2) : yBot - Math.trunc((tr[pi] - tmin) * (yBot - yTop) / range);
+        pts.push([pxI, pyI]);
+      }
+
+      // 方案 F：极稀疏 H/L 水平虚线参考线（GColorDarkGray，2px 亮 / 4px 空）
+      if (range > 0) {
+        x.fillStyle = 'rgb(85,85,85)';
+        for (var dxr = baseX0; dxr <= baseX1; dxr += 6) {
+          var dwR = (dxr + 1 <= baseX1) ? 2 : 1;
+          x.fillRect(dxr, yTop, dwR, 1);
+          x.fillRect(dxr, yBot, dwR, 1);
+        }
+        x.fillStyle = fgCss;
+      }
+
+      var yspan = (yBot - yTop > 0) ? (yBot - yTop) : 1;
       if (S.accents) {
         var pal5 = trendPal5(tmin, tmax);
         for (var i = 0; i < rem - 1; i++) {
-          var xa = Math.round(pts[i][0]), xb = Math.round(pts[i + 1][0]);
-          var ya = pts[i][1], yb = pts[i + 1][1], dx = Math.max(1, xb - xa);
+          var xa = pts[i][0], ya = pts[i][1];
+          var xb = pts[i + 1][0], yb = pts[i + 1][1];
+          var dx = xb - xa;
           var xend = (i === rem - 2) ? xb : (xb - 1);
           for (var xx = xa; xx <= xend; xx++) {
-            var yy = ya + (yb - ya) * (xx - xa) / dx;
-            var lv = Math.floor((gyBot - yy) * 5 / (yspanT + 1));
+            var yy = ya;
+            if (dx > 0) {
+              var num = (yb - ya) * (xx - xa);
+              yy = ya + Math.trunc((num >= 0 ? (num + (dx >> 1)) : (num - (dx >> 1))) / dx);
+            }
+            var lv = Math.trunc((yBot - yy) * 5 / (yspan + 1));
             lv = lv < 0 ? 0 : (lv > 4 ? 4 : lv);
             x.fillStyle = pal5[lv];
-            if (yy < baseY) x.fillRect(xx, Math.round(yy), 1, Math.ceil(baseY - yy));
+            if (yy < baseY) {
+              var colH = baseY - yy;
+              var ym1 = yy + Math.trunc(colH * 36 / 100);
+              var ym2 = yy + Math.trunc(colH * 72 / 100);
+              if (ym1 > yy) x.fillRect(xx, yy, 1, ym1 - yy);
+              for (var y1 = ym1; y1 < ym2; y1++) {
+                if (((xx + y1) & 1) === 0) x.fillRect(xx, y1, 1, 1);
+              }
+              for (var y2 = ym2; y2 < baseY; y2++) {
+                if (((xx + y2) & 3) === 0 && (xx & 1) === 0) x.fillRect(xx, y2, 1, 1);
+              }
+            }
           }
         }
-        // 与手表一致：彩色点缀保留纯温度区块 + 最高/最低圆点（底色外圈+前景圆点）
-        x.fillStyle = dark ? 'rgb(0,0,0)' : 'rgb(178,184,160)';
-        x.beginPath(); x.arc(pts[maxI][0], pts[maxI][1], 4, 0, 6.2832); x.fill();
-        if (minI !== maxI) { x.beginPath(); x.arc(pts[minI][0], pts[minI][1], 4, 0, 6.2832); x.fill(); }
-        node(pts[maxI], fgCss);
-        if (minI !== maxI) node(pts[minI], fgCss);
+        // 方案 A：彩色区块顶缘 2px 前景实线
+        x.strokeStyle = fgCss; x.lineWidth = 2;
+        x.beginPath();
+        pts.forEach(function(pt, i) { if (i === 0) x.moveTo(pt[0], pt[1]); else x.lineTo(pt[0], pt[1]); });
+        x.stroke(); x.lineWidth = 1;
       } else {
         x.strokeStyle = fgCss; x.lineWidth = 3;
         x.beginPath();
-        pts.forEach(function(p, i) { if (i === 0) x.moveTo(p[0], p[1]); else x.lineTo(p[0], p[1]); });
+        pts.forEach(function(pt, i) { if (i === 0) x.moveTo(pt[0], pt[1]); else x.lineTo(pt[0], pt[1]); });
         x.stroke(); x.lineWidth = 1;
-        function nodeB(p) { x.fillStyle = fgCss; x.beginPath(); x.arc(p[0], p[1], 3, 0, 6.2832); x.fill(); }
-        nodeB(pts[maxI]);
-        if (minI !== maxI) nodeB(pts[minI]);
       }
+
+      // 峰/谷极值圆点（彩色与黑白都画）：r=4 底色外圈 + r=3 前景圆点
+      x.fillStyle = bgCss;
+      x.beginPath(); x.arc(pts[maxI][0], pts[maxI][1], 4, 0, 6.2832); x.fill();
+      if (minI !== maxI) { x.beginPath(); x.arc(pts[minI][0], pts[minI][1], 4, 0, 6.2832); x.fill(); }
+      x.fillStyle = fgCss;
+      x.beginPath(); x.arc(pts[maxI][0], pts[maxI][1], 3, 0, 6.2832); x.fill();
+      if (minI !== maxI) { x.beginPath(); x.arc(pts[minI][0], pts[minI][1], 3, 0, 6.2832); x.fill(); }
+
+      // 底线 + 与 C 完全一致的 t_off 自适应小时刻度（12 点为 0/4/7/11h 偏移）
       line(baseX0, baseY, baseX1, baseY);
-      var offs = [0, 4, 8, 12], aligns = ['left', 'center', 'center', 'right'], hws = [36, 40, 40, 36];
-      offs.forEach(function(off, i) {
-        line(tickX[i], baseY, tickX[i], baseY + 2);
-        var hr = (9 + off) % 24, hb;
+      var spanH = rem - 1, nT, tX = [], tHx = [], tHw = [], tHa = [], tOff = [];
+      if (spanH >= 3) {
+        nT = 4;
+        tOff = [0, Math.trunc((spanH + 1) / 3), Math.trunc((spanH * 2 + 1) / 3), spanH];
+        var hw4 = [36, 40, 40, 36], ha4 = ['left', 'center', 'center', 'right'];
+        for (var ti = 0; ti < 4; ti++) { tX.push(tickX[ti]); tHx.push(hx[ti]); tHw.push(hw4[ti]); tHa.push(ha4[ti]); }
+      } else if (spanH === 2) {
+        nT = 3;
+        var midX = Math.trunc((tickX[0] + tickX[3]) / 2);
+        tX = [tickX[0], midX, tickX[3]]; tHx = [hx[0], midX - 20, hx[3]];
+        tHw = [36, 40, 36]; tHa = ['left', 'center', 'right']; tOff = [0, 1, 2];
+      } else {
+        nT = 2;
+        tX = [tickX[0], tickX[3]]; tHx = [hx[0], hx[3]];
+        tHw = [36, 36]; tHa = ['left', 'right']; tOff = [0, spanH];
+      }
+      var h0 = 9; // 预览时钟固定 09:35，对应起始整点 9h
+      for (var ti2 = 0; ti2 < nT; ti2++) {
+        line(tX[ti2], baseY, tX[ti2], baseY + 2);
+        var hr = (h0 + tOff[ti2]) % 24, hb;
         if (S.timeFmt === '1') { var h = hr % 12; if (h === 0) h = 12; hb = h + (hr >= 12 ? 'p' : 'a'); }
         else hb = (hr < 10 ? '0' : '') + hr + 'h';
-        var tx = aligns[i] === 'left' ? hx[i] : aligns[i] === 'right' ? hx[i] + hws[i] : hx[i] + hws[i] / 2;
-        text(hb, tx, hy + 7.5, 12, false, aligns[i]);
-      });
+        var txP = tHa[ti2] === 'left' ? tHx[ti2] : tHa[ti2] === 'right' ? tHx[ti2] + tHw[ti2] : tHx[ti2] + tHw[ti2] / 2;
+        text(hb, txP, hy + 7.5, 12, false, tHa[ti2]);
+      }
     } else if (page === 3) { // FIT
       var goal = S.stepGoal || 10000;
       var pct = Math.min(100, Math.floor(DEMO.steps * 100 / goal));
