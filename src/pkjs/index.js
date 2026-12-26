@@ -841,20 +841,25 @@ var FxPreview = (function() {
       var maxI = tr.indexOf(tmax), minI = tr.indexOf(tmin);
       var delta = dispTemp(tr[rem - 1]) - dispTemp(tr[0]);
       var left = rem + 'H ' + (delta > 0 ? '+' : '') + delta + '°';
-      var right = 'H ' + dispTemp(tmax) + '°  L ' + dispTemp(tmin) + '°';
+      var rhs = 'H ' + dispTemp(tmax) + '°', rls = 'L ' + dispTemp(tmin) + '°';
+      function drawHlRight(rx) {
+        var wr = textW(rls, 12, true), wh2 = textW(rhs, 12, true);
+        text(rls, rx - wr, hdrY + 8, 12, true, 'left', fgCss);
+        text(rhs, rx - wr - 18 - wh2, hdrY + 8, 12, true, 'left', fgCss);
+      }
       var hdrY, gx0, gx1, gyTop, gyBot, baseX0, baseX1, baseY, tickX, hx, hy;
       var hdrCol = S.accents ? (dark ? 'rgb(0,170,255)' : 'rgb(0,85,170)') : fgCss;
       if (S.round) {
         hdrY = single ? 166 : 175;
         text(left, 38, hdrY + 8, 12, true, 'left', hdrCol);
-        text(right, 222, hdrY + 8, 12, true, 'right', fgCss);
+        drawHlRight(222);
         baseX0 = 48; baseX1 = 212; baseY = single ? 222 : 220;
         gx0 = 44; gx1 = 216; gyTop = single ? 186 : 195; gyBot = baseY;
         tickX = [62, 107, 153, 198]; hx = [58, 87, 133, 166]; hy = baseY + 3;
       } else {
         hdrY = single ? 142 : 153;
         text(left, 8, hdrY + 8, 12, true, 'left', hdrCol);
-        text(right, 192, hdrY + 8, 12, true, 'right', fgCss);
+        drawHlRight(192);
         baseX0 = 8; baseX1 = 192; baseY = single ? 207 : 203;
         gx0 = 8; gx1 = 192; gyTop = single ? 164 : 175; gyBot = baseY;
         tickX = [8, 69, 131, 192]; hx = [8, 49, 111, 156]; hy = baseY + 3;
@@ -879,7 +884,12 @@ var FxPreview = (function() {
             if (yy < baseY) x.fillRect(xx, Math.round(yy), 1, Math.ceil(baseY - yy));
           }
         }
-        // 与手表一致：彩色点缀模式只留温度色区块，不画上面折线与峰谷圆点
+        // 与手表一致：彩色点缀保留纯温度区块 + 最高/最低圆点（底色外圈+前景圆点）
+        x.fillStyle = dark ? 'rgb(0,0,0)' : 'rgb(178,184,160)';
+        x.beginPath(); x.arc(pts[maxI][0], pts[maxI][1], 4, 0, 6.2832); x.fill();
+        if (minI !== maxI) { x.beginPath(); x.arc(pts[minI][0], pts[minI][1], 4, 0, 6.2832); x.fill(); }
+        node(pts[maxI], fgCss);
+        if (minI !== maxI) node(pts[minI], fgCss);
       } else {
         x.strokeStyle = fgCss; x.lineWidth = 3;
         x.beginPath();

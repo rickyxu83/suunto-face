@@ -1327,31 +1327,44 @@ static void draw_page_date(GContext *ctx, struct tm *t, bool single_page) {
   draw_suunto_str(ctx, date_str, dx, y, ch_gap);
 }
 
+// 数值与 ° 之间统一留出 2px 呼吸间距（不借用整格空格以免过松）。
+static int draw_num_deg(GContext *ctx, GFont f, const char *num, int x, int y, int h) {
+  const int deg_gap = 2;
+  int wn = text_width(num, f);
+  int wd = text_width("°", f);
+  graphics_draw_text(ctx, num, f, GRect(x, y, wn + 2, h),
+                     GTextOverflowModeFill, GTextAlignmentLeft, NULL);
+  graphics_draw_text(ctx, "°", f, GRect(x + wn + deg_gap, y, wd + 2, h),
+                     GTextOverflowModeFill, GTextAlignmentLeft, NULL);
+  return wn + deg_gap + wd;
+}
+
+static int num_deg_width(GFont f, const char *num) {
+  return text_width(num, f) + 2 + text_width("°", f);
+}
+
 // 最低温蓝、最高温橙固定语义色（仅彩色点缀开启时着色；非点缀/无高低温数据保持黑白）。
 // 高/低顺序统一（与 TREND 的 H/L 顺序一致）：高温在前、低温在后。
 // 彩色点缀开启时高温固定橙、低温固定蓝（颜色跟随各自数值）；非点缀/-- 保持黑白。
 static void draw_weather_hl(GContext *ctx, GFont f, int right_x, int y, int h) {
-  if (!s_hl_valid || !s_color_accents) {
-    char buf[16];
-    if (s_hl_valid) snprintf(buf, sizeof(buf), "%d°/%d°", display_temp(s_thigh), display_temp(s_tlow));
-    else snprintf(buf, sizeof(buf), "--/--");
-    graphics_draw_text(ctx, buf, f, GRect(right_x - 100, y, 100, h),
+  if (!s_hl_valid) {
+    graphics_draw_text(ctx, "--/--", f, GRect(right_x - 100, y, 100, h),
                        GTextOverflowModeFill, GTextAlignmentRight, NULL);
     return;
   }
   char hs[10], ls[10];
-  snprintf(hs, sizeof(hs), "%d°", display_temp(s_thigh));
-  snprintf(ls, sizeof(ls), "%d°", display_temp(s_tlow));
-  int wh = text_width(hs, f), ws = text_width("/", f), wl = text_width(ls, f);
+  snprintf(hs, sizeof(hs), "%d", display_temp(s_thigh));
+  snprintf(ls, sizeof(ls), "%d", display_temp(s_tlow));
+  int wh = num_deg_width(f, hs), ws = text_width("/", f), wl = num_deg_width(f, ls);
   int x = right_x - (wh + ws + wl);
-  graphics_context_set_text_color(ctx, s_style == 1 ? GColorWindsorTan : GColorOrange);
-  graphics_draw_text(ctx, hs, f, GRect(x, y, wh + 2, h), GTextOverflowModeFill, GTextAlignmentLeft, NULL);
+  if (s_color_accents) graphics_context_set_text_color(ctx, s_style == 1 ? GColorWindsorTan : GColorOrange);
+  draw_num_deg(ctx, f, hs, x, y, h);
   x += wh;
   graphics_context_set_text_color(ctx, fg_color());
   graphics_draw_text(ctx, "/", f, GRect(x, y, ws + 2, h), GTextOverflowModeFill, GTextAlignmentLeft, NULL);
   x += ws;
-  graphics_context_set_text_color(ctx, s_style == 1 ? GColorCobaltBlue : GColorVividCerulean);
-  graphics_draw_text(ctx, ls, f, GRect(x, y, wl + 2, h), GTextOverflowModeFill, GTextAlignmentLeft, NULL);
+  if (s_color_accents) graphics_context_set_text_color(ctx, s_style == 1 ? GColorCobaltBlue : GColorVividCerulean);
+  draw_num_deg(ctx, f, ls, x, y, h);
   graphics_context_set_text_color(ctx, fg_color());
 }
 
@@ -1386,7 +1399,7 @@ static void draw_page_weather(GContext *ctx, bool single_page) {
   graphics_draw_text(ctx, temp_str, f28b, GRect(86, 175 + wy, 68, 34),
                      GTextOverflowModeFill, GTextAlignmentCenter, NULL);
   {
-    int ux = 86 + (68 + temp_tw) / 2 + 2;
+    int ux = 86 + (68 + temp_tw) / 2 + 4;
     graphics_context_set_stroke_color(ctx, uc);
     graphics_context_set_text_color(ctx, uc);
     graphics_context_set_stroke_width(ctx, 2);
@@ -1414,7 +1427,7 @@ static void draw_page_weather(GContext *ctx, bool single_page) {
   graphics_draw_text(ctx, temp_str, f28b, GRect(56, 154 + wy, 68, 34),
                      GTextOverflowModeFill, GTextAlignmentCenter, NULL);
   {
-    int ux = 56 + (68 + temp_tw) / 2 + 2;
+    int ux = 56 + (68 + temp_tw) / 2 + 4;
     graphics_context_set_stroke_color(ctx, uc);
     graphics_context_set_text_color(ctx, uc);
     graphics_context_set_stroke_width(ctx, 2);
@@ -1437,6 +1450,20 @@ static void draw_page_weather(GContext *ctx, bool single_page) {
 
 static time_t current_hour_epoch(time_t now, const struct tm *t) {
   return now - (time_t)(t->tm_min * 60 + t->tm_sec);
+}
+
+// H/L 两组拉开间距（固定 18px 净间距，且数值与 ° 统一留 2px 呼吸间距，右对齐不越框）。
+static void draw_trend_hl_header(GContext *ctx, GFont f, int hi, int lo, int right_x, int y) {
+  char hs[14], ls[14];
+  snprintf(hs, sizeof(hs), "H %d", hi);
+  snprintf(ls, sizeof(ls), "L %d", lo);
+  int wh = num_deg_width(f, hs), wl = num_deg_width(f, ls);
+  const int gap_px = 18;
+  int xr = right_x - wl;
+  int xh = xr - gap_px - wh;
+  graphics_context_set_text_color(ctx, fg_color());
+  draw_num_deg(ctx, f, hs, xh, y, 16);
+  draw_num_deg(ctx, f, ls, xr, y, 16);
 }
 
 static void draw_page_trend(GContext *ctx, time_t now, struct tm *t, bool single_page) {
@@ -1474,38 +1501,34 @@ static void draw_page_trend(GContext *ctx, time_t now, struct tm *t, bool single
   // Dedicated header row above the curve: plain text directly on canvas,
   // zero opaque box behind labels.
   GFont f14b = fonts_get_system_font(FONT_KEY_GOTHIC_14_BOLD);
-  char left[32], right[36];
-  if (disp_delta > 0) snprintf(left, sizeof(left), "%dH +%d°", rem, disp_delta);
-  else snprintf(left, sizeof(left), "%dH %d°", rem, disp_delta);
-  snprintf(right, sizeof(right), "H %d°  L %d°", disp_max, disp_min);
+  char left[32];
+  if (disp_delta > 0) snprintf(left, sizeof(left), "%dH +%d", rem, disp_delta);
+  else snprintf(left, sizeof(left), "%dH %d", rem, disp_delta);
   // 标题净变化量也走升温橙/降温蓝（纯黑白点缀关时保持前景色）
   // 趋势标题净变化量也保持冷色蓝系（天蓝青），不再用橙
   graphics_context_set_text_color(ctx, s_color_accents
         ? (s_style == 1 ? GColorCobaltBlue : GColorVividCerulean) : fg_color());
 #ifdef PBL_ROUND
   const int hdr_y = single_page ? 166 : 175;
-  graphics_draw_text(ctx, left, f14b, GRect(38, hdr_y, 76, 16),
-                     GTextOverflowModeFill, GTextAlignmentLeft, NULL);
+  draw_num_deg(ctx, f14b, left, 38, hdr_y, 16);
   graphics_context_set_text_color(ctx, fg_color());
-  graphics_draw_text(ctx, right, f14b, GRect(114, hdr_y, 108, 16),
-                     GTextOverflowModeFill, GTextAlignmentRight, NULL);
-  // 底线统一：曲线最低值 y_bot 与底线 base_y 对齐（谷底贴底线），刻度在底线下、小时标签再下一行不压线
+  draw_trend_hl_header(ctx, f14b, disp_max, disp_min, 222, hdr_y);
+  // 谷底留出 8px 最低填充带（y_bot = base_y - 8）；曲线区左右内缩 3px 让首尾 r=3px 圆点齐平在基线内
   const int base_x0 = 48, base_x1 = 212;
   const int base_y = single_page ? 222 : 220;
-  const int x0 = 44, x1 = 216, y_top = single_page ? 186 : 195, y_bot = base_y;
+  const int x0 = 51, x1 = 209, y_top = single_page ? 184 : 192, y_bot = base_y - 8;
   const int tick_x[4] = {62, 107, 153, 198};
   const int hx[4] = {58, 87, 133, 166};
   const int hy = base_y + 3;
 #else
   const int hdr_y = single_page ? 142 : 153;
-  graphics_draw_text(ctx, left, f14b, GRect(8, hdr_y, 72, 16),
-                     GTextOverflowModeFill, GTextAlignmentLeft, NULL);
+  draw_num_deg(ctx, f14b, left, 8, hdr_y, 16);
   graphics_context_set_text_color(ctx, fg_color());
-  graphics_draw_text(ctx, right, f14b, GRect(80, hdr_y, 112, 16),
-                     GTextOverflowModeFill, GTextAlignmentRight, NULL);
+  draw_trend_hl_header(ctx, f14b, disp_max, disp_min, 192, hdr_y);
+  // 谷底留出 8px 最低填充带（y_bot = base_y - 8）；曲线区左右内缩 3px 让首尾 r=3px 圆点齐平在基线内
   const int base_x0 = 8, base_x1 = 192;
   const int base_y = single_page ? 207 : 203;
-  const int x0 = 8, x1 = 192, y_top = single_page ? 164 : 175, y_bot = base_y;
+  const int x0 = 11, x1 = 189, y_top = single_page ? 162 : 172, y_bot = base_y - 8;
   const int tick_x[4] = {8, 69, 131, 192};
   const int hx[4] = {8, 49, 111, 156};
   const int hy = base_y + 3;
@@ -1529,6 +1552,17 @@ static void draw_page_trend(GContext *ctx, time_t now, struct tm *t, bool single
   for (int k = 0; k < 5; k++) pal5[k] = trend_ramp_color(s0 + k);
   const int yspan = (y_bot - y_top > 0) ? (y_bot - y_top) : 1;
 
+  // 方案 F：在填充与折线后方画极稀疏的 H/L 水平虚线参考线（2px 亮 / 4px 空，严格 Pebble DarkGray）
+  if (range > 0) {
+    graphics_context_set_fill_color(ctx, GColorDarkGray);
+    for (int x = base_x0; x <= base_x1; x += 6) {
+      int dw = (x + 1 <= base_x1) ? 2 : 1;
+      graphics_fill_rect(ctx, GRect(x, y_top, dw, 1), 0, GCornerNone);
+      graphics_fill_rect(ctx, GRect(x, y_bot, dw, 1), 0, GCornerNone);
+    }
+    graphics_context_set_fill_color(ctx, fg_color());
+  }
+
   if (s_color_accents) {
     // 阶梯面积：按温度梯度五档蓝到青连续填充，无黑色分隔线
     for (int i = 0; i < rem - 1; i++) {
@@ -1548,14 +1582,38 @@ static void draw_page_trend(GContext *ctx, time_t now, struct tm *t, bool single
         lv = lv < 0 ? 0 : (lv > 4 ? 4 : lv);
         if (lv != cur_col) {
           graphics_context_set_fill_color(ctx, pal5[lv]);
+          graphics_context_set_stroke_color(ctx, pal5[lv]);
           cur_col = lv;
         }
         if (y < base_y) {
-          graphics_fill_rect(ctx, GRect(x, y, 1, base_y - y), 0, GCornerNone);
+          // 方案 D：上半段(0..36%)实心、中段(36..72%)50%棋盘格、下段(72..100%)稀疏点阵渐隐到底色
+          int col_h = base_y - y;
+          int y_mid1 = y + (col_h * 36) / 100;
+          int y_mid2 = y + (col_h * 72) / 100;
+          if (y_mid1 > y) {
+            graphics_fill_rect(ctx, GRect(x, y, 1, y_mid1 - y), 0, GCornerNone);
+          }
+          for (int yy = y_mid1; yy < y_mid2; yy++) {
+            if (((x + yy) & 1) == 0) {
+              graphics_draw_pixel(ctx, GPoint(x, yy));
+            }
+          }
+          for (int yy = y_mid2; yy < base_y; yy++) {
+            if (((x + yy) & 3) == 0 && (x & 1) == 0) {
+              graphics_draw_pixel(ctx, GPoint(x, yy));
+            }
+          }
         }
       }
     }
-    // 2026-12-26 徐令：趋势图去掉上面折线线条，只留温度色块（区块顶轮廓即趋势线）。
+    // 方案 A：直接在彩色区块顶缘画 2px 前景色实线（无底色切槽），干净利落
+    graphics_context_set_stroke_color(ctx, fg_color());
+    graphics_context_set_stroke_width(ctx, 2);
+    for (int i = 0; i < rem - 1; i++) {
+      graphics_draw_line(ctx, GPoint(pts_x[i], pts_y[i]),
+                         GPoint(pts_x[i + 1], pts_y[i + 1]));
+    }
+    graphics_context_set_stroke_width(ctx, 1);
   } else {
     graphics_context_set_stroke_color(ctx, fg_color());
     graphics_context_set_stroke_width(ctx, 3);
@@ -1564,12 +1622,17 @@ static void draw_page_trend(GContext *ctx, time_t now, struct tm *t, bool single
                          GPoint(pts_x[i + 1], pts_y[i + 1]));
     }
     graphics_context_set_stroke_width(ctx, 1);
-    // 非彩色点缀折线模式保留峰/谷圆点；彩色区块模式不画折线也不画圆点，纯区块。
-    graphics_context_set_fill_color(ctx, fg_color());
-    graphics_fill_circle(ctx, GPoint(pts_x[max_i], pts_y[max_i]), 3);
-    if (min_i != max_i) {
-      graphics_fill_circle(ctx, GPoint(pts_x[min_i], pts_y[min_i]), 3);
-    }
+  }
+  // 恢复最高/最低圆点（彩色区块与黑白折线都保留）：4px 底色外圈 + 3px 前景圆点，区块上清晰可读
+  graphics_context_set_fill_color(ctx, bg_color());
+  graphics_fill_circle(ctx, GPoint(pts_x[max_i], pts_y[max_i]), 4);
+  if (min_i != max_i) {
+    graphics_fill_circle(ctx, GPoint(pts_x[min_i], pts_y[min_i]), 4);
+  }
+  graphics_context_set_fill_color(ctx, fg_color());
+  graphics_fill_circle(ctx, GPoint(pts_x[max_i], pts_y[max_i]), 3);
+  if (min_i != max_i) {
+    graphics_fill_circle(ctx, GPoint(pts_x[min_i], pts_y[min_i]), 3);
   }
   graphics_context_set_fill_color(ctx, fg_color());
   graphics_context_set_stroke_color(ctx, fg_color());
