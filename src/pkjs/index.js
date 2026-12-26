@@ -1434,15 +1434,6 @@ var FxPreview = (function() {
     var submit = clayConfig.getItemById('Submit');
     var submitText = pick(dict.submit, en.submit);
     if (submit && submitText) { submit.set(submitText); }
-    // Per-level Raise Sensitivity explanation lines (localized by id)
-    for (var ri = 0; ri < 3; ri++) {
-      var rItem = clayConfig.getItemById('RaiseSensInfo' + ri);
-      if (rItem) {
-        var rText = pick(dict['raiseSensInfo' + ri], en['raiseSensInfo' + ri]);
-        if (rText) { rItem.set(rText); }
-      }
-    }
-
     var enSecs = en.sections || {};
     var dSecs = dict.sections || {};
     var secIds = Object.keys(enSecs);
@@ -2323,15 +2314,22 @@ Pebble.addEventListener('showConfiguration', function() {
     };
     Pebble.openURL(clay.generateUrl());
   }
-  BatteryTelemetry.onSnapshot = openNow;
-  sendWatchMessage({ TelRequest: 1 });
-  setTimeout(openNow, 2000);
+  var consent = PluginPagePlugin.unwrapClayValue(saved.TelConsent);
+  if (consent === true || consent === 1 || consent === '1') {
+    BatteryTelemetry.onSnapshot = openNow;
+    sendWatchMessage({ TelRequest: 1 });
+    setTimeout(openNow, 2000);
+  } else {
+    openNow(); // historical exports remain available; do not request new data
+  }
 });
 
 // ---- Generic complication page container (PageSlot value '5' = PAGE_PLUGIN) ----
 var pluginPageCtl = PluginPagePlugin.create({
   Pebble: Pebble,
-  send: function(dict) { sendWatchMessage(dict); }
+  send: function(dict, onSuccess, onFail) {
+    sendWatchMessage(dict, onSuccess, onFail);
+  }
 });
 
 function readSavedPageSlots() {
@@ -2608,7 +2606,6 @@ function buildTrendFromSeries(props) {
   var firstV = validIdxs[0];
   var lastV = validIdxs[validIdxs.length - 1];
   var out = [];
-  var i2 = 0;
   for (var p2 = firstV; p2 <= lastV && out.length < 12; p2++) {
     var cv = rawSlots[p2];
     if (cv === null) {
@@ -2623,25 +2620,10 @@ function buildTrendFromSeries(props) {
       }
     }
     out.push(Math.max(0, Math.min(255, Math.round(cv) + 50)));
-    i2++;
   }
   if (out.length < 12) return null; // 不足 12 整点→交由 Open-Meteo 补齐，不向手表发半窗趋势
   var hourLocal = new Date((startSec + (idx + firstV) * stepSec) * 1000).getHours();
   return { trend: out.slice(0, 12), hour: hourLocal, count: 12 };
-}
-
-function readInstanceHour(props) {
-  if (!props) return null;
-  var keys = ['timestamp', 'time', 'starts_at', 'hour'];
-  for (var i = 0; i < keys.length; i++) {
-    var p = props[keys[i]];
-    if (p && p.timestamp && typeof p.timestamp.value === 'number' && !isNaN(p.timestamp.value)) {
-      var ts = p.timestamp.value;
-      var ms = ts > 1e12 ? ts : ts * 1000;
-      return new Date(ms).getHours();
-    }
-  }
-  return null;
 }
 
 function unsubscribeHandle(sub) {
@@ -2761,7 +2743,6 @@ function subscribeOfficialWeather() {
         var temp = readTempPropC(props, 'temperature');
         if (temp === null) return;
         s_pluginWeatherActive = true;
-        s_lastLocationAt = Date.now();
         if (s_pluginFallbackTimer) {
           clearTimeout(s_pluginFallbackTimer);
           s_pluginFallbackTimer = null;
@@ -2795,6 +2776,7 @@ function subscribeOfficialWeather() {
         }
         console.log('[Suunto] Official Weather plugin location: ' + (st ? 'Trend ' + st.count + 'pts @' + st.hour + 'h' : 'no series trend') + ' ' + JSON.stringify({Temp: msg.Temp, WCode: msg.WCode}));
         sendWatchMessage(msg, function() {
+          s_lastLocationAt = Date.now(); // freshness means delivered to watch
           if (st) {
             s_lastTrendAt = Date.now();
             if (s_trendResubTimer) {
@@ -2806,7 +2788,8 @@ function subscribeOfficialWeather() {
             fetchWeatherOpenMeteo(true);
           }
         }, function() {
-          if (isTrendStale()) fetchWeatherOpenMeteo(true);
+          if (isLocationStale()) fetchWeatherOpenMeteo(false);
+          else if (isTrendStale()) fetchWeatherOpenMeteo(true);
         });
       },
       onError: function(err) {
@@ -2839,13 +2822,18 @@ function refreshWeatherIfNeeded() {
     // Initial 4 s plugin handshake is still in progress.
     return;
   }
-  if (!s_pluginWeatherActive) {
+  if (isLocationStale()) {
     fetchWeatherOpenMeteo(false);
     return;
   }
   if (!isTrendStale()) {
     return;
   }
+  if (!s_pluginWeatherActive) {
+    fetchWeatherOpenMeteo(true);
+    return;
+  }
+  if (s_trendResubTimer || s_weatherFetch) return;
   // Tier 1: unsubscribe and resubscribe official weather/hour with maxStalenessMs.
   var beforeAt = s_lastTrendAt;
   console.log('[Suunto] Trend stale (>45m); resubscribing weather/hour.');
@@ -2871,8 +2859,36 @@ function refreshWeatherIfNeeded() {
 
 // Fallback weather from Open-Meteo when the official Pebble Weather plugin
 // is unavailable, returns no data, or its hourly trend becomes stale.
+var s_weatherFetch = null;
+var s_weatherFetchCooldownUntil = 0;
+var s_weatherFullRefreshPending = false;
+var WEATHER_RETRY_BACKOFF_MS = 60000;
+
 function fetchWeatherOpenMeteo(trendOnly) {
-  navigator.geolocation.getCurrentPosition(function(pos) {
+  trendOnly = !!trendOnly;
+  if (s_weatherFullRefreshPending) trendOnly = false;
+  if (s_weatherFetch) {
+    if (!trendOnly && s_weatherFetch.trendOnly) s_weatherFetch.needsFull = true;
+    return;
+  }
+  if (Date.now() < s_weatherFetchCooldownUntil) return;
+  if (trendOnly ? !isTrendStale() : (!isLocationStale() && !isTrendStale())) return;
+  var request = { trendOnly: trendOnly, needsFull: false };
+  s_weatherFetch = request; // covers geolocation, HTTP and the watch ACK
+  s_weatherFullRefreshPending = false;
+  function finish(failed) {
+    if (s_weatherFetch !== request) return;
+    s_weatherFetch = null;
+    s_weatherFetchCooldownUntil = failed ? Date.now() + WEATHER_RETRY_BACKOFF_MS : 0;
+    if (request.needsFull) {
+      s_weatherFullRefreshPending = true;
+      if (!failed) fetchWeatherOpenMeteo(false);
+    }
+  }
+  try {
+    navigator.geolocation.getCurrentPosition(function(pos) {
+    if (s_weatherFetch !== request) return;
+    try {
     var url = 'https://api.open-meteo.com/v1/forecast?latitude=' +
       pos.coords.latitude.toFixed(3) + '&longitude=' +
       pos.coords.longitude.toFixed(3) +
@@ -2884,8 +2900,10 @@ function fetchWeatherOpenMeteo(trendOnly) {
           '&hourly=temperature_2m&forecast_days=2&timezone=auto');
     var xhr = new XMLHttpRequest();
     xhr.timeout = 15000;
+    xhr.onerror = xhr.ontimeout = xhr.onabort = function() { finish(true); };
     xhr.onload = function() {
-      if (xhr.status < 200 || xhr.status >= 300) return;
+      if (s_weatherFetch !== request) return;
+      if (xhr.status < 200 || xhr.status >= 300) { finish(true); return; }
       try {
         var data = JSON.parse(this.responseText);
         var msg = {};
@@ -2910,7 +2928,8 @@ function fetchWeatherOpenMeteo(trendOnly) {
           }
         }
         var hasTrend = false;
-        if (data.hourly && data.hourly.time && data.hourly.temperature_2m) {
+        if (data.hourly && Array.isArray(data.hourly.time) &&
+            Array.isArray(data.hourly.temperature_2m) && data.hourly.temperature_2m.length >= 12) {
           var times = data.hourly.time;
           var temps = data.hourly.temperature_2m;
           // Anchor to the phone's current local clock hour first so TrendHour
@@ -2947,19 +2966,25 @@ function fetchWeatherOpenMeteo(trendOnly) {
             }
           }
         }
-        if (trendOnly && !hasTrend) return;
+        if ((trendOnly && !hasTrend) || (!trendOnly && !isFinite(msg.Temp))) {
+          finish(true);
+          return;
+        }
         sendWatchMessage(msg, function() {
-          if (hasTrend) {
-            s_lastTrendAt = Date.now();
-          }
-        });
-      } catch (e) {}
+          if (hasTrend) s_lastTrendAt = Date.now();
+          if (!trendOnly) s_lastLocationAt = Date.now();
+          finish(false);
+        }, function() { finish(true); });
+      } catch (e) { finish(true); }
     };
     xhr.open('GET', url);
     xhr.send();
+    } catch (e) { finish(true); }
   }, function(err) {
     console.log('[Suunto] Geolocation error: ' + JSON.stringify(err));
+    finish(true);
   }, { timeout: 15000, maximumAge: 300000 });
+  } catch (e) { finish(true); }
 }
 
 Pebble.addEventListener('ready', function() {

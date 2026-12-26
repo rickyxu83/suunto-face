@@ -167,7 +167,7 @@ function mockPebble() {
 ok('controller: zero subscriptions when disabled; 1 prefs + 1 source when enabled; dedupe & title; clean unsubscribe', () => {
   const sent = [];
   const mp = mockPebble();
-  const c = P.create({ Pebble: mp.pebble, send: d => sent.push(d) });
+  const c = P.create({ Pebble: mp.pebble, send: (d, ack) => { sent.push(d); ack(); } });
   c.setEnabled(false);
   assert.strictEqual(mp.subs.length, 0);
   assert.strictEqual(sent.length, 0);
@@ -225,7 +225,7 @@ ok('controller: zero subscriptions when disabled; 1 prefs + 1 source when enable
 ok('controller: preference switch to Calendar updates title and source, old source unsubscribed', () => {
   const sent = [];
   const mp = mockPebble();
-  const c = P.create({ Pebble: mp.pebble, send: d => sent.push(d) });
+  const c = P.create({ Pebble: mp.pebble, send: (d, ack) => { sent.push(d); ack(); } });
   c.setEnabled(true);
   mp.subs[0].cfg.onData({ instances: [prefInst('phone', 'phone_state', 0, 'battery_level')] });
   const phoneSrc = mp.subs[1];
