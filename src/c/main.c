@@ -1527,13 +1527,7 @@ static void draw_page_trend(GContext *ctx, time_t now, struct tm *t, bool single
   GColor pal5[5];
   const int s0 = trend_abs_window_start(tmin, tmax);
   for (int k = 0; k < 5; k++) pal5[k] = trend_ramp_color(s0 + k);
-  int seg_lvl[TREND_MAX];
   const int yspan = (y_bot - y_top > 0) ? (y_bot - y_top) : 1;
-  for (int i = 0; i < rem - 1; i++) {
-    int ymid = (pts_y[i] + pts_y[i + 1]) / 2;
-    int lv = ((y_bot - ymid) * 5) / (yspan + 1);
-    seg_lvl[i] = lv < 0 ? 0 : (lv > 4 ? 4 : lv);
-  }
 
   if (s_color_accents) {
     // 阶梯面积：按温度梯度五档蓝到青连续填充，无黑色分隔线
@@ -1561,14 +1555,7 @@ static void draw_page_trend(GContext *ctx, time_t now, struct tm *t, bool single
         }
       }
     }
-    // 同色 3px 折线（无黑 halo），段间同色衔接
-    graphics_context_set_stroke_width(ctx, 3);
-    for (int i = 0; i < rem - 1; i++) {
-      graphics_context_set_stroke_color(ctx, pal5[seg_lvl[i]]);
-      graphics_draw_line(ctx, GPoint(pts_x[i], pts_y[i]),
-                         GPoint(pts_x[i + 1], pts_y[i + 1]));
-    }
-    graphics_context_set_stroke_width(ctx, 1);
+    // 2026-12-26 徐令：趋势图去掉上面折线线条，只留温度色块（区块顶轮廓即趋势线）。
   } else {
     graphics_context_set_stroke_color(ctx, fg_color());
     graphics_context_set_stroke_width(ctx, 3);
@@ -1577,11 +1564,12 @@ static void draw_page_trend(GContext *ctx, time_t now, struct tm *t, bool single
                          GPoint(pts_x[i + 1], pts_y[i + 1]));
     }
     graphics_context_set_stroke_width(ctx, 1);
-  }
-  graphics_context_set_fill_color(ctx, fg_color());
-  graphics_fill_circle(ctx, GPoint(pts_x[max_i], pts_y[max_i]), 3);
-  if (min_i != max_i) {
-    graphics_fill_circle(ctx, GPoint(pts_x[min_i], pts_y[min_i]), 3);
+    // 非彩色点缀折线模式保留峰/谷圆点；彩色区块模式不画折线也不画圆点，纯区块。
+    graphics_context_set_fill_color(ctx, fg_color());
+    graphics_fill_circle(ctx, GPoint(pts_x[max_i], pts_y[max_i]), 3);
+    if (min_i != max_i) {
+      graphics_fill_circle(ctx, GPoint(pts_x[min_i], pts_y[min_i]), 3);
+    }
   }
   graphics_context_set_fill_color(ctx, fg_color());
   graphics_context_set_stroke_color(ctx, fg_color());

@@ -879,16 +879,7 @@ var FxPreview = (function() {
             if (yy < baseY) x.fillRect(xx, Math.round(yy), 1, Math.ceil(baseY - yy));
           }
         }
-        for (var j = 0; j < rem - 1; j++) {
-          var ym = (pts[j][1] + pts[j + 1][1]) / 2;
-          var slv = Math.floor((gyBot - ym) * 5 / (yspanT + 1));
-          slv = slv < 0 ? 0 : (slv > 4 ? 4 : slv);
-          x.strokeStyle = pal5[slv]; x.lineWidth = 3; x.lineCap = 'round';
-          x.beginPath(); x.moveTo(pts[j][0], pts[j][1]); x.lineTo(pts[j + 1][0], pts[j + 1][1]); x.stroke();
-        }
-        x.lineWidth = 1; x.strokeStyle = fgCss;
-        node(pts[maxI], fgCss);
-        if (minI !== maxI) node(pts[minI], fgCss);
+        // 与手表一致：彩色点缀模式只留温度色区块，不画上面折线与峰谷圆点
       } else {
         x.strokeStyle = fgCss; x.lineWidth = 3;
         x.beginPath();
