@@ -800,7 +800,8 @@ static GColor accent_steps_color(void) {
   return s_style == 1 ? GColorDarkGreen : GColorJaegerGreen;
 }
 static GColor accent_wx_color(void) {
-  return s_style == 1 ? GColorLiberty : GColorVividCerulean;
+  // 浅底 LCD 背景偏灰橄榄色，GColorLiberty(#5555AA) 发灰发闷，改用饱和深宝蓝 CobaltBlue。
+  return s_style == 1 ? GColorCobaltBlue : GColorVividCerulean;
 }
 // Foot icon with optional green accent (HL page + top cell share this).
 static void draw_foot_icon(GContext *ctx, int x, int y) {
@@ -1282,7 +1283,9 @@ static void draw_page_weather(GContext *ctx, bool single_page) {
     return;
   }
   char temp_str[12], hl[16], left[16], right[16];
-  snprintf(temp_str, sizeof(temp_str), "%d°", display_temp(s_temp));
+  // 数字本体纯黑白；度数圈+单位字母成对同色绘制（彩色点缀蓝 / 非点缀前景色），
+  // 避免原先 %d° 自带黑白大度数圈再拼小 C 导致 °C 一灰一蓝。
+  snprintf(temp_str, sizeof(temp_str), "%d", display_temp(s_temp));
   if (s_hl_valid) {
     snprintf(hl, sizeof(hl), "%d°/%d°", display_temp(s_tlow), display_temp(s_thigh));
   } else {
@@ -1303,16 +1306,24 @@ static void draw_page_weather(GContext *ctx, bool single_page) {
   GFont f14b = fonts_get_system_font(FONT_KEY_GOTHIC_14_BOLD);
   const char *unit_ch = s_temp_unit == TEMP_UNIT_F ? "F" : "C";
   const int temp_tw = text_width(temp_str, f28b);
+  GColor uc = s_color_accents ? accent_wx_color() : fg_color();
 #ifdef PBL_ROUND
   const int wy = single_page ? -7 : 0;
   draw_wx_icon(ctx, s_wcode, 62, 192 + wy);
   graphics_draw_text(ctx, temp_str, f28b, GRect(86, 175 + wy, 68, 34),
                      GTextOverflowModeFill, GTextAlignmentCenter, NULL);
-  if (s_color_accents) graphics_context_set_text_color(ctx, accent_wx_color());
-  graphics_draw_text(ctx, unit_ch, f14b,
-                     GRect(86 + (68 + temp_tw) / 2 + 2, 179 + wy, 14, 16),
-                     GTextOverflowModeFill, GTextAlignmentLeft, NULL);
-  if (s_color_accents) graphics_context_set_text_color(ctx, fg_color());
+  {
+    int ux = 86 + (68 + temp_tw) / 2 + 2;
+    graphics_context_set_stroke_color(ctx, uc);
+    graphics_context_set_text_color(ctx, uc);
+    graphics_context_set_stroke_width(ctx, 2);
+    graphics_draw_circle(ctx, GPoint(ux + 4, 187 + wy), 3);
+    graphics_context_set_stroke_width(ctx, 1);
+    graphics_draw_text(ctx, unit_ch, f14b, GRect(ux + 10, 179 + wy, 12, 16),
+                       GTextOverflowModeFill, GTextAlignmentLeft, NULL);
+    graphics_context_set_stroke_color(ctx, fg_color());
+    graphics_context_set_text_color(ctx, fg_color());
+  }
   graphics_draw_text(ctx, hl, f18b, GRect(152, 182 + wy, 74, 22),
                      GTextOverflowModeFill, GTextAlignmentRight, NULL);
   graphics_draw_line(ctx, GPoint(46, 212 + wy + (single_page ? 2 : 0)),
@@ -1329,11 +1340,18 @@ static void draw_page_weather(GContext *ctx, bool single_page) {
   draw_wx_icon(ctx, s_wcode, 32, 173 + wy);
   graphics_draw_text(ctx, temp_str, f28b, GRect(56, 154 + wy, 68, 34),
                      GTextOverflowModeFill, GTextAlignmentCenter, NULL);
-  if (s_color_accents) graphics_context_set_text_color(ctx, accent_wx_color());
-  graphics_draw_text(ctx, unit_ch, f14b,
-                     GRect(56 + (68 + temp_tw) / 2 + 2, 158 + wy, 14, 16),
-                     GTextOverflowModeFill, GTextAlignmentLeft, NULL);
-  if (s_color_accents) graphics_context_set_text_color(ctx, fg_color());
+  {
+    int ux = 56 + (68 + temp_tw) / 2 + 2;
+    graphics_context_set_stroke_color(ctx, uc);
+    graphics_context_set_text_color(ctx, uc);
+    graphics_context_set_stroke_width(ctx, 2);
+    graphics_draw_circle(ctx, GPoint(ux + 4, 166 + wy), 3);
+    graphics_context_set_stroke_width(ctx, 1);
+    graphics_draw_text(ctx, unit_ch, f14b, GRect(ux + 10, 158 + wy, 12, 16),
+                       GTextOverflowModeFill, GTextAlignmentLeft, NULL);
+    graphics_context_set_stroke_color(ctx, fg_color());
+    graphics_context_set_text_color(ctx, fg_color());
+  }
   graphics_draw_text(ctx, hl, f18b, GRect(122, 161 + wy, 74, 22),
                      GTextOverflowModeFill, GTextAlignmentRight, NULL);
   graphics_draw_line(ctx, GPoint(10, 195 + wy + extra_gap), GPoint(190, 195 + wy + extra_gap));
@@ -3223,14 +3241,9 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
     s_temp = tuple_int(tp, s_temp);
     s_temp_valid = true;
     persist_write_int(PERSIST_TEMP, s_temp);
-    if (!dict_find(iter, MESSAGE_KEY_Hum)) {
-      s_hum_valid = false;
-      persist_delete(PERSIST_HUM);
-    }
-    if (!dict_find(iter, MESSAGE_KEY_Wind)) {
-      s_wind_valid = false;
-      persist_delete(PERSIST_WIND);
-    }
+    // 2026-12-25 徐令：官方天气插件 location 包只带 Temp/WCode 不带 Hum/Wind，
+    // 原先此处把未随包的 Hum/Wind 判无效并删持久化，导致初始 HUM/WIND 变 --。
+    // 湿度/风速只在自己的 key 到达时更新，Temp 部分更新不擦除已有数值。
   }
   if ((tp = dict_find(iter, MESSAGE_KEY_WCode))) {
     s_wcode = tuple_int(tp, s_wcode);
@@ -3270,9 +3283,12 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
     persist_write_int(PERSIST_FEELS, s_feels);
   }
   if ((tp = dict_find(iter, MESSAGE_KEY_Hum))) {
-    s_hum = tuple_int(tp, s_hum);
-    s_hum_valid = true;
-    persist_write_int(PERSIST_HUM, s_hum);
+    int hv = tuple_int(tp, s_hum);
+    if (hv >= 0 && hv <= 100) {
+      s_hum = hv;
+      s_hum_valid = true;
+      persist_write_int(PERSIST_HUM, hv);
+    }
   }
   if ((tp = dict_find(iter, MESSAGE_KEY_Wind))) {
     s_wind = tuple_int(tp, s_wind);
@@ -3614,7 +3630,7 @@ static void init(void) {
     s_health_subscribed = true;
   }
   apply_tap_settings();
-  APP_LOG(APP_LOG_LEVEL_INFO, "init: v0.9.43 smart=%d mode=%d angle=%d", (int)s_smart_light, raise_mode(), s_view_angle);
+  APP_LOG(APP_LOG_LEVEL_INFO, "init: v0.9.44 smart=%d mode=%d angle=%d", (int)s_smart_light, raise_mode(), s_view_angle);
   if (s_bmode == BMODE_ROTATE && s_active_n > 1) {
     s_rot_timer = app_timer_register(rotate_interval_ms(), rotate_callback, NULL);
   }

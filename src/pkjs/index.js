@@ -2320,6 +2320,17 @@ function readTempPropC(props, key) {
   return nv.value;
 }
 
+function readWindKmh(props, key) {
+  var p = props && props[key];
+  if (!p || !p.numericValue || typeof p.numericValue.value !== 'number' || isNaN(p.numericValue.value)) return null;
+  var v = p.numericValue.value;
+  var u = String(p.numericValue.unit || '').toLowerCase();
+  if (u.indexOf('m/s') >= 0) v = v * 3.6;
+  else if (u.indexOf('mph') >= 0 || u.indexOf('mi/h') >= 0) v = v * 1.60934;
+  else if (u.indexOf('kt') >= 0 || u.indexOf('kn') >= 0) v = v * 1.852;
+  return Math.round(v);
+}
+
 function readTextProp(props, key) {
   var p = props && props[key];
   if (!p) return '';
@@ -2511,6 +2522,16 @@ function subscribeOfficialWeather() {
         if (hi !== null) msg.THigh = Math.round(hi);
         if (lo !== null) msg.TLow = Math.round(lo);
         if (feels !== null) msg.Feels = Math.round(feels);
+        // 官方天气插件 location 自带 humidity / wind_speed——一并发给手表；
+        // 缺字段时不发（手表端也不再因 Temp 部分包清掉已有湿度/风速）。
+        var humP = props && props.humidity && props.humidity.numericValue;
+        if (humP && typeof humP.value === 'number' && !isNaN(humP.value)) {
+          var hv = humP.value;
+          if (hv >= 0 && hv <= 1 && String(humP.unit || '').indexOf('%') < 0) hv = hv * 100;
+          if (hv >= 0 && hv <= 100) msg.Hum = Math.round(hv);
+        }
+        var wk = readWindKmh(props, 'wind_speed');
+        if (wk !== null && wk >= 0) msg.Wind = wk;
         console.log('[Suunto] Official Weather plugin location: ' + JSON.stringify(msg));
         sendWatchMessage(msg);
       },
