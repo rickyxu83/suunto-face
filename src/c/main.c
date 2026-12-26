@@ -4,6 +4,17 @@
 #include "digits.h"
 #include "weather_icons.h"
 #include "rtw_path.h"   // v0.9.29: Path R (lucaboox/pebble-raise-to-wake, MIT)
+#include "tap_boost.h"  // battery A+B: idle profile & coarse-screen/tap-boost logic
+#include "battery_telemetry.h"  // SIDELOAD ONLY: never merge into store builds
+
+// Catch every current and future dirty request in this translation unit.
+// __func__ preserves the trigger class while coalescing is measured separately
+// in canvas_update(). The real SDK call remains single and unchanged.
+static void telemetry_mark_layer_dirty(Layer *layer, const char *caller) {
+  telemetry_dirty(caller);
+  if (layer) layer_mark_dirty(layer);
+}
+#define layer_mark_dirty(layer) telemetry_mark_layer_dirty(layer, __func__)
 
 // Suunto Style watchface - dot-matrix digits traced from a Suunto Core.
 // Three zones, all configurable in the Clay settings page (with sane
@@ -63,6 +74,25 @@
 #define PERSIST_LOWER_OFF 46
 #define PERSIST_QUIET_TIME 47
 // 49-52 reserved for FitSlot WIP; 53 retired (former VibeOnReturn).
+#define PERSIST_HOURLY_CHIME 54
+#define PERSIST_CHIME_SOUND 55
+#define PERSIST_CHIME_VOLUME 56
+
+// Hourly chime sound styles (brand-inspired names in settings UI only;
+// store listing copy stays generic):
+// 0 = pure 3950 Hz sine double beep (descriptive label), retired id 1 = long chime,
+// 2 = mechanical tick-tock, 3 = vibration only (fixed value — do NOT renumber
+// persisted selections from earlier dev builds),
+// 4 = Garmin-style 4 kHz triple pip, 5 = Timex-style triple rise, 6 = Seiko-style crisp single,
+enum { CHIME_DOUBLE = 0, CHIME_LONG = 1, CHIME_TICK = 2, CHIME_VIBE = 3,
+// 7 = Citizen-style spaced double, 8 = Apple-Watch-style soft chime.
+       CHIME_GARMIN = 4, CHIME_TIMEX = 5, CHIME_SEIKO = 6, CHIME_CITIZEN = 7, CHIME_APPLE = 8,
+       CHIME_COUNT = 9 };
+
+// Brands with verified native hourly chime only (Suunto removed: no native hourly chime).
+static bool chime_sound_allowed(int v) {
+  return v >= 0 && v < CHIME_COUNT && v != 1;  // id=1 was Suunto, retired
+}
 
 enum { CELL_STEPS, CELL_HR, CELL_BATT, CELL_TEMP, CELL_DATE, CELL_NONE };
 enum { MID_TIME, MID_STEPS, MID_HR };
@@ -73,10 +103,16 @@ enum { TAP_OFF, TAP_SINGLE };
 
 // v0.9.22: bezel-tap waveform discriminator (ported from Solunar Cove v0.1.6,
 // jian-validated on hardware: wrist raises rejected, 240mg light taps kept).
-// 50 Hz sampling; onset 260mg L1 / 200mg single-axis / 360mg 40ms peak;
+// v0.9.38 battery: stream at 25 Hz x 25-sample batches (1 wakeup/s, the
+// Pebble battery-guide target; detector tick stays at the rev15-native 40 ms
+// so no RTW retuning was needed). Tap tuning constants below were validated
+// at 50 Hz and are kept unchanged; per-sample jerk roughly doubles at 25 Hz,
+// making tap onset slightly more sensitive (verifier still rejects raises).
+// 50 Hz tuning: onset 260mg L1 / 200mg single-axis / 360mg 40ms peak;
 // candidates verified over 100ms: pulse width <= 3 samples (<=60ms) at 130mg
 // deviation, tail jerk <= 160mg at +80..100ms, gravity rotation <= 18 deg.
-#define BEZEL_ACCEL_BATCH_SIZE   5
+#define BEZEL_ACCEL_BATCH_SIZE   25
+#define ACCEL_SAMPLE_INTERVAL_MS 40ULL
 #define BEZEL_JERK1_THRESH       260
 #define BEZEL_AXIS_THRESH        200
 #define BEZEL_JERK2_THRESH       360
@@ -106,8 +142,24 @@ static int s_lower_off_delay = 1;   // 0 Off / 1 Now (default) / 2 3s / 3 5s / 4
 static bool s_quiet_time = false;   // Respect Quiet Time (default OFF)
 // Path R detector + unified VIEWING latch / ownership / lower-off state
 static RtwDetector s_rtw;
-static uint64_t s_rtw_clock_ms = 0;  // monotonic sample clock (+=40 @25Hz decimated)
-static uint8_t s_rtw_decim = 0;
+static uint64_t s_rtw_clock_ms = 0;  // monotonic sample clock (+=40 @25Hz native)
+// Battery A+B (2026-12-24): 20 s relaxed stillness -> LOW (10 Hz, 5-sample batch).
+// Suspected shock (coarse screen or HW tap IRQ) in LOW -> short BOOST (25 Hz, 5-sample
+// batch, ~520 ms tail confirm) -> FULL only if tap/motion confirmed, else straight LOW.
+// Stream stays subscribed 24 h (no night gate, never unsubscribes on idle).
+enum { ACCEL_MODE_FULL = 0, ACCEL_MODE_LOW = 1, ACCEL_MODE_BOOST = 2 };
+static int s_accel_mode = ACCEL_MODE_FULL;
+static int s_accel_target_mode = ACCEL_MODE_FULL;
+static uint32_t s_accel_batch = BEZEL_ACCEL_BATCH_SIZE;
+static AppTimer *s_rate_timer = NULL;   // deferred 10 ms sensor profile switch
+static AppTimer *s_boost_timer = NULL;  // tap-boost window end timer
+static uint64_t s_last_motion_ms = 0;   // last active interaction/motion (epoch ms)
+// Calm gravity EMA (updated only on quiet samples) = pre-shock orientation baseline.
+static int32_t s_calm_gx = 0, s_calm_gy = 0, s_calm_gz = 0;
+static bool s_calm_g_valid = false;
+static uint64_t s_boost_start_ms = 0;
+static bool s_boost_extended = false;  // one-time tail-starvation grace window
+static TbBoostAcc s_boost_acc;
 static bool s_light_owned = false;
 static uint64_t s_light_owned_ms = 0;
 static bool s_has_interact = false;
@@ -116,10 +168,18 @@ static AppTimer *s_lower_off_timer = NULL;
 #define LOWER_OFF_INTERACT_GUARD_MS 2000ULL
 static void mark_user_interaction(void);
 static void rtw_update_lying(void);
+static void apply_tap_settings(void);
+static void rate_change_cb(void *ctx);
+static void boost_end_cb(void *ctx);
+static void request_accel_mode(int target_mode);
+static bool tap_window_open(void);
+static void tap_window_note_rtw(RtwEvent ev, RtwState state);
+static void tap_window_reset(void);
 
 enum { WX_STYLE_SOLID = 0, WX_STYLE_SWISS = 1, WX_STYLE_COUNT };
 enum { PAGE_DATE, PAGE_WEATHER, PAGE_TREND, PAGE_FIT, PAGE_COUNT };
 #define PAGE_NONE PAGE_COUNT
+#define PAGE_PLUGIN 5   // PageSlot source value: generic complication page (not a 5th fixed page)
 enum {
   INTRO_ANIM_OFF = 0,
   // Return-FX final lineup (values preserved to keep old persist slots safe;
@@ -154,7 +214,7 @@ enum {
   DFMT_COUNT
 };
 static const char *PAGE_LABELS[PAGE_COUNT] = {"DATE", "WEATHER", "TREND", "FIT"};
-#define DEFAULT_ROTATE_SEC 8
+#define DEFAULT_ROTATE_SEC 30  // v0.9.38 battery: was 8 (10,800 full redraws/day)
 #define DEFAULT_STEP_GOAL 10000
 #define TREND_MAX 12
 
@@ -202,7 +262,13 @@ static int s_top[3] = {CELL_NONE, CELL_BATT, CELL_NONE};
 #else
 static int s_top[3] = {CELL_STEPS, CELL_HR, CELL_BATT};
 #endif
+static char s_plugin_title[16] = "--";  // plugin name = page title
+static char s_plugin_lines[4][28] = {"--", "", "", ""};
+static int s_plugin_status = 1;          // 0 data, 1 no-data, 2 error/unauthorized
 static int s_mid = MID_TIME;
+static int s_last_drawn_hr_bpm = -1;  // HR P0: last BPM actually painted on screen
+static bool s_app_in_focus = true;    // focus-coalescing: watchface frontmost
+static bool s_redraw_pending = false; // redraws deferred while unfocused
 static int s_bmode = BMODE_ROTATE;
 static int s_bpage = PAGE_DATE;
 static int s_page_slots[PAGE_COUNT] = {PAGE_DATE, PAGE_WEATHER, PAGE_TREND, PAGE_FIT};
@@ -229,6 +295,22 @@ static bool s_hw_tap_subscribed = false;
 static bool s_has_tap = false;
 static uint32_t s_last_tap_ms = 0;
 static int s_smart_light = 1;   // cold-boot iron rule: fresh default = ON
+static bool s_hourly_chime = false;  // default OFF
+static int s_chime_sound = CHIME_DOUBLE;
+static int s_chime_volume = 100;   // global chime volume 0-100 (v0.9.38, 徐 2026-12-25)
+
+// v0.9.38 raise-window gating for tap page-switch (徐 2026-12-25): tap
+// detection only acts while the RTW raise window is open. Window opens on any
+// RTW activity past WAIT_LOWERED, closes 2 s after LOWERED, hard-capped at
+// 15 s so a pose stuck in the view box cannot hold it open. RTW off => always open.
+#define TAP_WINDOW_GRACE_MS 2000U
+#define TAP_WINDOW_CAP_MS 15000U
+static bool s_tap_window_open = true;
+static bool s_tap_window_capped = false;
+static bool s_tap_window_saw_lowered = false;  // re-arm tracker after a cap close
+static AppTimer *s_tap_window_grace_timer = NULL;
+static AppTimer *s_tap_window_cap_timer = NULL;
+static RtwState s_rtw_dbg_prev_state = RTW_WAIT_LOWERED;
 
 // v0.9.22 bezel-tap discriminator state
 static int16_t s_bh_x[BEZEL_HIST_LEN];
@@ -281,8 +363,44 @@ static GColor bg_color(void) {
 static GColor fg_color(void) {
   return s_style == 1 ? GColorFromRGB(35, 38, 32) : GColorWhite;
 }
-static GColor trend_fill_color(void) {
-  return GColorCobaltBlue;
+// 全局绝对温度细色带：15 个相邻 64 色阶（相邻两项在 64 网格上只差 1 格，天然相邻色）。
+// 从极寒紫(0) → 蓝(2..4) → 青(5) → 绿(8) → 黄(11) → 橙(13) → 极热红(14)。
+static GColor trend_ramp_color(int idx) {
+  switch (idx) {
+    case 0:  return GColorFromRGB(170,   0, 255); // 紫（极寒）
+    case 1:  return GColorFromRGB( 85,   0, 255); // 紫蓝
+    case 2:  return GColorFromRGB(  0,   0, 255); // 纯蓝
+    case 3:  return GColorFromRGB(  0,  85, 255); // 蓝青
+    case 4:  return GColorFromRGB(  0, 170, 255); // 天蓝
+    case 5:  return GColorFromRGB(  0, 255, 255); // 青
+    case 6:  return GColorFromRGB(  0, 255, 170); // 冰青
+    case 7:  return GColorFromRGB(  0, 255,  85); // 青绿
+    case 8:  return GColorFromRGB(  0, 255,   0); // 绿
+    case 9:  return GColorFromRGB( 85, 255,   0); // 黄绿
+    case 10: return GColorFromRGB(170, 255,   0); // 嫩黄绿
+    case 11: return GColorFromRGB(255, 255,   0); // 黄
+    case 12: return GColorFromRGB(255, 170,   0); // 橙黄
+    case 13: return GColorFromRGB(255,  85,   0); // 橙
+    default: return GColorFromRGB(255,   0,   0); // 红（极热，14）
+  }
+}
+
+// 按窗口绝对温度区间（°C）在全局色带上选起始锚点 s（取 RAMP[s..s+4] 共 5 个相邻色）。
+// 常温区锚在蓝青相邻段，小温差不沾红、不沾紫；只有极寒(<-8°C)才进紫区、极热(>34°C)才进红区。
+static int trend_abs_window_start(int tmin_c, int tmax_c) {
+  int tc = (tmin_c + tmax_c) / 2; // 窗口中心绝对温度
+  static const int pts[7][2] = {
+    { -20, 0 }, { -8, 1 }, { 0, 2 }, { 24, 3 }, { 30, 6 }, { 33, 8 }, { 37, 10 }
+  };
+  if (tc <= pts[0][0]) return 0;
+  for (int i = 0; i < 6; i++) {
+    int x0 = pts[i][0], x1 = pts[i + 1][0];
+    if (tc <= x1) {
+      int y0 = pts[i][1], y1 = pts[i + 1][1];
+      return y0 + (tc - x0) * (y1 - y0) / (x1 - x0);
+    }
+  }
+  return 10;
 }
 
 static int display_temp(int temp_c) {
@@ -687,23 +805,27 @@ static void draw_wx_1bit_bmp(GContext *ctx, const uint8_t *bmp, int x0, int y0) 
   }
 }
 
-static GColor wx_icon_color(int idx) {
-  if (!s_color_accents) return fg_color();
-  switch (idx) {
-    case WX_ICON_CLEAR:
-    case WX_ICON_PARTLY:
-      return s_style == 1 ? GColorWindsorTan : GColorChromeYellow;
-    case WX_ICON_DRIZZLE:
-    case WX_ICON_RAIN:
-      return GColorCobaltBlue;
-    case WX_ICON_STORM:
-      return s_style == 1 ? GColorDarkCandyAppleRed : GColorOrange;
-    case WX_ICON_SNOW:
-      return s_style == 1 ? GColorLiberty : GColorBabyBlueEyes;
-    default:
-      return fg_color();
-  }
+// 2026-12-25 AGY 天气温度变色提案（icon-sets/weather-color-mockup 03/04）：
+// 彩色点缀开启时按当前摄氏温度 6 档分色，天气图标 + 主温度读数 + °C 单位同步同色。
+// s_temp 始终为摄氏温度，°C/°F 显示切换不影响冷暖档位。
+static GColor wx_temp_color(void) {
+  if (!s_temp_valid) return s_style == 1 ? GColorCobaltBlue : GColorVividCerulean;
+  if (s_temp <= 0)  return s_style == 1 ? GColorCobaltBlue       : GColorElectricBlue;       // ≤0°C 严寒
+  if (s_temp <= 9)  return s_style == 1 ? GColorLiberty          : GColorPictonBlue;        // 1–9°C 寒冷
+  if (s_temp <= 17) return s_style == 1 ? GColorMidnightGreen    : GColorMediumAquamarine;  // 10–17°C 凉爽 (#55FFAA)
+  if (s_temp <= 25) return s_style == 1 ? GColorArmyGreen        : GColorInchworm;          // 18–25°C 舒适
+  if (s_temp <= 32) return s_style == 1 ? GColorWindsorTan       : GColorChromeYellow;      // 26–32°C 炎热
+  return s_style == 1 ? GColorDarkCandyAppleRed : GColorOrange;                             // ≥33°C 酷热
 }
+
+static GColor wx_icon_color(int idx) {
+  // 2026-12-26 徐令：太阳图标（晴）固定金色不随温度变；其余图标随温度变；
+  // 当前温度数字与 °C 单位仍随温度变色。
+  if (!s_color_accents) return fg_color();
+  if (idx == WX_ICON_CLEAR) return s_style == 1 ? GColorWindsorTan : GColorChromeYellow;
+  return wx_temp_color();
+}
+
 
 static void draw_wx_icon(GContext *ctx, int code, int cx, int cy) {
   int idx = wx_code_to_icon(code);
@@ -719,6 +841,25 @@ static int text_width(const char *str, GFont font) {
   return sz.w;
 }
 
+// 2026-12-25 徐令彩色点缀：心率红心 / 天气蓝 / 步数绿，只染小图标与
+// 单位字母，主数字保持前景色（不抢主数字）。全部走既有 s_color_accents 开关。
+static GColor accent_heart_color(void) {
+  return s_style == 1 ? GColorDarkCandyAppleRed : GColorRed;
+}
+static GColor accent_steps_color(void) {
+  return s_style == 1 ? GColorDarkGreen : GColorJaegerGreen;
+}
+static GColor accent_wx_color(void) {
+  // AGY 方案：单位色与当前温度档色同步（非彩色点缀时调用方自行用 fg_color）。
+  return wx_temp_color();
+}
+// Foot icon with optional green accent (HL page + top cell share this).
+static void draw_foot_icon(GContext *ctx, int x, int y) {
+  if (s_color_accents) graphics_context_set_fill_color(ctx, accent_steps_color());
+  draw_pixmap(ctx, FOOT_MAP, FOOT_ROWS, x, y, 1, 1);
+  if (s_color_accents) graphics_context_set_fill_color(ctx, fg_color());
+}
+
 // One top-row cell. align: 0 = left, 1 = center, 2 = right. Everything
 // sits on the same axis (values in Gothic 18 Bold).
 static void draw_top_cell_at(GContext *ctx, int kind, int align, int y_center,
@@ -727,7 +868,7 @@ static void draw_top_cell_at(GContext *ctx, int kind, int align, int y_center,
   char text[12];
   const char **icon = NULL;
   int icon_rows = 0, icon_w = 0;
-  bool is_batt = false, degree = false, hr_alert = false;
+  bool is_batt = false, degree = false;
   switch (kind) {
     case CELL_STEPS:
       steps_string(text, sizeof(text), now);
@@ -737,7 +878,6 @@ static void draw_top_cell_at(GContext *ctx, int kind, int align, int y_center,
       int hr = current_hr_bpm(now);
       if (hr > 0) snprintf(text, sizeof(text), "%d", hr);
       else snprintf(text, sizeof(text), "--");
-      hr_alert = (s_color_accents && hr >= 100);
       icon = HEART_MAP; icon_rows = HEART_ROWS; icon_w = HEART_W;
       break;
     }
@@ -790,12 +930,12 @@ static void draw_top_cell_at(GContext *ctx, int kind, int align, int y_center,
   else x = x_mid - group / 2;
 
   if (icon) {
-    if (hr_alert) {
+    if (s_color_accents) {
       graphics_context_set_fill_color(
-          ctx, s_style == 1 ? GColorDarkCandyAppleRed : GColorSunsetOrange);
+          ctx, kind == CELL_HR ? accent_heart_color() : accent_steps_color());
     }
     draw_pixmap(ctx, icon, icon_rows, x, y_center - icon_rows / 2, 1, 1);
-    if (hr_alert) {
+    if (s_color_accents) {
       graphics_context_set_fill_color(ctx, fg_color());
     }
     x += icon_w + 4;
@@ -804,6 +944,10 @@ static void draw_top_cell_at(GContext *ctx, int kind, int align, int y_center,
                      GTextOverflowModeFill, GTextAlignmentLeft, NULL);
   x += tw;
   if (degree) {
+    if (s_color_accents) {
+      graphics_context_set_stroke_color(ctx, accent_wx_color());
+      graphics_context_set_text_color(ctx, accent_wx_color());
+    }
     graphics_context_set_stroke_width(ctx, 2);
     graphics_draw_circle(ctx, GPoint(x + 4, y_center - 5), 3);
     graphics_context_set_stroke_width(ctx, 1);
@@ -811,6 +955,10 @@ static void draw_top_cell_at(GContext *ctx, int kind, int align, int y_center,
     graphics_draw_text(ctx, s_temp_unit == TEMP_UNIT_F ? "F" : "C", fu,
                        GRect(x + 10, y_center - 11, 12, 14),
                        GTextOverflowModeFill, GTextAlignmentLeft, NULL);
+    if (s_color_accents) {
+      graphics_context_set_stroke_color(ctx, fg_color());
+      graphics_context_set_text_color(ctx, fg_color());
+    }
   }
   if (is_batt) {
     int bx = x + 4, by = y_center - 6;
@@ -1179,18 +1327,55 @@ static void draw_page_date(GContext *ctx, struct tm *t, bool single_page) {
   draw_suunto_str(ctx, date_str, dx, y, ch_gap);
 }
 
+// 数值与 ° 之间统一留出 2px 呼吸间距（不借用整格空格以免过松）。
+static int draw_num_deg(GContext *ctx, GFont f, const char *num, int x, int y, int h) {
+  const int deg_gap = 2;
+  int wn = text_width(num, f);
+  int wd = text_width("°", f);
+  graphics_draw_text(ctx, num, f, GRect(x, y, wn + 2, h),
+                     GTextOverflowModeFill, GTextAlignmentLeft, NULL);
+  graphics_draw_text(ctx, "°", f, GRect(x + wn + deg_gap, y, wd + 2, h),
+                     GTextOverflowModeFill, GTextAlignmentLeft, NULL);
+  return wn + deg_gap + wd;
+}
+
+static int num_deg_width(GFont f, const char *num) {
+  return text_width(num, f) + 2 + text_width("°", f);
+}
+
+// 最低温蓝、最高温橙固定语义色（仅彩色点缀开启时着色；非点缀/无高低温数据保持黑白）。
+// 高/低顺序统一（与 TREND 的 H/L 顺序一致）：高温在前、低温在后。
+// 彩色点缀开启时高温固定橙、低温固定蓝（颜色跟随各自数值）；非点缀/-- 保持黑白。
+static void draw_weather_hl(GContext *ctx, GFont f, int right_x, int y, int h) {
+  if (!s_hl_valid) {
+    graphics_draw_text(ctx, "--/--", f, GRect(right_x - 100, y, 100, h),
+                       GTextOverflowModeFill, GTextAlignmentRight, NULL);
+    return;
+  }
+  char hs[10], ls[10];
+  snprintf(hs, sizeof(hs), "%d", display_temp(s_thigh));
+  snprintf(ls, sizeof(ls), "%d", display_temp(s_tlow));
+  int wh = num_deg_width(f, hs), ws = text_width("/", f), wl = num_deg_width(f, ls);
+  int x = right_x - (wh + ws + wl);
+  if (s_color_accents) graphics_context_set_text_color(ctx, s_style == 1 ? GColorWindsorTan : GColorOrange);
+  draw_num_deg(ctx, f, hs, x, y, h);
+  x += wh;
+  graphics_context_set_text_color(ctx, fg_color());
+  graphics_draw_text(ctx, "/", f, GRect(x, y, ws + 2, h), GTextOverflowModeFill, GTextAlignmentLeft, NULL);
+  x += ws;
+  if (s_color_accents) graphics_context_set_text_color(ctx, s_style == 1 ? GColorCobaltBlue : GColorVividCerulean);
+  draw_num_deg(ctx, f, ls, x, y, h);
+  graphics_context_set_text_color(ctx, fg_color());
+}
+
 static void draw_page_weather(GContext *ctx, bool single_page) {
   if (!s_temp_valid) {
     draw_bottom_waiting(ctx, "NO WEATHER", "WAITING FOR PHONE", single_page ? -8 : 0);
     return;
   }
-  char temp_str[12], hl[16], left[16], right[16];
-  snprintf(temp_str, sizeof(temp_str), "%d°", display_temp(s_temp));
-  if (s_hl_valid) {
-    snprintf(hl, sizeof(hl), "%d°/%d°", display_temp(s_tlow), display_temp(s_thigh));
-  } else {
-    snprintf(hl, sizeof(hl), "--/--");
-  }
+  char temp_str[12], left[16], right[16];
+  // 主温度数字随温度档变色（非点缀黑白）；右侧最低温蓝/最高温橙固定语义色。
+  snprintf(temp_str, sizeof(temp_str), "%d", display_temp(s_temp));
   if (s_hum_valid) {
     snprintf(left, sizeof(left), "HUM %d%%", s_hum);
   } else {
@@ -1206,16 +1391,26 @@ static void draw_page_weather(GContext *ctx, bool single_page) {
   GFont f14b = fonts_get_system_font(FONT_KEY_GOTHIC_14_BOLD);
   const char *unit_ch = s_temp_unit == TEMP_UNIT_F ? "F" : "C";
   const int temp_tw = text_width(temp_str, f28b);
+  GColor uc = s_color_accents ? accent_wx_color() : fg_color();
 #ifdef PBL_ROUND
   const int wy = single_page ? -7 : 0;
   draw_wx_icon(ctx, s_wcode, 62, 192 + wy);
+  if (s_color_accents) graphics_context_set_text_color(ctx, uc);
   graphics_draw_text(ctx, temp_str, f28b, GRect(86, 175 + wy, 68, 34),
                      GTextOverflowModeFill, GTextAlignmentCenter, NULL);
-  graphics_draw_text(ctx, unit_ch, f14b,
-                     GRect(86 + (68 + temp_tw) / 2 + 2, 179 + wy, 14, 16),
-                     GTextOverflowModeFill, GTextAlignmentLeft, NULL);
-  graphics_draw_text(ctx, hl, f18b, GRect(152, 182 + wy, 74, 22),
-                     GTextOverflowModeFill, GTextAlignmentRight, NULL);
+  {
+    int ux = 86 + (68 + temp_tw) / 2 + 4;
+    graphics_context_set_stroke_color(ctx, uc);
+    graphics_context_set_text_color(ctx, uc);
+    graphics_context_set_stroke_width(ctx, 2);
+    graphics_draw_circle(ctx, GPoint(ux + 4, 187 + wy), 3);
+    graphics_context_set_stroke_width(ctx, 1);
+    graphics_draw_text(ctx, unit_ch, f14b, GRect(ux + 10, 179 + wy, 12, 16),
+                       GTextOverflowModeFill, GTextAlignmentLeft, NULL);
+    graphics_context_set_stroke_color(ctx, fg_color());
+    graphics_context_set_text_color(ctx, fg_color());
+  }
+  draw_weather_hl(ctx, f18b, 226, 182 + wy, 22);
   graphics_draw_line(ctx, GPoint(46, 212 + wy + (single_page ? 2 : 0)),
                      GPoint(214, 212 + wy + (single_page ? 2 : 0)));
   graphics_draw_line(ctx, GPoint(130, 217 + wy + (single_page ? 3 : 0)),
@@ -1228,13 +1423,22 @@ static void draw_page_weather(GContext *ctx, bool single_page) {
   const int wy = single_page ? -6 : 0;
   const int extra_gap = single_page ? 4 : 0;
   draw_wx_icon(ctx, s_wcode, 32, 173 + wy);
+  if (s_color_accents) graphics_context_set_text_color(ctx, uc);
   graphics_draw_text(ctx, temp_str, f28b, GRect(56, 154 + wy, 68, 34),
                      GTextOverflowModeFill, GTextAlignmentCenter, NULL);
-  graphics_draw_text(ctx, unit_ch, f14b,
-                     GRect(56 + (68 + temp_tw) / 2 + 2, 158 + wy, 14, 16),
-                     GTextOverflowModeFill, GTextAlignmentLeft, NULL);
-  graphics_draw_text(ctx, hl, f18b, GRect(122, 161 + wy, 74, 22),
-                     GTextOverflowModeFill, GTextAlignmentRight, NULL);
+  {
+    int ux = 56 + (68 + temp_tw) / 2 + 4;
+    graphics_context_set_stroke_color(ctx, uc);
+    graphics_context_set_text_color(ctx, uc);
+    graphics_context_set_stroke_width(ctx, 2);
+    graphics_draw_circle(ctx, GPoint(ux + 4, 166 + wy), 3);
+    graphics_context_set_stroke_width(ctx, 1);
+    graphics_draw_text(ctx, unit_ch, f14b, GRect(ux + 10, 158 + wy, 12, 16),
+                       GTextOverflowModeFill, GTextAlignmentLeft, NULL);
+    graphics_context_set_stroke_color(ctx, fg_color());
+    graphics_context_set_text_color(ctx, fg_color());
+  }
+  draw_weather_hl(ctx, f18b, 196, 161 + wy, 22);
   graphics_draw_line(ctx, GPoint(10, 195 + wy + extra_gap), GPoint(190, 195 + wy + extra_gap));
   graphics_draw_line(ctx, GPoint(100, 202 + wy + extra_gap), GPoint(100, 220 + wy + extra_gap));
   graphics_draw_text(ctx, left, f18b, GRect(4, 199 + wy + extra_gap, 94, 22),
@@ -1246,6 +1450,20 @@ static void draw_page_weather(GContext *ctx, bool single_page) {
 
 static time_t current_hour_epoch(time_t now, const struct tm *t) {
   return now - (time_t)(t->tm_min * 60 + t->tm_sec);
+}
+
+// H/L 两组拉开间距（固定 18px 净间距，且数值与 ° 统一留 2px 呼吸间距，右对齐不越框）。
+static void draw_trend_hl_header(GContext *ctx, GFont f, int hi, int lo, int right_x, int y) {
+  char hs[14], ls[14];
+  snprintf(hs, sizeof(hs), "H %d", hi);
+  snprintf(ls, sizeof(ls), "L %d", lo);
+  int wh = num_deg_width(f, hs), wl = num_deg_width(f, ls);
+  const int gap_px = 18;
+  int xr = right_x - wl;
+  int xh = xr - gap_px - wh;
+  graphics_context_set_text_color(ctx, fg_color());
+  draw_num_deg(ctx, f, hs, xh, y, 16);
+  draw_num_deg(ctx, f, ls, xr, y, 16);
 }
 
 static void draw_page_trend(GContext *ctx, time_t now, struct tm *t, bool single_page) {
@@ -1283,32 +1501,37 @@ static void draw_page_trend(GContext *ctx, time_t now, struct tm *t, bool single
   // Dedicated header row above the curve: plain text directly on canvas,
   // zero opaque box behind labels.
   GFont f14b = fonts_get_system_font(FONT_KEY_GOTHIC_14_BOLD);
-  char left[32], right[36];
-  if (disp_delta > 0) snprintf(left, sizeof(left), "%dH +%d°", rem, disp_delta);
-  else snprintf(left, sizeof(left), "%dH %d°", rem, disp_delta);
-  snprintf(right, sizeof(right), "H %d°  L %d°", disp_max, disp_min);
+  char left[32];
+  if (disp_delta > 0) snprintf(left, sizeof(left), "%dH +%d", rem, disp_delta);
+  else snprintf(left, sizeof(left), "%dH %d", rem, disp_delta);
+  // 标题净变化量也走升温橙/降温蓝（纯黑白点缀关时保持前景色）
+  // 趋势标题净变化量也保持冷色蓝系（天蓝青），不再用橙
+  graphics_context_set_text_color(ctx, s_color_accents
+        ? (s_style == 1 ? GColorCobaltBlue : GColorVividCerulean) : fg_color());
 #ifdef PBL_ROUND
   const int hdr_y = single_page ? 166 : 175;
-  graphics_draw_text(ctx, left, f14b, GRect(38, hdr_y, 76, 16),
-                     GTextOverflowModeFill, GTextAlignmentLeft, NULL);
-  graphics_draw_text(ctx, right, f14b, GRect(114, hdr_y, 108, 16),
-                     GTextOverflowModeFill, GTextAlignmentRight, NULL);
-  const int x0 = 44, x1 = 216, y_top = single_page ? 186 : 195, y_bot = 216;
-  const int base_x0 = 48, base_x1 = 212, base_y = 220;
+  draw_num_deg(ctx, f14b, left, 38, hdr_y, 16);
+  graphics_context_set_text_color(ctx, fg_color());
+  draw_trend_hl_header(ctx, f14b, disp_max, disp_min, 222, hdr_y);
+  // 谷底留出 8px 最低填充带（y_bot = base_y - 8）；曲线区左右内缩 3px 让首尾 r=3px 圆点齐平在基线内
+  const int base_x0 = 48, base_x1 = 212;
+  const int base_y = single_page ? 222 : 220;
+  const int x0 = 51, x1 = 209, y_top = single_page ? 184 : 192, y_bot = base_y - 8;
   const int tick_x[4] = {62, 107, 153, 198};
   const int hx[4] = {58, 87, 133, 166};
-  const int hy = 221;
+  const int hy = base_y + 3;
 #else
   const int hdr_y = single_page ? 142 : 153;
-  graphics_draw_text(ctx, left, f14b, GRect(8, hdr_y, 72, 16),
-                     GTextOverflowModeFill, GTextAlignmentLeft, NULL);
-  graphics_draw_text(ctx, right, f14b, GRect(80, hdr_y, 112, 16),
-                     GTextOverflowModeFill, GTextAlignmentRight, NULL);
-  const int x0 = 8, x1 = 192, y_top = single_page ? 163 : 175, y_bot = 205;
-  const int base_x0 = 8, base_x1 = 192, base_y = 211;
+  draw_num_deg(ctx, f14b, left, 8, hdr_y, 16);
+  graphics_context_set_text_color(ctx, fg_color());
+  draw_trend_hl_header(ctx, f14b, disp_max, disp_min, 192, hdr_y);
+  // 谷底留出 8px 最低填充带（y_bot = base_y - 8）；曲线区左右内缩 3px 让首尾 r=3px 圆点齐平在基线内
+  const int base_x0 = 8, base_x1 = 192;
+  const int base_y = single_page ? 207 : 203;
+  const int x0 = 11, x1 = 189, y_top = single_page ? 162 : 172, y_bot = base_y - 8;
   const int tick_x[4] = {8, 69, 131, 192};
   const int hx[4] = {8, 49, 111, 156};
-  const int hy = 212;
+  const int hy = base_y + 3;
 #endif
 
   // Optional area fill under the trend polyline down to the baseline, drawn
@@ -1320,49 +1543,99 @@ static void draw_page_trend(GContext *ctx, time_t now, struct tm *t, bool single
     pts_y[i] = range == 0 ? (y_top + y_bot) / 2
                           : y_bot - (tr[i] - tmin) * (y_bot - y_top) / range;
   }
+  // 每段所属温度梯度档（0..4）：按窗口内温度相对位置分五档蓝→青。
+  // 温差小也在蓝到青五档内柔和变化，绝不会到红；去黑线（不画 halo 黑描边、不画黑分隔线）。
+  // 按绝对温度定色段：窗口绝对温度在全局色带上锚定起点 s，窗口内细拆这 5 个相邻色 (pal5[0..4])。
+  // 每列按其在窗口内的温度位置分进 0..4 细档（小温差的常温窗口也拿满 5 个相邻色，绝不跑红或紫）。
+  GColor pal5[5];
+  const int s0 = trend_abs_window_start(tmin, tmax);
+  for (int k = 0; k < 5; k++) pal5[k] = trend_ramp_color(s0 + k);
+  const int yspan = (y_bot - y_top > 0) ? (y_bot - y_top) : 1;
+
+  // 方案 F：在填充与折线后方画极稀疏的 H/L 水平虚线参考线（2px 亮 / 4px 空，严格 Pebble DarkGray）
+  if (range > 0) {
+    graphics_context_set_fill_color(ctx, GColorDarkGray);
+    for (int x = base_x0; x <= base_x1; x += 6) {
+      int dw = (x + 1 <= base_x1) ? 2 : 1;
+      graphics_fill_rect(ctx, GRect(x, y_top, dw, 1), 0, GCornerNone);
+      graphics_fill_rect(ctx, GRect(x, y_bot, dw, 1), 0, GCornerNone);
+    }
+    graphics_context_set_fill_color(ctx, fg_color());
+  }
+
   if (s_color_accents) {
-    graphics_context_set_fill_color(ctx, trend_fill_color());
+    // 阶梯面积：按温度梯度五档蓝到青连续填充，无黑色分隔线
     for (int i = 0; i < rem - 1; i++) {
       int xa = pts_x[i], ya = pts_y[i];
       int xb = pts_x[i + 1], yb = pts_y[i + 1];
       int dx = xb - xa;
       int x_end = (i == rem - 2) ? xb : (xb - 1);
+      int cur_col = -1;
       for (int x = xa; x <= x_end; x++) {
         int y = ya;
         if (dx > 0) {
           int num = (yb - ya) * (x - xa);
           y = ya + (num >= 0 ? (num + dx / 2) / dx : (num - dx / 2) / dx);
         }
+        // 每根竖列按自身曲线高度所属温度梯度着色，形成真正的蓝→青五档阶梯渐变
+        int lv = ((y_bot - y) * 5) / (yspan + 1);
+        lv = lv < 0 ? 0 : (lv > 4 ? 4 : lv);
+        if (lv != cur_col) {
+          graphics_context_set_fill_color(ctx, pal5[lv]);
+          graphics_context_set_stroke_color(ctx, pal5[lv]);
+          cur_col = lv;
+        }
         if (y < base_y) {
-          graphics_fill_rect(ctx, GRect(x, y, 1, base_y - y), 0, GCornerNone);
+          // 方案 D：上半段(0..36%)实心、中段(36..72%)50%棋盘格、下段(72..100%)稀疏点阵渐隐到底色
+          int col_h = base_y - y;
+          int y_mid1 = y + (col_h * 36) / 100;
+          int y_mid2 = y + (col_h * 72) / 100;
+          if (y_mid1 > y) {
+            graphics_fill_rect(ctx, GRect(x, y, 1, y_mid1 - y), 0, GCornerNone);
+          }
+          for (int yy = y_mid1; yy < y_mid2; yy++) {
+            if (((x + yy) & 1) == 0) {
+              graphics_draw_pixel(ctx, GPoint(x, yy));
+            }
+          }
+          for (int yy = y_mid2; yy < base_y; yy++) {
+            if (((x + yy) & 3) == 0 && (x & 1) == 0) {
+              graphics_draw_pixel(ctx, GPoint(x, yy));
+            }
+          }
         }
       }
     }
-    graphics_context_set_fill_color(ctx, fg_color());
+    // 方案 A：直接在彩色区块顶缘画 2px 前景色实线（无底色切槽），干净利落
+    graphics_context_set_stroke_color(ctx, fg_color());
+    graphics_context_set_stroke_width(ctx, 2);
+    for (int i = 0; i < rem - 1; i++) {
+      graphics_draw_line(ctx, GPoint(pts_x[i], pts_y[i]),
+                         GPoint(pts_x[i + 1], pts_y[i + 1]));
+    }
+    graphics_context_set_stroke_width(ctx, 1);
+  } else {
+    graphics_context_set_stroke_color(ctx, fg_color());
+    graphics_context_set_stroke_width(ctx, 3);
+    for (int i = 0; i < rem - 1; i++) {
+      graphics_draw_line(ctx, GPoint(pts_x[i], pts_y[i]),
+                         GPoint(pts_x[i + 1], pts_y[i + 1]));
+    }
+    graphics_context_set_stroke_width(ctx, 1);
   }
-
-  // Clean solid 3 px polyline with subtle peak/trough nodes.
-  graphics_context_set_stroke_width(ctx, 3);
-  for (int i = 0; i < rem - 1; i++) {
-    graphics_draw_line(ctx, GPoint(pts_x[i], pts_y[i]),
-                       GPoint(pts_x[i + 1], pts_y[i + 1]));
+  // 恢复最高/最低圆点（彩色区块与黑白折线都保留）：4px 底色外圈 + 3px 前景圆点，区块上清晰可读
+  graphics_context_set_fill_color(ctx, bg_color());
+  graphics_fill_circle(ctx, GPoint(pts_x[max_i], pts_y[max_i]), 4);
+  if (min_i != max_i) {
+    graphics_fill_circle(ctx, GPoint(pts_x[min_i], pts_y[min_i]), 4);
   }
-  graphics_context_set_stroke_width(ctx, 1);
-  if (s_color_accents) {
-    graphics_context_set_fill_color(
-        ctx, s_style == 1 ? GColorDarkCandyAppleRed : GColorOrange);
-  }
+  graphics_context_set_fill_color(ctx, fg_color());
   graphics_fill_circle(ctx, GPoint(pts_x[max_i], pts_y[max_i]), 3);
   if (min_i != max_i) {
-    if (s_color_accents) {
-      GColor min_col = (s_style == 1) ? fg_color() : GColorVividCerulean;
-      graphics_context_set_fill_color(ctx, min_col);
-    }
     graphics_fill_circle(ctx, GPoint(pts_x[min_i], pts_y[min_i]), 3);
   }
-  if (s_color_accents) {
-    graphics_context_set_fill_color(ctx, fg_color());
-  }
+  graphics_context_set_fill_color(ctx, fg_color());
+  graphics_context_set_stroke_color(ctx, fg_color());
 
   // Baseline + adaptive clock-hour ticks + dedicated bottom axis
   // (deduplicates ticks when remaining span_h < 3).
@@ -1478,7 +1751,7 @@ static void draw_page_fit(GContext *ctx, time_t now, bool single_page) {
   const int bar_h = single_page ? 8 : 6;
 #ifdef PBL_ROUND
   if (s_show_alarm) {
-    draw_pixmap(ctx, FOOT_MAP, FOOT_ROWS, 38, 177 + fy, 1, 1);
+    draw_foot_icon(ctx, 38, 177 + fy);
     graphics_draw_text(ctx, sbuf, fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD),
                        GRect(57, 171 + fy, 74, 22), GTextOverflowModeFill,
                        GTextAlignmentLeft, NULL);
@@ -1506,7 +1779,7 @@ static void draw_page_fit(GContext *ctx, time_t now, bool single_page) {
                        GRect(64, 233 + fy + (bar_h - 6), 132, 16), GTextOverflowModeFill,
                        GTextAlignmentCenter, NULL);
   } else {
-    draw_pixmap(ctx, FOOT_MAP, FOOT_ROWS, 38, 178 + fy, 1, 1);
+    draw_foot_icon(ctx, 38, 178 + fy);
     graphics_draw_text(ctx, sbuf, fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD),
                        GRect(57, 172 + fy, 74, 22), GTextOverflowModeFill,
                        GTextAlignmentLeft, NULL);
@@ -1523,7 +1796,7 @@ static void draw_page_fit(GContext *ctx, time_t now, bool single_page) {
   }
 #else
   if (s_show_alarm) {
-    draw_pixmap(ctx, FOOT_MAP, FOOT_ROWS, 6, 155 + fy, 1, 1);
+    draw_foot_icon(ctx, 6, 155 + fy);
     graphics_draw_text(ctx, sbuf, fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD),
                        GRect(25, 149 + fy, 74, 22), GTextOverflowModeFill,
                        GTextAlignmentLeft, NULL);
@@ -1550,7 +1823,7 @@ static void draw_page_fit(GContext *ctx, time_t now, bool single_page) {
     y_label = 197 + fy + (bar_h - 6);
     y_val = 210 + fy + (bar_h - 6);
   } else {
-    draw_pixmap(ctx, FOOT_MAP, FOOT_ROWS, 6, 158 + fy, 1, 1);
+    draw_foot_icon(ctx, 6, 158 + fy);
     graphics_draw_text(ctx, sbuf, fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD),
                        GRect(25, 152 + fy, 74, 22), GTextOverflowModeFill,
                        GTextAlignmentLeft, NULL);
@@ -1571,7 +1844,7 @@ static void draw_page_fit(GContext *ctx, time_t now, bool single_page) {
   }
 #endif
 
-  char dist_str[16], kcal_str[16], sleep_str[16], hrv_str[16];
+  char dist_str[16], kcal_str[16], sleep_str[16], bpm_str[16];
   if (metric_available(HealthMetricWalkedDistanceMeters, today, now)) {
     int meters = (int)health_service_sum(HealthMetricWalkedDistanceMeters, today, now);
     if (meters >= 1000) {
@@ -1605,17 +1878,18 @@ static void draw_page_fit(GContext *ctx, time_t now, bool single_page) {
     snprintf(sleep_str, sizeof(sleep_str), "--");
   }
 
-  uint16_t hrv_ms = health_service_peek_hrv_ppi_ms();
-  if (hrv_ms > 0) {
-    snprintf(hrv_str, sizeof(hrv_str), "%dms", (int)hrv_ms);
+  // HRV removed (v0.9.38 drop-HRV): replace 4th cell with live heart rate (BPM).
+  int hr_now = current_hr_bpm(now);
+  if (hr_now > 0) {
+    snprintf(bpm_str, sizeof(bpm_str), "%d", hr_now);
   } else {
-    snprintf(hrv_str, sizeof(hrv_str), "--");
+    snprintf(bpm_str, sizeof(bpm_str), "--");
   }
 
   draw_4col_cell(ctx, 0, y_label, y_val, "DIST", dist_str);
   draw_4col_cell(ctx, 1, y_label, y_val, "KCAL", kcal_str);
   draw_4col_cell(ctx, 2, y_label, y_val, "SLEEP", sleep_str);
-  draw_4col_cell(ctx, 3, y_label, y_val, "HRV", hrv_str);
+  draw_4col_cell(ctx, 3, y_label, y_val, "BPM", bpm_str);
 }
 
 // Suunto Core 12-hour AM/PM badge: 1-dot-thick dot-matrix (3x6 + 1 gap + 5x6 = 9x6)
@@ -1667,7 +1941,48 @@ static void draw_ampm_badge(GContext *ctx, bool is_pm, int x, int y) {
   draw_ampm_pixmap(ctx, GLYPH_M, x + 4 * AMPM_PITCH, y);
 }
 
+// Generic complication page in Suunto bottom deck: hero preferred value + hairline + up to 3
+// detail rows. Tab strip shows plugin name as page title; in single-page mode draw title header.
+static void draw_page_plugin(GContext *ctx, bool single_page) {
+  GFont f14 = fonts_get_system_font(FONT_KEY_GOTHIC_14);
+  GFont f14b = fonts_get_system_font(FONT_KEY_GOTHIC_14_BOLD);
+  GFont f18b = fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD);
+  graphics_context_set_text_color(ctx, fg_color());
+
+  int hero_y, div_y, row_y[3], title_y = -1;
+  if (!single_page) {
+#ifdef PBL_ROUND
+    hero_y = 170; div_y = 192; row_y[0] = 195; row_y[1] = 210; row_y[2] = 224;
+#else
+    hero_y = 153; div_y = 178; row_y[0] = 180; row_y[1] = 195; row_y[2] = 210;
+#endif
+  } else {
+#ifdef PBL_ROUND
+    title_y = 162; hero_y = 179; div_y = 200; row_y[0] = 203; row_y[1] = 217; row_y[2] = 230;
+#else
+    title_y = 140; hero_y = 158; div_y = 181; row_y[0] = 184; row_y[1] = 199; row_y[2] = 212;
+#endif
+  }
+  if (title_y >= 0) {
+    graphics_draw_text(ctx, s_plugin_title, f14b,
+                       GRect(12, title_y, PBL_DISPLAY_WIDTH - 24, 16),
+                       GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+  }
+  graphics_draw_text(ctx, s_plugin_lines[0], f18b,
+                     GRect(8, hero_y, PBL_DISPLAY_WIDTH - 16, 22),
+                     GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+  int dx0 = single_page ? 24 : 16, dx1 = PBL_DISPLAY_WIDTH - (single_page ? 24 : 16);
+  graphics_draw_line(ctx, GPoint(dx0, div_y), GPoint(dx1, div_y));
+  for (int i = 0; i < 3; i++) {
+    if (!s_plugin_lines[i + 1][0]) continue;
+    graphics_draw_text(ctx, s_plugin_lines[i + 1], f14,
+                       GRect(6, row_y[i], PBL_DISPLAY_WIDTH - 12, 16),
+                       GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+  }
+}
+
 static void canvas_update(Layer *layer, GContext *ctx) {
+  telemetry_render_begin();
   GRect bounds = layer_get_bounds(layer);
   GColor fg = fg_color();
   graphics_context_set_fill_color(ctx, bg_color());
@@ -1848,6 +2163,7 @@ static void canvas_update(Layer *layer, GContext *ctx) {
       intro_postprocess(ctx, s_intro_anim,
                         s_intro_state == INTRO_STATE_RUNNING ? s_intro_prog : 0);
     }
+    telemetry_render_end();
     return;
   }
 
@@ -1867,10 +2183,16 @@ static void canvas_update(Layer *layer, GContext *ctx) {
                             s_active_pages[1] == PAGE_WEATHER &&
                             s_active_pages[2] == PAGE_TREND &&
                             s_active_pages[3] == PAGE_FIT);
+    char fit_labels[PAGE_COUNT][16];
     int bws[PAGE_COUNT];
+    int plugin_idx = -1;
     int sum_w = 0;
     for (int i = 0; i < s_active_n; i++) {
-      bws[i] = text_width(PAGE_LABELS[s_active_pages[i]], band_font) + 8;
+      int p = s_active_pages[i];
+      snprintf(fit_labels[i], sizeof(fit_labels[i]), "%s",
+               (p == PAGE_PLUGIN) ? s_plugin_title : PAGE_LABELS[p]);
+      if (p == PAGE_PLUGIN) plugin_idx = i;
+      bws[i] = text_width(fit_labels[i], band_font) + 8;
       sum_w += bws[i];
     }
     int gap = 0;
@@ -1879,13 +2201,22 @@ static void canvas_update(Layer *layer, GContext *ctx) {
       if (gap < 2) gap = 2;
       if (s_active_n < PAGE_COUNT && gap > 22) gap = 22;
     }
+    // Fit plugin tab title inside usable_w by shortening its drawn copy only.
+    while (plugin_idx >= 0 && (sum_w + gap * (s_active_n - 1)) > usable_w) {
+      size_t len = strlen(fit_labels[plugin_idx]);
+      if (len <= 3) break;
+      fit_labels[plugin_idx][len - 1] = '\0';
+      bws[plugin_idx] = text_width(fit_labels[plugin_idx], band_font) + 8;
+      sum_w = 0;
+      for (int j = 0; j < s_active_n; j++) sum_w += bws[j];
+    }
     int total_strip_w = sum_w + gap * (s_active_n - 1);
     int cur_x = (bounds.size.w - total_strip_w) / 2;
     for (int i = 0; i < s_active_n; i++) {
       int p = s_active_pages[i];
       int bw = bws[i];
       int bx = is_default_band ? (default_centers[i] - bw / 2) : cur_x;
-      graphics_draw_text(ctx, PAGE_LABELS[p], band_font,
+      graphics_draw_text(ctx, fit_labels[i], band_font,
                          GRect(bx, band_y, bw, 18),
                          GTextOverflowModeFill, GTextAlignmentCenter, NULL);
       if (p == s_page) {
@@ -1913,12 +2244,16 @@ static void canvas_update(Layer *layer, GContext *ctx) {
     draw_page_trend(ctx, now, t, single_page);
   } else if (s_page == PAGE_FIT) {
     draw_page_fit(ctx, now, single_page);
+  } else if (s_page == PAGE_PLUGIN) {
+    draw_page_plugin(ctx, single_page);
   }
 
   if (intro_active) {
     intro_postprocess(ctx, s_intro_anim,
                       s_intro_state == INTRO_STATE_RUNNING ? s_intro_prog : 0);
   }
+  s_last_drawn_hr_bpm = current_hr_bpm(now);
+  telemetry_render_end();
 }
 
 static void rebuild_active_pages(void) {
@@ -1926,7 +2261,7 @@ static void rebuild_active_pages(void) {
   uint8_t seen = 0;
   for (int i = 0; i < PAGE_COUNT; i++) {
     int p = s_page_slots[i];
-    if (p >= 0 && p < PAGE_COUNT && !(seen & (1 << p))) {
+    if (p >= 0 && (p < PAGE_COUNT || p == PAGE_PLUGIN) && !(seen & (1 << p))) {
       s_active_pages[n++] = p;
       seen |= (uint8_t)(1 << p);
     }
@@ -2095,13 +2430,27 @@ static double vec_cos_angle(int32_t ax, int32_t ay, int32_t az,
   return dot / sqrt(da * db);
 }
 
+static uint64_t bezel_now_ms(void);
+
 // Verified bezel tap: keep the original debounce (350 ms) and page-switch order.
-static void bezel_tap_verified(uint32_t now_ms) {
-  if (s_has_tap && (uint32_t)(now_ms - s_last_tap_ms) < 350) return;
+static bool bezel_tap_verified(uint32_t now_ms) {
+  // Raise-window gate (v0.9.38): outside the RTW raise window a tap never
+  // switches pages -- kills walk/desk/car false triggers and their burn.
+  if (!tap_window_open()) {
+    APP_LOG(APP_LOG_LEVEL_INFO, "tapwin: tap rejected (window closed)");
+    return false;
+  }
+  if (s_has_tap && (uint32_t)(now_ms - s_last_tap_ms) < 350) return false;
+  APP_LOG(APP_LOG_LEVEL_INFO, "tapwin: tap verified -> page switch");
+  telemetry_add(TEL_VERIFIED_TAP_EVENTS, 1);
   s_last_tap_ms = now_ms;
   s_has_tap = true;
+  // Full 64-bit epoch ms (now_ms param is uint32-truncated for debounce math;
+  // storing it directly into 64-bit s_last_motion_ms caused instant down-rate).
+  s_last_motion_ms = bezel_now_ms();
   mark_user_interaction();   // page switch = user interaction (lower-off guard)
   advance_page();
+  return true;
 }
 
 static uint64_t bezel_now_ms(void) {
@@ -2222,6 +2571,7 @@ static void mark_user_interaction(void) {
 // (Detection, cooldown, VIEWING latch and hysteresis all live in rtw_path.c.)
 static bool try_fire_smart_light(void) {
   if (s_quiet_time && quiet_time_is_active()) {
+    telemetry_add(TEL_RTW_QT_BLOCKED, 1);
     APP_LOG(APP_LOG_LEVEL_INFO, "raise: blocked by QT gate (respect=%d qt_active=%d)",
             (int)s_quiet_time, (int)quiet_time_is_active());
     return false;
@@ -2230,11 +2580,12 @@ static bool try_fire_smart_light(void) {
   s_light_owned = true;
   s_light_owned_ms = s_rtw_clock_ms;
   light_enable_interaction();
+  telemetry_add(TEL_RTW_LIGHT_FIRED, 1);
   APP_LOG(APP_LOG_LEVEL_INFO, "raise: light fired (RTW)");
   return true;
 }
 
-// Refresh Path R's nighttime LYING_VIEW box from the local clock.
+// Posture-only 20:00-08:00 LYING_VIEW box (helps lying wrist-raise, NOT a silence gate).
 // Only enabled in With Lying mode (Stand/Sit keeps it off by definition).
 static void rtw_update_lying(void) {
   time_t now = time(NULL);
@@ -2245,53 +2596,98 @@ static void rtw_update_lying(void) {
   rtw_detector_set_lying_view(&s_rtw, night);
 }
 
+static void accel_calm_track(int16_t x, int16_t y, int16_t z) {
+  if (!s_calm_g_valid) {
+    s_calm_gx = x; s_calm_gy = y; s_calm_gz = z;
+    s_calm_g_valid = true;
+  } else {
+    s_calm_gx += (int32_t)((x - s_calm_gx) / 4);
+    s_calm_gy += (int32_t)((y - s_calm_gy) / 4);
+    s_calm_gz += (int32_t)((z - s_calm_gz) / 4);
+  }
+}
+
 static void accel_data_handler(AccelData *data, uint32_t num_samples) {
   if (!data || num_samples == 0) return;
+  telemetry_add(TEL_ACCEL_CALLBACKS, 1);
+  telemetry_add(TEL_ACCEL_SAMPLES, num_samples);
   uint64_t batch_end_ms = bezel_now_ms();
+  uint64_t step_ms = (s_accel_mode == ACCEL_MODE_LOW) ? 100ULL : ACCEL_SAMPLE_INTERVAL_MS;
   for (uint32_t i = 0; i < num_samples; i++) {
     if (data[i].did_vibrate) {
       // Ignore watch vibration so notifications never false-trigger.
       s_accel_has_prev = false;
       s_accel_has_prev2 = false;
       bezel_reset_state();
+      if (s_accel_mode == ACCEL_MODE_BOOST) s_boost_acc.vibrated = true;
       rtw_detector_on_vibrate(&s_rtw, s_rtw_clock_ms);
       continue;
     }
     int16_t x = data[i].x;
     int16_t y = data[i].y;
     int16_t z = data[i].z;
-    uint64_t offset_ms = (uint64_t)(num_samples - 1 - i) * 20ULL;
+    uint64_t offset_ms = (uint64_t)(num_samples - 1 - i) * step_ms;
     uint64_t sample64 = (batch_end_ms > offset_ms) ? batch_end_ms - offset_ms : batch_end_ms;
     uint32_t sample_ms = (uint32_t)sample64;
 
+    int jerk = 0, max_d1 = 0;
     if (s_accel_has_prev) {
       int dx = abs((int)x - (int)s_prev_x);
       int dy = abs((int)y - (int)s_prev_y);
       int dz = abs((int)z - (int)s_prev_z);
-      int jerk = dx + dy + dz;
+      jerk = dx + dy + dz;
+      max_d1 = dx;
+      if (dy > max_d1) max_d1 = dy;
+      if (dz > max_d1) max_d1 = dz;
+    }
 
-      if (s_cand.active) {
-        step_bezel_candidate(x, y, z, jerk, sample_ms);
-      } else {
-        int max_d1 = dx;
-        if (dy > max_d1) max_d1 = dy;
-        if (dz > max_d1) max_d1 = dz;
-        bool hit = (jerk >= BEZEL_JERK1_THRESH) || (max_d1 >= BEZEL_AXIS_THRESH);
-        if (!hit && s_accel_has_prev2) {
-          int jerk2 = abs((int)x - (int)s_prev2_x) +
-                      abs((int)y - (int)s_prev2_y) +
-                      abs((int)z - (int)s_prev2_z);
-          if (jerk2 >= BEZEL_JERK2_THRESH && jerk >= BEZEL_JERK2_MIN1) hit = true;
+    if (s_accel_mode == ACCEL_MODE_LOW) {
+      if (!s_accel_has_prev || jerk < TB_MOTION_WAKE_JERK_MG) {
+        accel_calm_track(x, y, z);
+      }
+      if (s_accel_has_prev) {
+        TbLowClass cls = tb_classify_low(jerk, max_d1, s_tap_mode != TAP_OFF);
+        if (cls == TB_LOW_SHOCK) {
+          // B: suspected shock -> short full-rate confirm (deferred 10 ms).
+          request_accel_mode(ACCEL_MODE_BOOST);
+          return;  // rest of this LOW batch is stale pre-boost samples
         }
-        if (hit) arm_bezel_candidate(false);
+        if (cls == TB_LOW_MOTION) {
+          // A: real motion out of LOW -> 25 Hz at once (deferred 10 ms).
+          s_last_motion_ms = sample64;
+          request_accel_mode(ACCEL_MODE_FULL);
+          return;
+        }
+      }
+    } else {
+      if (jerk >= TB_IDLE_RESET_JERK_MG) s_last_motion_ms = sample64;
+      if (!s_accel_has_prev || jerk < TB_MOTION_WAKE_JERK_MG) {
+        accel_calm_track(x, y, z);
+      }
+      if (s_accel_mode == ACCEL_MODE_FULL && s_accel_has_prev && tap_window_open()) {
+        if (s_cand.active) {
+          step_bezel_candidate(x, y, z, jerk, sample_ms);
+        } else {
+          bool hit = (jerk >= BEZEL_JERK1_THRESH) || (max_d1 >= BEZEL_AXIS_THRESH);
+          if (!hit && s_accel_has_prev2) {
+            int jerk2 = abs((int)x - (int)s_prev2_x) +
+                        abs((int)y - (int)s_prev2_y) +
+                        abs((int)z - (int)s_prev2_z);
+            if (jerk2 >= BEZEL_JERK2_THRESH && jerk >= BEZEL_JERK2_MIN1) hit = true;
+          }
+          if (hit) arm_bezel_candidate(false);
+        }
+      } else if (s_accel_mode == ACCEL_MODE_BOOST) {
+        int rel_ms = (sample64 >= s_boost_start_ms) ? (int)(sample64 - s_boost_start_ms) : -1;
+        tb_boost_acc_sample(&s_boost_acc, rel_ms, x, y, z, jerk);
       }
     }
 
     // v0.9.30 Smart Raise Light: Path R is the SOLE engine (RTW rev 15
-    // state machine @ 25 Hz via 2:1 decimation of the 50 Hz stream).
-    if (s_smart_light) {
-      s_rtw_decim ^= 1;
-      if (s_rtw_decim == 0) {
+    // state machine @ 25 Hz). Feed runs in FULL and BOOST (true 25 Hz) and
+    // pauses only in LOW; motion out of LOW resumes within <=~0.5 s + 10 ms.
+    if (s_smart_light && s_accel_mode != ACCEL_MODE_LOW) {
+      {
         s_rtw_clock_ms += RTW_SAMPLE_INTERVAL_MS;
         if (!s_lower_off_timer && s_light_owned &&
             s_rtw_clock_ms > s_light_owned_ms + (uint64_t)RTW_INTERACTION_RELEASE_MS) {
@@ -2300,16 +2696,26 @@ static void accel_data_handler(AccelData *data, uint32_t num_samples) {
           rtw_detector_release_view(&s_rtw);
         }
         RtwEvent rtw_ev = rtw_detector_update(&s_rtw, x, y, z, s_rtw_clock_ms, false);
+        tap_window_note_rtw(rtw_ev, s_rtw.state);
+        // State transitions / RTW events only (cheap); per-sample values and
+        // block-reason chatter stay out of logs.
+        if (s_rtw.state != s_rtw_dbg_prev_state || rtw_ev != RTW_EVENT_NONE) {
+          APP_LOG(APP_LOG_LEVEL_INFO, "rtw: %s->%s ev=%d",
+                  rtw_state_name(s_rtw_dbg_prev_state), rtw_state_name(s_rtw.state), (int)rtw_ev);
+          s_rtw_dbg_prev_state = s_rtw.state;
+        }
         // delayed lower-off pending but wrist returned to view: keep light on
         if (s_lower_off_timer && rtw_detector_in_view(&s_rtw)) {
           cancel_lower_off_timer();
           rtw_detector_enter_viewing(&s_rtw, s_rtw_clock_ms);
         }
         if (rtw_ev == RTW_EVENT_RAISE) {
+          telemetry_add(TEL_RTW_RAISE_EVENTS, 1);
           if (!try_fire_smart_light()) {
             rtw_detector_release_view(&s_rtw);
           }
         } else if (rtw_ev == RTW_EVENT_LOWERED) {
+          telemetry_add(TEL_RTW_LOWER_EVENTS, 1);
           if (s_rtw.lowered_fully) {
             uint64_t age_ms = s_light_owned
                 ? (s_rtw_clock_ms - s_light_owned_ms) : 99999ULL;
@@ -2350,75 +2756,397 @@ static void accel_data_handler(AccelData *data, uint32_t num_samples) {
     s_prev_z = z;
     s_accel_has_prev = true;
   }
+  // A: idle down-rate — 10 s of relaxed stillness (micro-jerk <90 mg tolerated;
+  // was 20 s before 2026-12-25 徐拍板), nobody viewing/owning light, and no
+  // candidate mid-check -> 10 Hz, 5-sample batch (500 ms wakeup). Deferred
+  // 10 ms so sensor is never reconfigured inside its own data callback.
+  // Stream never unsubscribes.
+  if (s_accel_mode == ACCEL_MODE_FULL && !s_rate_timer && s_last_motion_ms != 0) {
+    uint64_t now64 = bezel_now_ms();
+    if (now64 > s_last_motion_ms + TB_IDLE_DOWNRATE_MS &&
+        !s_light_owned && !rtw_detector_in_view(&s_rtw) && !s_cand.active) {
+      request_accel_mode(ACCEL_MODE_LOW);
+    }
+  }
 }
 
-// Hardware tap interrupt: catches ultra-brief (<20 ms) knocks, but arms the
-// same waveform/angle verifier so wrist-raise HW interrupts can't sneak in.
-static void tap_handler(AccelAxisType axis, int32_t direction) {
-  if (s_tap_mode == TAP_OFF) return;
-  (void)axis;
-  (void)direction;
-  arm_bezel_candidate(true);
+static void cancel_accel_timers(void) {
+  if (s_rate_timer) { app_timer_cancel(s_rate_timer); s_rate_timer = NULL; }
+  if (s_boost_timer) { app_timer_cancel(s_boost_timer); s_boost_timer = NULL; }
+  s_accel_target_mode = ACCEL_MODE_FULL;
 }
 
-static void apply_tap_settings(void) {
-  s_has_tap = false;
-  bool want_data = (s_tap_mode != TAP_OFF) || s_smart_light;
-  if (!want_data) {
-    if (s_tap_subscribed) {
-      accel_tap_service_unsubscribe();
-      accel_data_service_unsubscribe();
-      s_tap_subscribed = false;
-      s_hw_tap_subscribed = false;
+static void request_accel_mode(int target_mode) {
+  if (!s_tap_subscribed) return;
+  s_accel_target_mode = target_mode;
+  if (!s_rate_timer) {
+    s_rate_timer = app_timer_register(10, rate_change_cb, NULL);
+    if (!s_rate_timer) s_accel_target_mode = s_accel_mode;  // no timer slot: keep current
+  }
+}
+
+static void rate_change_cb(void *ctx) {
+  (void)ctx;
+  s_rate_timer = NULL;
+  if (!s_tap_subscribed) return;
+  int target = s_accel_target_mode;
+  if (target == s_accel_mode) return;
+
+  if (s_boost_timer) { app_timer_cancel(s_boost_timer); s_boost_timer = NULL; }
+  s_boost_extended = false;
+  AccelSamplingRate rate = (target == ACCEL_MODE_LOW) ? ACCEL_SAMPLING_10HZ : ACCEL_SAMPLING_25HZ;
+  uint32_t batch = (target == ACCEL_MODE_LOW) ? TB_LOW_BATCH :
+                   (target == ACCEL_MODE_BOOST) ? TB_BOOST_BATCH : BEZEL_ACCEL_BATCH_SIZE;
+
+  accel_service_set_sampling_rate(rate);
+  if (batch != s_accel_batch) {
+    if (accel_service_set_samples_per_update(batch) == 0) s_accel_batch = batch;
+  }
+  s_accel_mode = target;
+  s_accel_has_prev = false;  // never mix 100 ms and 40 ms step deltas
+  s_accel_has_prev2 = false;
+  s_cand.active = false;
+  telemetry_set_accel_state(s_tap_subscribed, s_accel_mode == ACCEL_MODE_LOW, false);
+
+  if (target == ACCEL_MODE_LOW) {
+    APP_LOG(APP_LOG_LEVEL_INFO, "battery: rate -> 10Hz batch=%lu mode=low",
+            (unsigned long)s_accel_batch);
+  } else {
+    // Resuming 25 Hz feed after a LOW pause (or moving BOOST -> FULL).
+    rtw_detector_resume(&s_rtw);
+    if (target == ACCEL_MODE_FULL) {
+      s_last_motion_ms = bezel_now_ms();
+      APP_LOG(APP_LOG_LEVEL_INFO, "battery: rate -> 25Hz batch=%lu mode=full",
+              (unsigned long)s_accel_batch);
+    } else {
+      s_boost_start_ms = bezel_now_ms();
+      s_boost_extended = false;
+      tb_boost_acc_init(&s_boost_acc, s_calm_gx, s_calm_gy, s_calm_gz, s_calm_g_valid);
+      s_boost_timer = app_timer_register((uint32_t)TB_BOOST_DURATION_MS, boost_end_cb, NULL);
+      APP_LOG(APP_LOG_LEVEL_INFO, "battery: rate -> 25Hz batch=%lu mode=boost",
+              (unsigned long)s_accel_batch);
+      if (!s_boost_timer) {
+        APP_LOG(APP_LOG_LEVEL_WARNING, "battery: boost timer alloc failed -> full");
+        s_accel_target_mode = ACCEL_MODE_FULL;
+        s_rate_timer = app_timer_register(10, rate_change_cb, NULL);
+      }
+    }
+  }
+}
+
+static void boost_end_cb(void *ctx) {
+  (void)ctx;
+  s_boost_timer = NULL;
+  if (s_accel_mode != ACCEL_MODE_BOOST || !s_tap_subscribed) return;
+  // Batch/queue jitter (observed on QEMU where accel delivery can pause) must not
+  // reject a tap solely because fewer than 3 tail samples arrived yet. Extend once.
+  if (s_boost_acc.tail_cnt < 3 && !s_boost_extended) {
+    s_boost_extended = true;
+    s_boost_timer = app_timer_register(350, boost_end_cb, NULL);
+    APP_LOG(APP_LOG_LEVEL_INFO, "battery: boost extend (tail cnt=%d)", s_boost_acc.tail_cnt);
+    if (s_boost_timer) return;
+    s_boost_timer = NULL;  // alloc failed: fall through to normal verdict now
+  }
+  bool tap_ok = tb_boost_acc_is_tap(&s_boost_acc);
+  bool verified = false;
+  if (tap_ok) verified = bezel_tap_verified((uint32_t)bezel_now_ms());
+  // Outside the raise window a stray shock must not hold the 25 Hz stream;
+  // light ownership / in-view keep FULL regardless (light-off relies on RTW).
+  bool keep_full = ((tap_ok || tb_boost_acc_ongoing_motion(&s_boost_acc)) && tap_window_open()) ||
+                   s_light_owned || rtw_detector_in_view(&s_rtw);
+  int next = keep_full ? ACCEL_MODE_FULL : ACCEL_MODE_LOW;
+  APP_LOG(APP_LOG_LEVEL_INFO,
+          "battery: boost end tap=%d verified=%d tail_jerk=%d cnt=%d next=%s",
+          (int)tap_ok, (int)verified, s_boost_acc.tail_max_jerk, s_boost_acc.tail_cnt,
+          keep_full ? "full" : "low");
+  request_accel_mode(next);
+}
+
+// Raise-window helpers (v0.9.38). RTW off => window always open.
+static bool tap_window_open(void) {
+  return !s_smart_light || s_tap_window_open;
+}
+
+static void tap_window_grace_cb(void *ctx) {
+  (void)ctx;
+  s_tap_window_grace_timer = NULL;
+  if (s_tap_window_cap_timer) { app_timer_cancel(s_tap_window_cap_timer); s_tap_window_cap_timer = NULL; }
+  s_tap_window_open = false;
+  APP_LOG(APP_LOG_LEVEL_INFO, "tapwin: closed (lowered+2s grace)");
+}
+
+static void tap_window_cap_cb(void *ctx) {
+  (void)ctx;
+  s_tap_window_cap_timer = NULL;
+  s_tap_window_open = false;
+  s_tap_window_capped = true;   // reopens only on a fresh RAISE event
+  s_tap_window_saw_lowered = false;
+  APP_LOG(APP_LOG_LEVEL_INFO, "tapwin: closed (15s cap)");
+}
+
+static void tap_window_reset(void) {
+  if (s_tap_window_grace_timer) { app_timer_cancel(s_tap_window_grace_timer); s_tap_window_grace_timer = NULL; }
+  if (s_tap_window_cap_timer) { app_timer_cancel(s_tap_window_cap_timer); s_tap_window_cap_timer = NULL; }
+  s_tap_window_open = true;
+  s_tap_window_capped = false;
+  s_tap_window_saw_lowered = false;
+  // Bound the initial open window too: it closes after 15 s unless a raise happens.
+  if (s_smart_light && s_tap_mode != TAP_OFF) {
+    s_tap_window_cap_timer = app_timer_register(TAP_WINDOW_CAP_MS, tap_window_cap_cb, NULL);
+  }
+}
+
+static void tap_window_note_rtw(RtwEvent ev, RtwState state) {
+  if (!s_smart_light || s_tap_mode == TAP_OFF) return;
+  if (ev == RTW_EVENT_RAISE) s_tap_window_capped = false;
+  if (ev == RTW_EVENT_LOWERED) {
+    s_tap_window_saw_lowered = true;
+    if (s_tap_window_open && !s_tap_window_grace_timer) {
+      s_tap_window_grace_timer = app_timer_register(TAP_WINDOW_GRACE_MS, tap_window_grace_cb, NULL);
+      if (!s_tap_window_grace_timer) s_tap_window_open = false;  // no slot: close now
     }
     return;
   }
-  if (!s_tap_subscribed) {
+  if (s_tap_window_capped) {
+    // After a cap close, only a genuinely new raise (full lower first) reopens
+    // the window -- otherwise a wrist parked in the view box revives it forever.
+    if (state == RTW_WAIT_LOWERED) { s_tap_window_saw_lowered = true; return; }
+    if (!s_tap_window_saw_lowered) return;
+    s_tap_window_capped = false;
+  }
+  if (state == RTW_ROTATING || state == RTW_CONFIRMING_VIEW || state == RTW_VIEWING) {
+    // ARMED is the idle post-lower state, NOT raise-in-progress; opening on it
+    // would cancel the LOWERED grace instantly (12:12 QEMU evidence).
+    if (s_tap_window_grace_timer) { app_timer_cancel(s_tap_window_grace_timer); s_tap_window_grace_timer = NULL; }
+    if (!s_tap_window_open) {
+      s_tap_window_open = true;
+      s_tap_window_cap_timer = app_timer_register(TAP_WINDOW_CAP_MS, tap_window_cap_cb, NULL);
+      APP_LOG(APP_LOG_LEVEL_INFO, "tapwin: open");
+    }
+  }
+}
+
+// Hardware tap interrupt: in LOW it is an instant suspected-tap trigger for a
+// short boost; in FULL it arms the existing waveform/angle verifier unchanged.
+static void tap_handler(AccelAxisType axis, int32_t direction) {
+  telemetry_add(TEL_HW_TAP_EVENTS, 1);
+  (void)axis;
+  (void)direction;
+  if (s_tap_mode == TAP_OFF) return;
+  if (!tap_window_open()) {
+    APP_LOG(APP_LOG_LEVEL_INFO, "tapwin: hw tap dropped (window closed)");
+    return;
+  }
+  if (s_accel_mode == ACCEL_MODE_LOW) {
+    request_accel_mode(ACCEL_MODE_BOOST);
+    return;
+  }
+  if (s_accel_mode == ACCEL_MODE_FULL) arm_bezel_candidate(true);
+}
+
+// Single re-entry point for accel stream + HW tap state (24 h operation).
+// Data stream wanted whenever any accel feature is on (no night gate; idle
+// down-rate only reduces sampling rate, never drops the stream).
+static void apply_tap_settings(void) {
+  s_has_tap = false;
+  tap_window_reset();
+  bool features_on = (s_tap_mode != TAP_OFF) || s_smart_light;
+  bool want_data = features_on;
+  if (!want_data) {
+    cancel_accel_timers();
+    if (s_tap_subscribed) {
+      accel_data_service_unsubscribe();
+      s_tap_subscribed = false;
+    }
+    s_accel_mode = ACCEL_MODE_FULL;
+    s_accel_batch = BEZEL_ACCEL_BATCH_SIZE;
+    s_calm_g_valid = false;
+    if (s_light_owned) execute_lower_off();
+    cancel_lower_off_timer();
+  } else if (!s_tap_subscribed) {
+    cancel_accel_timers();
     bezel_reset_state();
     s_accel_has_prev = false;
     s_accel_has_prev2 = false;
+    s_calm_g_valid = false;
     cancel_lower_off_timer();
     s_light_owned = false;
-    s_rtw_decim = 1;
+    s_accel_mode = ACCEL_MODE_FULL;
+    s_last_motion_ms = bezel_now_ms();
     rtw_detector_resume(&s_rtw);
-    accel_service_set_sampling_rate(ACCEL_SAMPLING_50HZ);
+    accel_service_set_sampling_rate(ACCEL_SAMPLING_25HZ);
     accel_data_service_subscribe(BEZEL_ACCEL_BATCH_SIZE, accel_data_handler);
+    s_accel_batch = BEZEL_ACCEL_BATCH_SIZE;
     s_tap_subscribed = true;
   }
-  // HW tap interrupt only needed for bezel-tap page switching.
-  if (s_tap_mode != TAP_OFF && !s_hw_tap_subscribed) {
+  // HW tap interrupt needed for bezel-tap page switching (active 24 h).
+  bool want_hw_tap = (s_tap_mode != TAP_OFF);
+  if (want_hw_tap && !s_hw_tap_subscribed) {
     accel_tap_service_subscribe(tap_handler);
     s_hw_tap_subscribed = true;
-  } else if (s_tap_mode == TAP_OFF && s_hw_tap_subscribed) {
+  } else if (!want_hw_tap && s_hw_tap_subscribed) {
     accel_tap_service_unsubscribe();
     s_hw_tap_subscribed = false;
   }
+  telemetry_set_accel_state(s_tap_subscribed, s_accel_mode == ACCEL_MODE_LOW, false);
 }
 
-static void request_weather(void) {
-  DictionaryIterator *iter;
-  if (app_message_outbox_begin(&iter) == APP_MSG_OK) {
-    dict_write_uint8(iter, MESSAGE_KEY_TempRequest, 1);
-    app_message_outbox_send();
+// ---------------- Phone-reference chime (16 kHz signed 8-bit mono) ----------------
+// scripts/render-phone-chime.js executes the unchanged Clay WebAudio code and
+// browser-resamples its 48 kHz output to 16 kHz. Resource PCM preserves that
+// waveform/envelope/timing instead of approximating it with C oscillators.
+// Preset vols stay unchanged; common scale is 120 / phone previewGain (0.42).
+#include "chime_presets_gen.h"
+// Load the whole <=7840-byte clip, write once, then close asynchronously.
+// No timer pump and no constant MCU-side synthesis/extra sensor subscriptions.
+static int8_t s_pcm_all[8192];
+static volatile uint32_t s_pcm_sample_count = 0;  // Actual QEMU export length, excluding unused buffer tail.
+static bool s_pcm_active = false;
+static const uint32_t CHIME_PHONE_RESOURCE_IDS[CHIME_COUNT] = {
+  [0] = RESOURCE_ID_CHIME_PHONE_0, [2] = RESOURCE_ID_CHIME_PHONE_2,
+  [4] = RESOURCE_ID_CHIME_PHONE_4, [5] = RESOURCE_ID_CHIME_PHONE_5,
+  [6] = RESOURCE_ID_CHIME_PHONE_6, [7] = RESOURCE_ID_CHIME_PHONE_7,
+  [8] = RESOURCE_ID_CHIME_PHONE_8
+};
+
+static void chime_stop_now(void) {
+  if (s_pcm_active) {
+    speaker_stop();
+    s_pcm_active = false;
   }
+}
+
+static bool chime_play_sound(int sound) {
+  telemetry_add(TEL_CHIME_PLAY_ATTEMPTS, 1);
+  chime_stop_now();
+  if (sound < CHIME_DOUBLE || sound >= CHIME_COUNT) sound = CHIME_DOUBLE;
+  if (sound == CHIME_VIBE || !CHIME_PRESET_SEGS[sound]) {
+    static const uint32_t phone_vibe_ms[] = { 70, 90, 140 };
+    vibes_enqueue_custom_pattern((VibePattern){ .durations = phone_vibe_ms, .num_segments = 3 });
+    APP_LOG(APP_LOG_LEVEL_INFO, "chime: phone vibe 70/90/140ms");
+    return true;
+  }
+  if (speaker_is_muted()) {
+    APP_LOG(APP_LOG_LEVEL_INFO, "chime: speaker muted by system/QT, skip");
+    return false;
+  }
+  uint32_t total_samples = 0;
+  for (uint32_t i = 0; i < CHIME_PRESET_NSEGS[sound]; i++) {
+    total_samples += (uint32_t)(CHIME_PRESET_SEGS[sound][i].ms +
+                                CHIME_PRESET_SEGS[sound][i].gap) * (CHIME_PCM_SR / 1000U);
+  }
+  if (total_samples == 0 || total_samples > sizeof(s_pcm_all)) {
+    APP_LOG(APP_LOG_LEVEL_ERROR, "chime: preset size %lu invalid", (unsigned long)total_samples);
+    return false;
+  }
+  uint64_t synth_start_ms = bezel_now_ms();
+  ResHandle pcm = resource_get_handle(CHIME_PHONE_RESOURCE_IDS[sound]);
+  uint32_t loaded = resource_load(pcm, (uint8_t *)s_pcm_all, total_samples);
+  if (resource_size(pcm) != total_samples || loaded != total_samples) {
+    APP_LOG(APP_LOG_LEVEL_ERROR, "chime: phone PCM resource invalid sound=%d bytes=%lu", sound, (unsigned long)loaded);
+    return false;
+  }
+  s_pcm_sample_count = total_samples;
+  uint64_t synth_end_ms = bezel_now_ms();
+  telemetry_add(TEL_CHIME_PCM_SAMPLES, total_samples);
+  if (synth_end_ms >= synth_start_ms) {
+    telemetry_add(TEL_CHIME_SYNTH_WALL_MS, (uint32_t)(synth_end_ms - synth_start_ms));
+  } else {
+    telemetry_add(TEL_DURATION_UNKNOWN_INTERVALS, 1);
+  }
+  if (!speaker_stream_open(SpeakerPcmFormat_16kHz_8bit, (uint8_t)s_chime_volume)) {
+    // Preserve the ENTIRE phone sample if the native sample-track path works.
+    // Never pretend a first-segment tone is the same double/triple/Ding-Dong.
+    SpeakerSample sample = {
+      .data = s_pcm_all, .num_bytes = total_samples,
+      .format = SpeakerPcmFormat_16kHz_8bit, .base_midi_note = 60, .loop = false
+    };
+    SpeakerNote note = { .midi_note = 60, .duration_ms = total_samples / 16,
+                         .velocity = 127, .reserved = 0 };
+    SpeakerTrack track = { .notes = &note, .num_notes = 1, .sample = &sample };
+    bool played = speaker_play_tracks(&track, 1, (uint8_t)s_chime_volume);
+    s_pcm_active = played;
+    APP_LOG(APP_LOG_LEVEL_WARNING, "chime: PCM open failed, full-sample fallback ok=%d", (int)played);
+    return played;
+  }
+  uint32_t written = speaker_stream_write(s_pcm_all, total_samples);
+  s_pcm_active = (written == total_samples);
+  speaker_stream_close();
+  APP_LOG(APP_LOG_LEVEL_INFO, "chime: pcm one-shot wrote %lu/%lu bytes @16kHz (preclosed)",
+          (unsigned long)written, (unsigned long)total_samples);
+  return written == total_samples;
+}
+
+static void maybe_hourly_chime(void) {
+  telemetry_add(TEL_CHIME_CALLS, 1);
+  if (!s_hourly_chime) return;  // 24 h: no fixed night silence
+  APP_LOG(APP_LOG_LEVEL_INFO, "chime: hourly fire sound=%d", s_chime_sound);
+  chime_play_sound(s_chime_sound);
+}
+
+static void request_weather(TelemetryWeatherReason reason) {
+  telemetry_weather_request(reason);
+}
+
+// Event-coalesced redraw (2026-12-25 徐令): while an overlay (notification /
+// call / quick view) holds focus the face is invisible anyway, so defer dirty
+// requests and flush ONE merged redraw when focus returns. Counts deferred
+// events for the A/B power comparison.
+static void request_redraw(void) {
+  if (!s_app_in_focus) {
+    if (!s_redraw_pending) {
+      s_redraw_pending = true;
+      telemetry_add(TEL_FOCUS_COALESCED, 1);
+    }
+    return;
+  }
+  if (s_canvas) layer_mark_dirty(s_canvas);
 }
 
 static void tick_handler(struct tm *tick_time, TimeUnits units_changed) {
-  if (tick_time->tm_min % 30 == 0) {
-    request_weather();
+  telemetry_minute_battery(battery_state_service_peek());
+  // Hourly weather + hourly chime run 24 hours a day (no night window gate).
+  if (tick_time->tm_min == 0) {
+    request_weather(TELEMETRY_WEATHER_HOURLY);
+    maybe_hourly_chime();
   }
   rtw_update_lying();   // night LYING_VIEW box follows the local clock
-  layer_mark_dirty(s_canvas);
+  request_redraw();
 }
 
 static void battery_handler(BatteryChargeState state) {
+  telemetry_battery_event(state);
   s_batt_pct = state.charge_percent;
-  layer_mark_dirty(s_canvas);
+  request_redraw();
+}
+
+// HR P0: is a heart-rate number currently drawn anywhere on screen?
+// Matches canvas_update: top cells always drawn, s_mid MID_HR, or active FIT page.
+static bool hr_is_visible_now(void) {
+  for (int i = 0; i < 3; i++) {
+    if (s_top[i] == CELL_HR) return true;
+  }
+  if (s_mid == MID_HR) return true;
+  if (s_page == PAGE_FIT) return true;
+  return false;
 }
 
 static void health_handler(HealthEventType event, void *context) {
-  if (event == HealthEventHRVUpdate || event == HealthEventHeartRateUpdate) {
-    if (s_canvas) layer_mark_dirty(s_canvas);
+  if (event == HealthEventHeartRateUpdate) {
+    telemetry_add(TEL_HR_EVENTS, 1);
+    // Only redraw if a displayed BPM value actually changed. Filtered BPM
+    // (HealthMetricHeartRateBPM) updates at most once per minute, while raw
+    // HealthEventHeartRateUpdate fires per ~1 Hz sample during sensor windows.
+    if (s_canvas && hr_is_visible_now()) {
+      int hr = current_hr_bpm(time(NULL));
+      if (hr != s_last_drawn_hr_bpm) request_redraw();
+    }
+  } else if (event == HealthEventHRVUpdate) {
+    // No HRV sampling or display is requested; count foreign/system events so
+    // the measurement record still proves whether this path stayed quiet.
+    telemetry_add(TEL_HRV_EVENTS, 1);
+  } else {
+    telemetry_add(TEL_HEALTH_OTHER_EVENTS, 1);
   }
 }
 
@@ -2440,6 +3168,24 @@ static int tuple_int(Tuple *tuple, int fallback) {
 
 static void inbox_received(DictionaryIterator *iter, void *context) {
   Tuple *tp;
+  bool chime_sound_valid = false;
+  static int last_preview_token = 0;  // RAM only; never persist a pending audition.
+  telemetry_add(TEL_APPMESSAGE_INBOX, 1);
+  if (dict_find(iter, MESSAGE_KEY_TelRequest)) {
+    telemetry_request_export();
+    return;  // control-only packet: do not create an extra measured redraw
+  }
+  if ((tp = dict_find(iter, MESSAGE_KEY_TelReset)) && tuple_int(tp, 0)) telemetry_reset();
+  if ((tp = dict_find(iter, MESSAGE_KEY_TelConsent))) telemetry_set_consent(tuple_int(tp, 0));
+  bool wx_packet = dict_find(iter, MESSAGE_KEY_Temp) || dict_find(iter, MESSAGE_KEY_WCode) ||
+      dict_find(iter, MESSAGE_KEY_Trend) || dict_find(iter, MESSAGE_KEY_TrendHour) ||
+      dict_find(iter, MESSAGE_KEY_THigh) || dict_find(iter, MESSAGE_KEY_TLow) ||
+      dict_find(iter, MESSAGE_KEY_Feels) || dict_find(iter, MESSAGE_KEY_Hum) ||
+      dict_find(iter, MESSAGE_KEY_Wind) || dict_find(iter, MESSAGE_KEY_Press) ||
+      dict_find(iter, MESSAGE_KEY_Sunrise) || dict_find(iter, MESSAGE_KEY_Sunset);
+  if (wx_packet) {
+    telemetry_weather_inbox();
+  }
   if ((tp = dict_find(iter, MESSAGE_KEY_Style))) {
     int v = tuple_int(tp, s_style);
     if (v == 0 || v == 1) { s_style = v; persist_write_int(PERSIST_STYLE, v); }
@@ -2458,11 +3204,32 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
       if (v >= 0 && v <= CELL_NONE) { s_top[i] = v; persist_write_int(top_persist[i], v); }
     }
   }
+  if ((tp = dict_find(iter, MESSAGE_KEY_PluginTitle)) && tp->type == TUPLE_CSTRING) {
+    snprintf(s_plugin_title, sizeof(s_plugin_title), "%s", tp->value->cstring);
+  }
+  const int pg_l_keys[4] = {
+    MESSAGE_KEY_PluginL0, MESSAGE_KEY_PluginL1,
+    MESSAGE_KEY_PluginL2, MESSAGE_KEY_PluginL3
+  };
+  for (int i = 0; i < 4; i++) {
+    if ((tp = dict_find(iter, pg_l_keys[i])) && tp->type == TUPLE_CSTRING) {
+      snprintf(s_plugin_lines[i], sizeof(s_plugin_lines[i]), "%s", tp->value->cstring);
+    }
+  }
+  if ((tp = dict_find(iter, MESSAGE_KEY_PluginStatus))) {
+    int st = tuple_int(tp, s_plugin_status);
+    if (st >= 0 && st <= 3) s_plugin_status = st;
+  }
+  if (dict_find(iter, MESSAGE_KEY_PluginTitle)) {
+    APP_LOG(APP_LOG_LEVEL_INFO, "plugin page: status=%d title=%s l0=%s l1=%s",
+            s_plugin_status, s_plugin_title, s_plugin_lines[0], s_plugin_lines[1]);
+  }
   if ((tp = dict_find(iter, MESSAGE_KEY_Mid))) {
     int v = tuple_int(tp, s_mid);
     if (v >= MID_TIME && v <= MID_HR) { s_mid = v; persist_write_int(PERSIST_MID, v); }
   }
   bool bottom_changed = false;
+  bool bpage_changed = false;
   if ((tp = dict_find(iter, MESSAGE_KEY_Blink))) {
     int v = tuple_int(tp, s_blink);
     if (v == 0 || v == 1) {
@@ -2470,6 +3237,29 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
       persist_write_int(PERSIST_BLINK, v);
       apply_blink_settings();
     }
+  }
+  if ((tp = dict_find(iter, MESSAGE_KEY_HourlyChime))) {
+    int v = tuple_int(tp, s_hourly_chime ? 1 : 0);
+    s_hourly_chime = (v == 1);
+    persist_write_int(PERSIST_HOURLY_CHIME, v ? 1 : 0);
+  }
+  if ((tp = dict_find(iter, MESSAGE_KEY_ChimeSound))) {
+    int v = tuple_int(tp, s_chime_sound);
+    if (chime_sound_allowed(v)) {
+      chime_sound_valid = true;
+      s_chime_sound = v;
+      persist_write_int(PERSIST_CHIME_SOUND, v);
+    }
+  }
+  // Global chime volume; handled before the save-preview token below so an
+  // audition in the same Clay save already plays at the new volume.
+  if ((tp = dict_find(iter, MESSAGE_KEY_ChimeVolume))) {
+    int v = tuple_int(tp, s_chime_volume);
+    if (v < 0) v = 0;
+    if (v > 100) v = 100;
+    s_chime_volume = v;
+    persist_write_int(PERSIST_CHIME_VOLUME, v);
+    APP_LOG(APP_LOG_LEVEL_INFO, "chime: volume=%d", s_chime_volume);
   }
   if ((tp = dict_find(iter, MESSAGE_KEY_BottomMode))) {
     int v = tuple_int(tp, s_bmode);
@@ -2486,8 +3276,9 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
   }
   if ((tp = dict_find(iter, MESSAGE_KEY_BottomPage))) {
     int v = tuple_int(tp, s_bpage);
-    if (v >= 0 && v < PAGE_COUNT) {
+    if (v >= 0 && (v < PAGE_COUNT || v == PAGE_PLUGIN)) {
       s_bpage = v; persist_write_int(PERSIST_BPAGE, v); bottom_changed = true;
+      bpage_changed = true;
     }
   }
   const int pslot_keys[PAGE_COUNT] = {
@@ -2501,7 +3292,7 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
   for (int i = 0; i < PAGE_COUNT; i++) {
     if ((tp = dict_find(iter, pslot_keys[i]))) {
       int v = tuple_int(tp, s_page_slots[i]);
-      if (v >= 0 && v <= PAGE_NONE) {
+      if (v >= 0 && (v <= PAGE_NONE || v == PAGE_PLUGIN)) {
         s_page_slots[i] = v;
         persist_write_int(pslot_persist[i], v);
         bottom_changed = true;
@@ -2594,19 +3385,19 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
     persist_write_int(PERSIST_INTRO_ANIM, s_intro_anim);
   }
   if (bottom_changed) apply_bottom_settings();
+  // Selecting a fixed/home page immediately shows it (including plugin page value 5);
+  // in Auto-Home mode it also stays pinned.
+  if (bpage_changed && active_page_index(s_bpage) >= 0) {
+    s_page = s_bpage;
+  }
 
   if ((tp = dict_find(iter, MESSAGE_KEY_Temp))) {
     s_temp = tuple_int(tp, s_temp);
     s_temp_valid = true;
     persist_write_int(PERSIST_TEMP, s_temp);
-    if (!dict_find(iter, MESSAGE_KEY_Hum)) {
-      s_hum_valid = false;
-      persist_delete(PERSIST_HUM);
-    }
-    if (!dict_find(iter, MESSAGE_KEY_Wind)) {
-      s_wind_valid = false;
-      persist_delete(PERSIST_WIND);
-    }
+    // 2026-12-25 徐令：官方天气插件 location 包只带 Temp/WCode 不带 Hum/Wind，
+    // 原先此处把未随包的 Hum/Wind 判无效并删持久化，导致初始 HUM/WIND 变 --。
+    // 湿度/风速只在自己的 key 到达时更新，Temp 部分更新不擦除已有数值。
   }
   if ((tp = dict_find(iter, MESSAGE_KEY_WCode))) {
     s_wcode = tuple_int(tp, s_wcode);
@@ -2646,9 +3437,12 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
     persist_write_int(PERSIST_FEELS, s_feels);
   }
   if ((tp = dict_find(iter, MESSAGE_KEY_Hum))) {
-    s_hum = tuple_int(tp, s_hum);
-    s_hum_valid = true;
-    persist_write_int(PERSIST_HUM, s_hum);
+    int hv = tuple_int(tp, s_hum);
+    if (hv >= 0 && hv <= 100) {
+      s_hum = hv;
+      s_hum_valid = true;
+      persist_write_int(PERSIST_HUM, hv);
+    }
   }
   if ((tp = dict_find(iter, MESSAGE_KEY_Wind))) {
     s_wind = tuple_int(tp, s_wind);
@@ -2690,14 +3484,29 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
       persist_write_data(PERSIST_TREND_TS, &s_trend_ts, sizeof(s_trend_ts));
     }
   }
+  // Explicit one-shot audition, including unchanged sound and hourly disabled.
+  // A new checked save gets a new token; transport retries must not play twice.
+  int preview_token = tuple_int(dict_find(iter, MESSAGE_KEY_ChimePreview), 0);
+  if (chime_sound_valid && preview_token > 0 && preview_token != last_preview_token) {
+    last_preview_token = preview_token;
+    bool played = chime_play_sound(s_chime_sound);
+    APP_LOG(APP_LOG_LEVEL_INFO, "chime: save preview sound=%d ok=%d", s_chime_sound, (int)played);
+  }
   // 保存设置（Clay submit 会带上全部 key）→ 表盘立即实播所选入场动效一遍。
   if (dict_find(iter, MESSAGE_KEY_IntroAnim)) {
     intro_play_preview();
   }
-  layer_mark_dirty(s_canvas);
+  // Weather pushes are coalesced when unfocused; settings saves stay immediate.
+  if (wx_packet && !dict_find(iter, MESSAGE_KEY_Style) &&
+      !dict_find(iter, MESSAGE_KEY_PageSlot1)) {
+    request_redraw();
+  } else {
+    layer_mark_dirty(s_canvas);
+  }
 }
 
 static void intro_anim_setup(Animation *anim) {
+  telemetry_animation_setup();
   s_intro_state = INTRO_STATE_RUNNING;
   s_intro_prog = 0;
 }
@@ -2707,10 +3516,12 @@ static void intro_anim_update(Animation *anim, AnimationProgress progress) {
   int prog = (int)(((uint32_t)progress * 1000) / ANIMATION_NORMALIZED_MAX);
   if (prog > 1000) prog = 1000;
   s_intro_prog = prog;
+  telemetry_add(TEL_ANIMATION_FRAMES, 1);
   if (s_canvas) layer_mark_dirty(s_canvas);
 }
 
 static void intro_anim_teardown(Animation *anim) {
+  telemetry_animation_teardown();
   bool was_active = (s_intro_state != INTRO_STATE_DONE);
   s_intro_state = INTRO_STATE_DONE;
   s_intro_prog = 1000;
@@ -2778,6 +3589,7 @@ static void intro_fallback_callback(void *context) {
 }
 
 static void focus_will_handler(bool in_focus) {
+  if (!in_focus) s_app_in_focus = false;
   if (!in_focus && s_intro_state != INTRO_STATE_DONE) {
     if (s_intro_fallback_timer) {
       app_timer_cancel(s_intro_fallback_timer);
@@ -2791,7 +3603,14 @@ static void focus_will_handler(bool in_focus) {
 }
 
 static void focus_did_handler(bool in_focus) {
-  if (in_focus && s_intro_state == INTRO_STATE_PENDING) {
+  if (!in_focus) return;
+  s_app_in_focus = true;
+  // Flush one merged redraw for everything deferred while unfocused.
+  if (s_redraw_pending) {
+    s_redraw_pending = false;
+    if (s_canvas) layer_mark_dirty(s_canvas);
+  }
+  if (s_intro_state == INTRO_STATE_PENDING) {
     intro_start_animation();
   }
 }
@@ -2816,6 +3635,7 @@ static void load_persist_int(int key, int *dst, int min, int max, int dflt) {
 }
 
 static void init(void) {
+  telemetry_init();
   load_persist_int(PERSIST_STYLE, &s_style, 0, 1, 0);
 #ifdef PBL_ROUND
   load_persist_int(PERSIST_TOP1, &s_top[0], 0, CELL_NONE, CELL_NONE);
@@ -2830,11 +3650,11 @@ static void init(void) {
   load_persist_int(PERSIST_BMODE, &s_bmode, BMODE_ROTATE, BMODE_AUTO_HOME, BMODE_ROTATE);
   if (s_bmode == 1) { s_bmode = BMODE_AUTO_HOME; persist_write_int(PERSIST_BMODE, s_bmode); }
   load_persist_int(PERSIST_TAP_MODE, &s_tap_mode, TAP_OFF, TAP_SINGLE, TAP_SINGLE);
-  load_persist_int(PERSIST_BPAGE, &s_bpage, 0, PAGE_COUNT - 1, PAGE_DATE);
-  load_persist_int(PERSIST_PAGE_SLOT1, &s_page_slots[0], 0, PAGE_NONE, PAGE_DATE);
-  load_persist_int(PERSIST_PAGE_SLOT2, &s_page_slots[1], 0, PAGE_NONE, PAGE_WEATHER);
-  load_persist_int(PERSIST_PAGE_SLOT3, &s_page_slots[2], 0, PAGE_NONE, PAGE_TREND);
-  load_persist_int(PERSIST_PAGE_SLOT4, &s_page_slots[3], 0, PAGE_NONE, PAGE_FIT);
+  load_persist_int(PERSIST_BPAGE, &s_bpage, 0, PAGE_PLUGIN, PAGE_DATE);
+  load_persist_int(PERSIST_PAGE_SLOT1, &s_page_slots[0], 0, PAGE_PLUGIN, PAGE_DATE);
+  load_persist_int(PERSIST_PAGE_SLOT2, &s_page_slots[1], 0, PAGE_PLUGIN, PAGE_WEATHER);
+  load_persist_int(PERSIST_PAGE_SLOT3, &s_page_slots[2], 0, PAGE_PLUGIN, PAGE_TREND);
+  load_persist_int(PERSIST_PAGE_SLOT4, &s_page_slots[3], 0, PAGE_PLUGIN, PAGE_FIT);
   rebuild_active_pages();
   load_persist_int(PERSIST_ROTATE_SEC, &s_rotate_sec, 3, 300, DEFAULT_ROTATE_SEC);
   load_persist_int(PERSIST_STEP_GOAL, &s_step_goal, 1000, 50000, DEFAULT_STEP_GOAL);
@@ -2866,6 +3686,14 @@ static void init(void) {
   if (!intro_anim_allowed(s_intro_anim)) s_intro_anim = INTRO_ANIM_RAIN;
   load_persist_int(PERSIST_TIME_FMT, &s_time_fmt, TFMT_24H, TFMT_12H, TFMT_24H);
   load_persist_int(PERSIST_BLINK, &s_blink, 0, 1, 0);
+  {
+    int hc = 0;
+    load_persist_int(PERSIST_HOURLY_CHIME, &hc, 0, 1, 0);
+    s_hourly_chime = (hc == 1);
+  }
+  load_persist_int(PERSIST_CHIME_SOUND, &s_chime_sound, CHIME_DOUBLE, CHIME_COUNT - 1, CHIME_DOUBLE);
+  load_persist_int(PERSIST_CHIME_VOLUME, &s_chime_volume, 0, 100, 100);
+  if (!chime_sound_allowed(s_chime_sound)) { s_chime_sound = CHIME_DOUBLE; persist_write_int(PERSIST_CHIME_SOUND, s_chime_sound); }
   if (persist_exists(PERSIST_TEMP)) {
     s_temp = persist_read_int(PERSIST_TEMP);
     s_temp_valid = true;
@@ -2938,23 +3766,25 @@ static void init(void) {
   window_stack_push(s_window, true);
 
   if (intro_anim_is_fx(s_intro_anim)) {
-    app_focus_service_subscribe_handlers((AppFocusHandlers){
-      .will_focus = focus_will_handler,
-      .did_focus = focus_did_handler,
-    });
-    s_focus_subscribed = true;
     s_intro_fallback_timer = app_timer_register(400, intro_fallback_callback, NULL);
   }
+  // Focus tracking is unconditional (event-coalesced redraw, 2026-12-25 徐令);
+  // only the intro fallback timer stays FX-only.
+  app_focus_service_subscribe_handlers((AppFocusHandlers){
+    .will_focus = focus_will_handler,
+    .did_focus = focus_did_handler,
+  });
+  s_focus_subscribed = true;
 
   s_batt_pct = battery_state_service_peek().charge_percent;
   battery_state_service_subscribe(battery_handler);
   tick_timer_service_subscribe(MINUTE_UNIT, tick_handler);
+  // Keep merged health subscription for heart-rate updates; no HRV sampling request.
   if (health_service_events_subscribe(health_handler, NULL)) {
     s_health_subscribed = true;
-    health_service_set_hrv_sample_period(60);
   }
   apply_tap_settings();
-  APP_LOG(APP_LOG_LEVEL_INFO, "init: v0.9.32 smart=%d mode=%d angle=%d", (int)s_smart_light, raise_mode(), s_view_angle);
+  APP_LOG(APP_LOG_LEVEL_INFO, "init: v0.9.46 smart=%d mode=%d angle=%d", (int)s_smart_light, raise_mode(), s_view_angle);
   if (s_bmode == BMODE_ROTATE && s_active_n > 1) {
     s_rot_timer = app_timer_register(rotate_interval_ms(), rotate_callback, NULL);
   }
@@ -2963,8 +3793,11 @@ static void init(void) {
   }
 
   app_message_register_inbox_received(inbox_received);
-  app_message_open(512, 128);
-  request_weather();
+  app_message_register_inbox_dropped(telemetry_inbox_dropped);
+  app_message_register_outbox_sent(telemetry_outbox_sent);
+  app_message_register_outbox_failed(telemetry_outbox_failed);
+  app_message_open(512, 512);
+  request_weather(TELEMETRY_WEATHER_STARTUP);
 }
 
 static void deinit(void) {
@@ -2978,6 +3811,8 @@ static void deinit(void) {
   }
   if (s_rot_timer) { app_timer_cancel(s_rot_timer); s_rot_timer = NULL; }
   if (s_blink_timer) { app_timer_cancel(s_blink_timer); s_blink_timer = NULL; }
+  chime_stop_now();
+  cancel_accel_timers();
   cancel_lower_off_timer();
   battery_state_service_unsubscribe();
   tick_timer_service_unsubscribe();
@@ -2988,11 +3823,11 @@ static void deinit(void) {
     s_hw_tap_subscribed = false;
   }
   if (s_health_subscribed) {
-    health_service_set_hrv_sample_period(0);
     health_service_events_unsubscribe();
     s_health_subscribed = false;
   }
   window_destroy(s_window);
+  telemetry_deinit();
 }
 
 int main(void) {

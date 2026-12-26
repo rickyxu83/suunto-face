@@ -28,6 +28,10 @@ def configure(ctx):
 
 def build(ctx):
     ctx.load('pebble_sdk')
+    # Never ship stale phone-reference PCM after presets/WebAudio are edited.
+    check = os.path.join(ctx.path.abspath(), 'test', 'phone_chime_resources.test.js')
+    if ctx.exec_command(['node', check]) != 0:
+        ctx.fatal('Phone PCM reference is stale; rerun scripts/render-phone-chime.js')
 
     build_worker = os.path.exists('worker_src')
     binaries = []
