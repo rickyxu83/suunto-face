@@ -2372,11 +2372,22 @@ function readTempPropC(props, key) {
   var p = props && props[key];
   if (!p) return null;
   var nv = p.numericValue;
-  if (!nv || typeof nv.value !== 'number' || isNaN(nv.value)) return null;
-  if (nv.unit === '°F' || nv.unit === 'F') {
-    return (nv.value - 32) * 5 / 9;
+  if (nv && typeof nv.value === 'number' && !isNaN(nv.value)) {
+    if (nv.unit === '°F' || nv.unit === 'F') return (nv.value - 32) * 5 / 9;
+    return nv.value;
   }
-  return nv.value;
+  // 真机部分插件温度实例只给文本 shape（如 "14°C" / "59°F"）→ 解析文本兜底，不能当 null 跳过压扁曲线
+  var txt = (p.shortText && typeof p.shortText.text === 'string' && p.shortText.text) ||
+            (p.longText && typeof p.longText.text === 'string' && p.longText.text) || '';
+  if (txt) {
+    var m = txt.match(/(-?\d+(?:\.\d+)?)\s*(?:°|deg)?\s*([FC])?/i);
+    if (m) {
+      var val = parseFloat(m[1]);
+      var u = (m[2] || '').toUpperCase();
+      if (!isNaN(val)) return u === 'F' ? (val - 32) * 5 / 9 : val;
+    }
+  }
+  return null;
 }
 
 function readWindKmh(props, key) {
@@ -2550,9 +2561,9 @@ function buildTrendFromSeries(props) {
     out.push(Math.max(0, Math.min(255, Math.round(cv) + 50)));
     i2++;
   }
-  if (out.length < 2) return null;
+  if (out.length < 12) return null; // 不足 12 整点→交由 Open-Meteo 补齐，不向手表发半窗趋势
   var hourLocal = new Date((startSec + (idx + firstV) * stepSec) * 1000).getHours();
-  return { trend: out, hour: hourLocal, count: out.length };
+  return { trend: out.slice(0, 12), hour: hourLocal, count: 12 };
 }
 
 function readInstanceHour(props) {
@@ -2623,8 +2634,15 @@ function subscribeWeatherHour() {
             trend.push(Math.max(0, Math.min(255, Math.round(items[n].tC) + 50)));
           }
         }
-        // 刚由 location series 填满新鲜趋势时，不用更短的 weather/hour 点数把它覆盖回半窗
-        if (trend.length >= 2 && !(trend.length < 10 && !isTrendStale())) {
+        // 真机铁律：只有凑齐当前整点起连续 12 个整点时才向手表发 Trend，避免半窗数组把手表曲线越裁越短；
+        // 不足 12 点时一律不覆盖手表已有趋势，改走 Open-Meteo 拉满 12 小时。
+        var contiguous12 = (trend.length === 12);
+        if (contiguous12 && tsCount >= 2 && typeof fut !== 'undefined' && fut.length === 12) {
+          for (var q = 1; q < 12; q++) {
+            if (Math.abs(fut[q].ts - fut[0].ts - q * 3600) > 120) { contiguous12 = false; break; }
+          }
+        }
+        if (contiguous12) {
           var msg = {
             'Trend': trend,
             'TrendHour': anchorHour
@@ -2637,6 +2655,9 @@ function subscribeWeatherHour() {
               s_trendResubTimer = null;
             }
           });
+        } else {
+          console.log('[Suunto] weather/hour incomplete (' + trend.length + '/12), fallback Open-Meteo full 12h trend');
+          if (!s_pluginFallbackTimer || isTrendStale()) fetchWeatherOpenMeteo(true);
         }
       },
       onError: function(err) {
@@ -2830,23 +2851,33 @@ function fetchWeatherOpenMeteo(trendOnly) {
           var temps = data.hourly.temperature_2m;
           // Anchor to the phone's current local clock hour first so TrendHour
           // matches the plugin channel's current-hour semantics without +/-1h jumps.
-          var nowHourKey = localHourIsoPrefix(new Date());
-          var idx = times.indexOf(nowHourKey);
+          var nowHourKey = localHourIsoPrefix(new Date()).substring(0, 13);
+          var idx = -1;
+          for (var ti = 0; ti < times.length; ti++) {
+            if (String(times[ti]).substring(0, 13) === nowHourKey) { idx = ti; break; }
+          }
           if (idx < 0 && data.current && data.current.time) {
-            var curHourKey = data.current.time.substring(0, 13) + ':00';
-            idx = times.indexOf(curHourKey);
-            if (idx < 0) idx = times.indexOf(data.current.time);
+            var curP = String(data.current.time).substring(0, 13);
+            for (var ti2 = 0; ti2 < times.length; ti2++) {
+              if (String(times[ti2]).substring(0, 13) === curP) { idx = ti2; break; }
+            }
           }
-          if (idx < 0) idx = 0;
+          // 找不到当前整点也绝不退回凌晨 0 点（会导致手表 shift 裁掉半窗）——从尾部保证至少 12 个点
+          if (idx < 0 || idx > temps.length - 12) idx = Math.max(0, temps.length - 12);
+          idx = Math.min(idx, Math.max(0, temps.length - 12));
           var trend = [];
-          for (var i = idx; i < Math.min(idx + 12, temps.length); i++) {
-            var v = Math.round(temps[i]) + 50;
-            trend.push(Math.max(0, Math.min(255, v)));
+          for (var i = 0; i < 12; i++) {
+            var rawT = (temps[idx + i] === null || temps[idx + i] === undefined) ? null : Number(temps[idx + i]);
+            if (rawT === null || !isFinite(rawT)) {
+              // 孤立缺测用前一个有效值保持槽位（Open-Meteo 48h 通常无 null）
+              rawT = i > 0 ? (trend[i - 1] - 50) : 10;
+            }
+            trend.push(Math.max(0, Math.min(255, Math.round(rawT) + 50)));
           }
-          if (trend.length >= 2) {
+          if (trend.length === 12) {
             msg.Trend = trend;
             hasTrend = true;
-            var hStart = parseInt((times[idx] || '').substring(11, 13), 10);
+            var hStart = parseInt(String(times[idx] || '').substring(11, 13), 10);
             if (!isNaN(hStart) && hStart >= 0 && hStart <= 23) {
               msg.TrendHour = hStart;
             }
