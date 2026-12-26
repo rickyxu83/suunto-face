@@ -2465,6 +2465,96 @@ function localHourIsoPrefix(dateObj) {
     pad2(dateObj.getHours()) + ':00';
 }
 
+// 当前本地整点 epoch 秒
+function currentLocalHourSec() {
+  var d = new Date();
+  d.setMinutes(0, 0, 0);
+  return Math.floor(d.getTime() / 1000);
+}
+
+function readInstanceEpochSec(props) {
+  if (!props) return null;
+  var keys = ['timestamp', 'time', 'starts_at', 'hour'];
+  for (var i = 0; i < keys.length; i++) {
+    var p = props[keys[i]];
+    if (!p) continue;
+    var v = null;
+    if (p.timestamp && typeof p.timestamp.value === 'number') v = p.timestamp.value;
+    else if (p.numericValue && typeof p.numericValue.value === 'number' && p.numericValue.value > 1e9) v = p.numericValue.value;
+    if (v !== null && !isNaN(v)) {
+      var sec = v > 1e11 ? Math.floor(v / 1000) : Math.floor(v);
+      if (sec > 1e9) return sec;
+    }
+  }
+  return null;
+}
+
+// 解析 weather/location 的 hourly_temperature series（start + stepSec 定位当前整点，不假定 values[0] 是当前）。
+// values 含 today+tomorrow 从当地午夜起的小时序列，单位 numericValue.unit（°C 或 °F），可能含个别 null。
+// 返回从当前整点起最多 12 个整小时点的 { trend(byte=°C+50), hour(本地起点小时), count }；缺失过少返回 null。
+function buildTrendFromSeries(props) {
+  var prop = props && props.hourly_temperature;
+  var ser = prop && prop.series;
+  if (!ser || !ser.numericValue || !Array.isArray(ser.numericValue.values)) return null;
+  var vals = ser.numericValue.values;
+  var unit = ser.numericValue.unit || '°C';
+  var stepSec = Number(ser.stepSec) || 3600;
+  var startRaw = Number(ser.start);
+  if (!isFinite(startRaw) || startRaw <= 0 || vals.length < 2 || stepSec <= 0) return null;
+  var startSec = startRaw > 1e11 ? Math.floor(startRaw / 1000) : Math.floor(startRaw);
+  var nowHourSec = currentLocalHourSec();
+  var idx = Math.round((nowHourSec - startSec) / stepSec);
+  if (idx < 0) idx = 0;
+  if (idx >= vals.length) return null;
+
+  function slotC(pos) {
+    if (pos < 0 || pos >= vals.length) return null;
+    var v = vals[pos];
+    if (v === null || v === undefined) return null;
+    var n = Number(v);
+    if (!isFinite(n)) return null;
+    return (unit === '°F' || unit === 'F') ? (n - 32) * 5 / 9 : n;
+  }
+
+  // 最多向后取 12 个整小时槽，null 槽保留时间位置稍后内插（绝不因跳过 null 压缩小时跨度）
+  var maxSlots = 12;
+  var avail = Math.min(maxSlots, vals.length - idx);
+  if (avail < 2) return null;
+  var rawSlots = new Array(avail);
+  var validIdxs = [];
+  for (var k = 0; k < avail; k++) {
+    var c = slotC(idx + k);
+    rawSlots[k] = c;
+    if (c !== null) validIdxs.push(k);
+  }
+  if (validIdxs.length < 8) return null; // 有效点不足（如缺失后半）→ 交由 Open-Meteo 补齐完整 12h
+
+  // 从首个有效槽起，到最后一个有效槽止（不拖尾部 null），内部孤立 null 用前后线性插值
+  var firstV = validIdxs[0];
+  var lastV = validIdxs[validIdxs.length - 1];
+  var out = [];
+  var i2 = 0;
+  for (var p2 = firstV; p2 <= lastV && out.length < 12; p2++) {
+    var cv = rawSlots[p2];
+    if (cv === null) {
+      // 找前后最近非 null 槽线性插值
+      var prevP = -1, nextP = -1;
+      for (var q = p2 - 1; q >= firstV; q--) { if (rawSlots[q] !== null) { prevP = q; break; } }
+      for (var r = p2 + 1; r <= lastV; r++) { if (rawSlots[r] !== null) { nextP = r; break; } }
+      if (prevP >= 0 && nextP > prevP) {
+        cv = rawSlots[prevP] + (rawSlots[nextP] - rawSlots[prevP]) * ((p2 - prevP) / (nextP - prevP));
+      } else {
+        cv = (prevP >= 0 ? rawSlots[prevP] : rawSlots[nextP]);
+      }
+    }
+    out.push(Math.max(0, Math.min(255, Math.round(cv) + 50)));
+    i2++;
+  }
+  if (out.length < 2) return null;
+  var hourLocal = new Date((startSec + (idx + firstV) * stepSec) * 1000).getHours();
+  return { trend: out, hour: hourLocal, count: out.length };
+}
+
 function readInstanceHour(props) {
   if (!props) return null;
   var keys = ['timestamp', 'time', 'starts_at', 'hour'];
@@ -2499,22 +2589,42 @@ function subscribeWeatherHour() {
       onData: function(envelope) {
         var instances = envelope && envelope.instances;
         if (!instances || instances.length < 2) return;
-        var trend = [];
-        var firstHour = null;
-        for (var i = 0; i < Math.min(12, instances.length); i++) {
-          var props = instances[i].properties;
+        var items = [];
+        var tsCount = 0;
+        for (var i = 0; i < instances.length; i++) {
+          var props = instances[i] && instances[i].properties;
           var t = readTempPropC(props, 'temperature');
-          if (t !== null) {
-            if (firstHour === null) {
-              firstHour = readInstanceHour(props);
-            }
-            trend.push(Math.max(0, Math.min(255, Math.round(t) + 50)));
+          if (t === null) continue;
+          var ts = readInstanceEpochSec(props);
+          if (ts !== null) tsCount++;
+          items.push({ tC: t, ts: ts });
+        }
+        var trend = [];
+        var anchorHour = new Date().getHours();
+        var nowHourSec = currentLocalHourSec();
+        if (tsCount >= 2) {
+          // 带时间戳：按真实整点升序，只取当前整点及未来小时，绝不混入过去小时被手表 shift 裁成半窗
+          items.sort(function(a, b) { return a.ts - b.ts; });
+          var fut = [];
+          var seenHour = {};
+          for (var j = 0; j < items.length && fut.length < 12; j++) {
+            var it = items[j];
+            if (it.ts === null || it.ts < nowHourSec - 60) continue;
+            var hk = Math.floor(it.ts / 3600);
+            if (seenHour[hk]) continue;
+            seenHour[hk] = true;
+            fut.push(it);
+          }
+          for (var m = 0; m < fut.length; m++) trend.push(Math.max(0, Math.min(255, Math.round(fut[m].tC) + 50)));
+          if (fut.length >= 2) anchorHour = new Date(fut[0].ts * 1000).getHours();
+        } else {
+          // 无时间戳的旧源/fixture：视为从当前整点起顺序下发，只取前 12 个有效点
+          for (var n = 0; n < items.length && trend.length < 12; n++) {
+            trend.push(Math.max(0, Math.min(255, Math.round(items[n].tC) + 50)));
           }
         }
-        if (trend.length >= 2) {
-          var anchorHour = (firstHour !== null && firstHour >= 0 && firstHour <= 23)
-            ? firstHour
-            : new Date().getHours();
+        // 刚由 location series 填满新鲜趋势时，不用更短的 weather/hour 点数把它覆盖回半窗
+        if (trend.length >= 2 && !(trend.length < 10 && !isTrendStale())) {
           var msg = {
             'Trend': trend,
             'TrendHour': anchorHour
@@ -2591,8 +2701,28 @@ function subscribeOfficialWeather() {
         }
         var wk = readWindKmh(props, 'wind_speed');
         if (wk !== null && wk >= 0) msg.Wind = wk;
-        console.log('[Suunto] Official Weather plugin location: ' + JSON.stringify(msg));
-        sendWatchMessage(msg);
+        // 数据填充修复：官方新 WeatherPlugin 的逐小时预报在 location 的 hourly_temperature series 中
+        // （weather/hour 常只有 6 实例或根本不提供），优先按 start+stepSec 取当前整点后 12 小时全窗。
+        var st = buildTrendFromSeries(props);
+        if (st) {
+          msg.Trend = st.trend;
+          msg.TrendHour = st.hour;
+        }
+        console.log('[Suunto] Official Weather plugin location: ' + (st ? 'Trend ' + st.count + 'pts @' + st.hour + 'h' : 'no series trend') + ' ' + JSON.stringify({Temp: msg.Temp, WCode: msg.WCode}));
+        sendWatchMessage(msg, function() {
+          if (st) {
+            s_lastTrendAt = Date.now();
+            if (s_trendResubTimer) {
+              clearTimeout(s_trendResubTimer);
+              s_trendResubTimer = null;
+            }
+          } else if (isTrendStale()) {
+            // series 缺失/剩余不足（不足 8 个有效小时）→ 拉 Open-Meteo 补齐完整 12 小时趋势
+            fetchWeatherOpenMeteo(true);
+          }
+        }, function() {
+          if (isTrendStale()) fetchWeatherOpenMeteo(true);
+        });
       },
       onError: function(err) {
         console.log('[Suunto] Official Weather plugin error: ' + JSON.stringify(err));
