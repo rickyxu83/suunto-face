@@ -367,11 +367,13 @@ static GColor fg_color(void) {
 // 按 G/B 单调递增精确落在 Pebble 64 色板上：深靛蓝→纯蓝→蓝青→天青→纯青。
 static GColor trend_level_color(int level) {
   switch (level) {
-    case 0:  return GColorDukeBlue;       // #0000AA 深蓝
-    case 1:  return GColorBlue;           // #0000FF 纯蓝
-    case 3:  return GColorVividCerulean;  // #00AAFF 天蓝青
-    case 4:  return GColorCyan;           // #00FFFF 青
-    default: return GColorBlueMoon;       // #0055FF 中蓝青（level 2）
+    case 0:  return GColorVividViolet;    // #AA00FF 紫（极寒）
+    case 1:  return GColorBlue;           // #0000FF 蓝
+    case 2:  return GColorCyan;           // #00FFFF 青
+    case 3:  return GColorGreen;          // #00FF00 绿
+    case 4:  return GColorYellow;         // #FFFF00 黄
+    case 5:  return GColorOrange;         // #FF5500 橙
+    default: return GColorRed;            // #FF0000 红（极热，level 6）
   }
 }
 
@@ -1495,8 +1497,8 @@ static void draw_page_trend(GContext *ctx, time_t now, struct tm *t, bool single
   const int yspan = (y_bot - y_top > 0) ? (y_bot - y_top) : 1;
   for (int i = 0; i < rem - 1; i++) {
     int ymid = (pts_y[i] + pts_y[i + 1]) / 2;
-    int lv = ((y_bot - ymid) * 5) / (yspan + 1);
-    seg_lvl[i] = lv < 0 ? 0 : (lv > 4 ? 4 : lv);
+    int lv = ((y_bot - ymid) * 7) / (yspan + 1);
+    seg_lvl[i] = lv < 0 ? 0 : (lv > 6 ? 6 : lv);
   }
 
   if (s_color_accents) {
@@ -1514,8 +1516,8 @@ static void draw_page_trend(GContext *ctx, time_t now, struct tm *t, bool single
           y = ya + (num >= 0 ? (num + dx / 2) / dx : (num - dx / 2) / dx);
         }
         // 每根竖列按自身曲线高度所属温度梯度着色，形成真正的蓝→青五档阶梯渐变
-        int lv = ((y_bot - y) * 5) / (yspan + 1);
-        lv = lv < 0 ? 0 : (lv > 4 ? 4 : lv);
+        int lv = ((y_bot - y) * 7) / (yspan + 1);
+        lv = lv < 0 ? 0 : (lv > 6 ? 6 : lv);
         if (lv != cur_col) {
           graphics_context_set_fill_color(ctx, trend_level_color(lv));
           cur_col = lv;
