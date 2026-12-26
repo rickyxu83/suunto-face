@@ -538,7 +538,7 @@ static void telemetry_freeze_export(void) {
 #else
   s_export_values[10] = 0;  // emery
 #endif
-  s_export_values[11] = 44;  // application version 0.9.44
+  s_export_values[11] = 45;  // application version 0.9.45
   s_export_values[12] = s_checkpoint_seq;
   s_export_values[13] = TELEMETRY_EXPORT_VALUE_COUNT;
   s_export_values[14] = (uint32_t)s_last_battery_event_wall_s;
