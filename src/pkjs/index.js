@@ -530,6 +530,34 @@ var FxPreview = (function() {
       x.strokeStyle = fgCss; x.lineWidth = 1;
     }
     function dispTemp(tc) { return S.tempUnit === '1' ? Math.round(tc * 9 / 5 + 32) : tc; }
+    function rgbCss(a) { return 'rgb(' + a[0] + ',' + a[1] + ',' + a[2] + ')'; }
+    // 与手表 main.c wx_temp_color() 完全一致的 6 档温度色
+    function wxBandCss(tcC) {
+      if (tcC <= 0)  return rgbCss(dark ? [85,255,255] : [0,85,170]);
+      if (tcC <= 9)  return rgbCss(dark ? [85,170,255] : [85,85,170]);
+      if (tcC <= 17) return rgbCss(dark ? [85,255,170] : [0,85,85]);
+      if (tcC <= 25) return rgbCss(dark ? [170,255,85] : [85,85,0]);
+      if (tcC <= 32) return rgbCss(dark ? [255,170,0] : [170,85,0]);
+      return rgbCss(dark ? [255,85,0] : [170,0,0]);
+    }
+    // 与手表 main.c trend_ramp_color / trend_abs_window_start 完全一致的 15 格相邻色带
+    var RAMP_RGB = [[170,0,255],[85,0,255],[0,0,255],[0,85,255],[0,170,255],[0,255,255],[0,255,170],[0,255,85],[0,255,0],[85,255,0],[170,255,0],[255,255,0],[255,170,0],[255,85,0],[255,0,0]];
+    function trendPal5(tminC, tmaxC) {
+      var tc = Math.trunc((tminC + tmaxC) / 2);
+      var pts = [[-20,0],[-8,1],[0,2],[24,3],[30,6],[33,8],[37,10]], s0 = 10;
+      if (tc <= -20) s0 = 0;
+      else {
+        for (var i = 0; i < 6; i++) {
+          if (tc <= pts[i+1][0]) {
+            s0 = pts[i][1] + Math.trunc((tc - pts[i][0]) * (pts[i+1][1] - pts[i][1]) / (pts[i+1][0] - pts[i][0]));
+            break;
+          }
+        }
+      }
+      var out = [];
+      for (var k = 0; k < 5; k++) out.push(rgbCss(RAMP_RGB[s0 + k]));
+      return out;
+    }
 
     // ---- 顶栏三格 ----
     function topCell(kind, align, yc) {
@@ -771,26 +799,41 @@ var FxPreview = (function() {
              icx + Math.cos(ang) * 17, icy + Math.sin(ang) * 17, 2, iconCol);
       }
       x.fillStyle = fgCss; x.strokeStyle = fgCss;
-      var tempStr = dispTemp(DEMO.tempC) + '°';
-      var hl = dispTemp(DEMO.tlow) + '°/' + dispTemp(DEMO.thigh) + '°';
-      var tempUnitCh = S.tempUnit === '1' ? 'F' : 'C';
-      var tempTw = textW(tempStr, 24, true);
+      // 与手表一致：数字不带内置°，°圈+C/F 同色；高温橙在前、低温蓝在后（高/低顺序统一）
+      var tempStr = '' + dispTemp(DEMO.tempC);
+      var unitCol = S.accents ? wxBandCss(DEMO.tempC) : fgCss;
+      var tempCol = S.accents ? wxBandCss(DEMO.tempC) : fgCss;
+      var unitCh = S.tempUnit === '1' ? 'F' : 'C';
+      var twPx = textW(tempStr, 24, true);
+      function drawHlP(rightX, cyPx) {
+        var hs = dispTemp(DEMO.thigh) + '°', ls = dispTemp(DEMO.tlow) + '°';
+        if (!S.accents) { text(hs + '/' + ls, rightX, cyPx, 15, true, 'right', fgCss); return; }
+        var wh = textW(hs, 15, true), ws = textW('/', 15, true), wl = textW(ls, 15, true);
+        var x0 = rightX - (wh + ws + wl);
+        text(hs, x0, cyPx, 15, true, 'left', dark ? 'rgb(255,85,0)' : 'rgb(170,85,0)');
+        text('/', x0 + wh, cyPx, 15, true, 'left', fgCss);
+        text(ls, x0 + wh + ws, cyPx, 15, true, 'left', dark ? 'rgb(0,170,255)' : 'rgb(0,85,170)');
+      }
       if (S.round) {
-        text(tempStr, 86 + 34, 175 + wy + 17, 24, true, 'center');
-        text(tempUnitCh, 86 + 34 + tempTw / 2 + 4, 175 + wy + 17, 12, true);
-        text(hl, 226, 182 + wy + 11, 15, true, 'right');
+        text(tempStr, 86 + 32, 175 + wy + 17, 24, true, 'center', tempCol);
+        var uxR = 86 + (68 + twPx) / 2 + 1;
+        x.strokeStyle = unitCol; x.lineWidth = 2; x.beginPath(); x.arc(uxR + 4, 187 + wy, 3, 0, 6.2832); x.stroke(); x.lineWidth = 1;
+        text(unitCh, uxR + 10, 187 + wy, 12, true, 'left', unitCol);
+        drawHlP(226, 182 + wy + 11);
         line(46, 212 + wy + (single ? 2 : 0), 214, 212 + wy + (single ? 2 : 0));
         line(130, 217 + wy + (single ? 3 : 0), 130, 232 + wy + (single ? 3 : 0));
-        text('HUM ' + DEMO.hum + '%', 90, 216 + wy + (single ? 3 : 0) + 9, 12, true, 'center');
-        text('WIND ' + DEMO.wind, 170, 216 + wy + (single ? 3 : 0) + 9, 12, true, 'center');
+        text('HUM ' + DEMO.hum + '%', 90, 216 + wy + (single ? 3 : 0) + 9, 12, true, 'center', fgCss);
+        text('WIND ' + DEMO.wind, 170, 216 + wy + (single ? 3 : 0) + 9, 12, true, 'center', fgCss);
       } else {
-        text(tempStr, 56 + 34, 154 + wy + 17, 24, true, 'center');
-        text(tempUnitCh, 56 + 34 + tempTw / 2 + 4, 154 + wy + 17, 12, true);
-        text(hl, 196, 161 + wy + 11, 15, true, 'right');
+        text(tempStr, 56 + 32, 154 + wy + 17, 24, true, 'center', tempCol);
+        var uxE = 56 + (68 + twPx) / 2 + 1;
+        x.strokeStyle = unitCol; x.lineWidth = 2; x.beginPath(); x.arc(uxE + 4, 166 + wy, 3, 0, 6.2832); x.stroke(); x.lineWidth = 1;
+        text(unitCh, uxE + 10, 166 + wy, 12, true, 'left', unitCol);
+        drawHlP(196, 161 + wy + 11);
         line(10, 195 + wy + eg, 190, 195 + wy + eg);
         line(100, 202 + wy + eg, 100, 220 + wy + eg);
-        text('HUM ' + DEMO.hum + '%', 51, 199 + wy + eg + 11, 15, true, 'center');
-        text('WIND ' + DEMO.wind, 149, 199 + wy + eg + 11, 15, true, 'center');
+        text('HUM ' + DEMO.hum + '%', 51, 199 + wy + eg + 11, 15, true, 'center', fgCss);
+        text('WIND ' + DEMO.wind, 149, 199 + wy + eg + 11, 15, true, 'center', fgCss);
       }
     } else if (page === 2) { // TREND
       var tr = DEMO.trend, rem = tr.length;
@@ -800,45 +843,61 @@ var FxPreview = (function() {
       var left = rem + 'H ' + (delta > 0 ? '+' : '') + delta + '°';
       var right = 'H ' + dispTemp(tmax) + '°  L ' + dispTemp(tmin) + '°';
       var hdrY, gx0, gx1, gyTop, gyBot, baseX0, baseX1, baseY, tickX, hx, hy;
+      var hdrCol = S.accents ? (dark ? 'rgb(0,170,255)' : 'rgb(0,85,170)') : fgCss;
       if (S.round) {
         hdrY = single ? 166 : 175;
-        text(left, 38, hdrY + 8, 12, true);
-        text(right, 222, hdrY + 8, 12, true, 'right');
-        gx0 = 44; gx1 = 216; gyTop = single ? 186 : 195; gyBot = 216;
-        baseX0 = 48; baseX1 = 212; baseY = 220;
-        tickX = [62, 107, 153, 198]; hx = [58, 87, 133, 166]; hy = 221;
+        text(left, 38, hdrY + 8, 12, true, 'left', hdrCol);
+        text(right, 222, hdrY + 8, 12, true, 'right', fgCss);
+        baseX0 = 48; baseX1 = 212; baseY = single ? 222 : 220;
+        gx0 = 44; gx1 = 216; gyTop = single ? 186 : 195; gyBot = baseY;
+        tickX = [62, 107, 153, 198]; hx = [58, 87, 133, 166]; hy = baseY + 3;
       } else {
         hdrY = single ? 142 : 153;
-        text(left, 8, hdrY + 8, 12, true);
-        text(right, 192, hdrY + 8, 12, true, 'right');
-        gx0 = 8; gx1 = 192; gyTop = single ? 163 : 175; gyBot = 205;
-        baseX0 = 8; baseX1 = 192; baseY = 211;
-        tickX = [8, 69, 131, 192]; hx = [8, 49, 111, 156]; hy = 212;
+        text(left, 8, hdrY + 8, 12, true, 'left', hdrCol);
+        text(right, 192, hdrY + 8, 12, true, 'right', fgCss);
+        baseX0 = 8; baseX1 = 192; baseY = single ? 207 : 203;
+        gx0 = 8; gx1 = 192; gyTop = single ? 164 : 175; gyBot = baseY;
+        tickX = [8, 69, 131, 192]; hx = [8, 49, 111, 156]; hy = baseY + 3;
       }
       var pts = tr.map(function(v, i) {
         return [gx0 + (gx1 - gx0) * i / (rem - 1),
                 tmax === tmin ? (gyTop + gyBot) / 2 : gyBot - (v - tmin) * (gyBot - gyTop) / (tmax - tmin)];
       });
+      function node(p, col) { x.fillStyle = col; x.beginPath(); x.arc(p[0], p[1], 3, 0, 6.2832); x.fill(); x.fillStyle = fgCss; }
+      var yspanT = Math.max(1, gyBot - gyTop);
       if (S.accents) {
-        x.fillStyle = ACC.blue;
+        var pal5 = trendPal5(tmin, tmax);
+        for (var i = 0; i < rem - 1; i++) {
+          var xa = Math.round(pts[i][0]), xb = Math.round(pts[i + 1][0]);
+          var ya = pts[i][1], yb = pts[i + 1][1], dx = Math.max(1, xb - xa);
+          var xend = (i === rem - 2) ? xb : (xb - 1);
+          for (var xx = xa; xx <= xend; xx++) {
+            var yy = ya + (yb - ya) * (xx - xa) / dx;
+            var lv = Math.floor((gyBot - yy) * 5 / (yspanT + 1));
+            lv = lv < 0 ? 0 : (lv > 4 ? 4 : lv);
+            x.fillStyle = pal5[lv];
+            if (yy < baseY) x.fillRect(xx, Math.round(yy), 1, Math.ceil(baseY - yy));
+          }
+        }
+        for (var j = 0; j < rem - 1; j++) {
+          var ym = (pts[j][1] + pts[j + 1][1]) / 2;
+          var slv = Math.floor((gyBot - ym) * 5 / (yspanT + 1));
+          slv = slv < 0 ? 0 : (slv > 4 ? 4 : slv);
+          x.strokeStyle = pal5[slv]; x.lineWidth = 3; x.lineCap = 'round';
+          x.beginPath(); x.moveTo(pts[j][0], pts[j][1]); x.lineTo(pts[j + 1][0], pts[j + 1][1]); x.stroke();
+        }
+        x.lineWidth = 1; x.strokeStyle = fgCss;
+        node(pts[maxI], fgCss);
+        if (minI !== maxI) node(pts[minI], fgCss);
+      } else {
+        x.strokeStyle = fgCss; x.lineWidth = 3;
         x.beginPath();
-        x.moveTo(pts[0][0], baseY);
-        pts.forEach(function(p) { x.lineTo(p[0], p[1]); });
-        x.lineTo(pts[rem - 1][0], baseY);
-        x.closePath(); x.fill();
-        x.fillStyle = fgCss;
+        pts.forEach(function(p, i) { if (i === 0) x.moveTo(p[0], p[1]); else x.lineTo(p[0], p[1]); });
+        x.stroke(); x.lineWidth = 1;
+        function nodeB(p) { x.fillStyle = fgCss; x.beginPath(); x.arc(p[0], p[1], 3, 0, 6.2832); x.fill(); }
+        nodeB(pts[maxI]);
+        if (minI !== maxI) nodeB(pts[minI]);
       }
-      x.strokeStyle = fgCss; x.lineWidth = 3;
-      x.beginPath();
-      pts.forEach(function(p, i) { if (i === 0) x.moveTo(p[0], p[1]); else x.lineTo(p[0], p[1]); });
-      x.stroke(); x.lineWidth = 1;
-      function node(p, col) {
-        x.fillStyle = col;
-        x.beginPath(); x.arc(p[0], p[1], 3, 0, 6.2832); x.fill();
-        x.fillStyle = fgCss;
-      }
-      node(pts[maxI], S.accents ? (dark ? 'rgb(255,85,0)' : 'rgb(170,0,0)') : fgCss);
-      if (minI !== maxI) node(pts[minI], S.accents ? (dark ? 'rgb(0,170,255)' : fgCss) : fgCss);
       line(baseX0, baseY, baseX1, baseY);
       var offs = [0, 4, 8, 12], aligns = ['left', 'center', 'center', 'right'], hws = [36, 40, 40, 36];
       offs.forEach(function(off, i) {

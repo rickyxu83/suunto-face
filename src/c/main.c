@@ -1328,28 +1328,30 @@ static void draw_page_date(GContext *ctx, struct tm *t, bool single_page) {
 }
 
 // 最低温蓝、最高温橙固定语义色（仅彩色点缀开启时着色；非点缀/无高低温数据保持黑白）。
+// 高/低顺序统一（与 TREND 的 H/L 顺序一致）：高温在前、低温在后。
+// 彩色点缀开启时高温固定橙、低温固定蓝（颜色跟随各自数值）；非点缀/-- 保持黑白。
 static void draw_weather_hl(GContext *ctx, GFont f, int right_x, int y, int h) {
   if (!s_hl_valid || !s_color_accents) {
     char buf[16];
-    if (s_hl_valid) snprintf(buf, sizeof(buf), "%d°/%d°", display_temp(s_tlow), display_temp(s_thigh));
+    if (s_hl_valid) snprintf(buf, sizeof(buf), "%d°/%d°", display_temp(s_thigh), display_temp(s_tlow));
     else snprintf(buf, sizeof(buf), "--/--");
     graphics_draw_text(ctx, buf, f, GRect(right_x - 100, y, 100, h),
                        GTextOverflowModeFill, GTextAlignmentRight, NULL);
     return;
   }
-  char ls[10], hs[10];
-  snprintf(ls, sizeof(ls), "%d°", display_temp(s_tlow));
+  char hs[10], ls[10];
   snprintf(hs, sizeof(hs), "%d°", display_temp(s_thigh));
-  int wl = text_width(ls, f), ws = text_width("/", f), wh = text_width(hs, f);
-  int x = right_x - (wl + ws + wh);
-  graphics_context_set_text_color(ctx, s_style == 1 ? GColorCobaltBlue : GColorVividCerulean);
-  graphics_draw_text(ctx, ls, f, GRect(x, y, wl + 2, h), GTextOverflowModeFill, GTextAlignmentLeft, NULL);
-  x += wl;
+  snprintf(ls, sizeof(ls), "%d°", display_temp(s_tlow));
+  int wh = text_width(hs, f), ws = text_width("/", f), wl = text_width(ls, f);
+  int x = right_x - (wh + ws + wl);
+  graphics_context_set_text_color(ctx, s_style == 1 ? GColorWindsorTan : GColorOrange);
+  graphics_draw_text(ctx, hs, f, GRect(x, y, wh + 2, h), GTextOverflowModeFill, GTextAlignmentLeft, NULL);
+  x += wh;
   graphics_context_set_text_color(ctx, fg_color());
   graphics_draw_text(ctx, "/", f, GRect(x, y, ws + 2, h), GTextOverflowModeFill, GTextAlignmentLeft, NULL);
   x += ws;
-  graphics_context_set_text_color(ctx, s_style == 1 ? GColorWindsorTan : GColorOrange);
-  graphics_draw_text(ctx, hs, f, GRect(x, y, wh + 2, h), GTextOverflowModeFill, GTextAlignmentLeft, NULL);
+  graphics_context_set_text_color(ctx, s_style == 1 ? GColorCobaltBlue : GColorVividCerulean);
+  graphics_draw_text(ctx, ls, f, GRect(x, y, wl + 2, h), GTextOverflowModeFill, GTextAlignmentLeft, NULL);
   graphics_context_set_text_color(ctx, fg_color());
 }
 
@@ -1487,11 +1489,13 @@ static void draw_page_trend(GContext *ctx, time_t now, struct tm *t, bool single
   graphics_context_set_text_color(ctx, fg_color());
   graphics_draw_text(ctx, right, f14b, GRect(114, hdr_y, 108, 16),
                      GTextOverflowModeFill, GTextAlignmentRight, NULL);
-  const int x0 = 44, x1 = 216, y_top = single_page ? 186 : 195, y_bot = 216;
-  const int base_x0 = 48, base_x1 = 212, base_y = 220;
+  // 底线统一：曲线最低值 y_bot 与底线 base_y 对齐（谷底贴底线），刻度在底线下、小时标签再下一行不压线
+  const int base_x0 = 48, base_x1 = 212;
+  const int base_y = single_page ? 222 : 220;
+  const int x0 = 44, x1 = 216, y_top = single_page ? 186 : 195, y_bot = base_y;
   const int tick_x[4] = {62, 107, 153, 198};
   const int hx[4] = {58, 87, 133, 166};
-  const int hy = 221;
+  const int hy = base_y + 3;
 #else
   const int hdr_y = single_page ? 142 : 153;
   graphics_draw_text(ctx, left, f14b, GRect(8, hdr_y, 72, 16),
@@ -1499,11 +1503,12 @@ static void draw_page_trend(GContext *ctx, time_t now, struct tm *t, bool single
   graphics_context_set_text_color(ctx, fg_color());
   graphics_draw_text(ctx, right, f14b, GRect(80, hdr_y, 112, 16),
                      GTextOverflowModeFill, GTextAlignmentRight, NULL);
-  const int x0 = 8, x1 = 192, y_top = single_page ? 163 : 175, y_bot = 205;
-  const int base_x0 = 8, base_x1 = 192, base_y = 211;
+  const int base_x0 = 8, base_x1 = 192;
+  const int base_y = single_page ? 207 : 203;
+  const int x0 = 8, x1 = 192, y_top = single_page ? 164 : 175, y_bot = base_y;
   const int tick_x[4] = {8, 69, 131, 192};
   const int hx[4] = {8, 49, 111, 156};
-  const int hy = 212;
+  const int hy = base_y + 3;
 #endif
 
   // Optional area fill under the trend polyline down to the baseline, drawn
