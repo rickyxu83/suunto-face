@@ -363,16 +363,16 @@ static GColor bg_color(void) {
 static GColor fg_color(void) {
   return s_style == 1 ? GColorFromRGB(35, 38, 32) : GColorWhite;
 }
-static GColor trend_fill_color(void) {
-  return GColorCobaltBlue;
-}
-
-// 趋势阶梯方向色（2026-12-26 徐令）：升温橙、降温蓝。
-// dir = 1 升温橙（黑底亮橙 Orange #FF5500），dir = -1 降温蓝（浅底深宝蓝 CobaltBlue 保对比）。
-static GColor trend_dir_color(int dir) {
-  if (dir > 0) return GColorOrange;
-  if (dir < 0) return s_style == 1 ? GColorCobaltBlue : GColorVividCerulean;
-  return trend_fill_color();
+// 趋势 5 档蓝到青温度色板（2026-12-26 徐令）：纯冷色系蓝→青，绝不进橙红。
+// 按 G/B 单调递增精确落在 Pebble 64 色板上：深靛蓝→纯蓝→蓝青→天青→纯青。
+static GColor trend_level_color(int level) {
+  switch (level) {
+    case 0:  return GColorDukeBlue;       // #0000AA 深蓝
+    case 1:  return GColorBlue;           // #0000FF 纯蓝
+    case 3:  return GColorVividCerulean;  // #00AAFF 天蓝青
+    case 4:  return GColorCyan;           // #00FFFF 青
+    default: return GColorBlueMoon;       // #0055FF 中蓝青（level 2）
+  }
 }
 
 static int display_temp(int temp_c) {
@@ -1449,13 +1449,9 @@ static void draw_page_trend(GContext *ctx, time_t now, struct tm *t, bool single
   else snprintf(left, sizeof(left), "%dH %d°", rem, disp_delta);
   snprintf(right, sizeof(right), "H %d°  L %d°", disp_max, disp_min);
   // 标题净变化量也走升温橙/降温蓝（纯黑白点缀关时保持前景色）
-  if (s_color_accents) {
-    graphics_context_set_text_color(ctx, disp_delta > 0
-        ? trend_dir_color(1)
-        : (disp_delta < 0 ? trend_dir_color(-1) : fg_color()));
-  } else {
-    graphics_context_set_text_color(ctx, fg_color());
-  }
+  // 趋势标题净变化量也保持冷色蓝系（天蓝青），不再用橙
+  graphics_context_set_text_color(ctx, s_color_accents
+        ? (s_style == 1 ? GColorCobaltBlue : trend_level_color(3)) : fg_color());
 #ifdef PBL_ROUND
   const int hdr_y = single_page ? 166 : 175;
   graphics_draw_text(ctx, left, f14b, GRect(38, hdr_y, 76, 16),
@@ -1491,56 +1487,52 @@ static void draw_page_trend(GContext *ctx, time_t now, struct tm *t, bool single
     pts_y[i] = range == 0 ? (y_top + y_bot) / 2
                           : y_bot - (tr[i] - tmin) * (y_bot - y_top) / range;
   }
-  // 每段方向数组（平段沿用上一方向，形成连续阶梯色带）
-  int seg_dir[TREND_MAX];
-  int last_dir = 0;
+  // 每段所属温度梯度档（0..4）：按窗口内温度相对位置分五档蓝→青。
+  // 温差小也在蓝到青五档内柔和变化，绝不会到红；去黑线（不画 halo 黑描边、不画黑分隔线）。
+  // 按曲线所在温度高度梯度分 5 档（谷底 0 → 峰顶 4），不依赖摄氏绝对阈值：
+  // 温差再小也铺满蓝到青五档渐变，温差大也只到纯青、绝不到红。
+  int seg_lvl[TREND_MAX];
+  const int yspan = (y_bot - y_top > 0) ? (y_bot - y_top) : 1;
   for (int i = 0; i < rem - 1; i++) {
-    int d = (tr[i + 1] > tr[i]) ? 1 : (tr[i + 1] < tr[i] ? -1 : last_dir);
-    seg_dir[i] = d;
-    if (d != 0) last_dir = d;
+    int ymid = (pts_y[i] + pts_y[i + 1]) / 2;
+    int lv = ((y_bot - ymid) * 5) / (yspan + 1);
+    seg_lvl[i] = lv < 0 ? 0 : (lv > 4 ? 4 : lv);
   }
 
   if (s_color_accents) {
-    // 阶梯面积色：每小时段按升温橙/降温蓝分段填充，方向切换处留 1px 底色分隔线强化阶梯感
+    // 阶梯面积：按温度梯度五档蓝到青连续填充，无黑色分隔线
     for (int i = 0; i < rem - 1; i++) {
       int xa = pts_x[i], ya = pts_y[i];
       int xb = pts_x[i + 1], yb = pts_y[i + 1];
       int dx = xb - xa;
       int x_end = (i == rem - 2) ? xb : (xb - 1);
-      graphics_context_set_fill_color(ctx, trend_dir_color(seg_dir[i]));
+      int cur_col = -1;
       for (int x = xa; x <= x_end; x++) {
         int y = ya;
         if (dx > 0) {
           int num = (yb - ya) * (x - xa);
           y = ya + (num >= 0 ? (num + dx / 2) / dx : (num - dx / 2) / dx);
         }
+        // 每根竖列按自身曲线高度所属温度梯度着色，形成真正的蓝→青五档阶梯渐变
+        int lv = ((y_bot - y) * 5) / (yspan + 1);
+        lv = lv < 0 ? 0 : (lv > 4 ? 4 : lv);
+        if (lv != cur_col) {
+          graphics_context_set_fill_color(ctx, trend_level_color(lv));
+          cur_col = lv;
+        }
         if (y < base_y) {
           graphics_fill_rect(ctx, GRect(x, y, 1, base_y - y), 0, GCornerNone);
         }
       }
-      if (i > 0 && seg_dir[i] != seg_dir[i - 1]) {
-        graphics_context_set_fill_color(ctx, bg_color());
-        graphics_fill_rect(ctx, GRect(xa, y_top, 1, base_y - y_top), 0, GCornerNone);
-      }
     }
-    graphics_context_set_fill_color(ctx, fg_color());
-
-    // 彩色折线：先 5px 底色 halo 打底，再 3px 方向色线——在彩色面积填充上清晰分离
-    graphics_context_set_stroke_color(ctx, bg_color());
-    graphics_context_set_stroke_width(ctx, 5);
-    for (int i = 0; i < rem - 1; i++) {
-      graphics_draw_line(ctx, GPoint(pts_x[i], pts_y[i]),
-                         GPoint(pts_x[i + 1], pts_y[i + 1]));
-    }
+    // 同色 3px 折线（无黑 halo），段间同色衔接
     graphics_context_set_stroke_width(ctx, 3);
     for (int i = 0; i < rem - 1; i++) {
-      graphics_context_set_stroke_color(ctx, trend_dir_color(seg_dir[i]));
+      graphics_context_set_stroke_color(ctx, trend_level_color(seg_lvl[i]));
       graphics_draw_line(ctx, GPoint(pts_x[i], pts_y[i]),
                          GPoint(pts_x[i + 1], pts_y[i + 1]));
     }
     graphics_context_set_stroke_width(ctx, 1);
-    graphics_context_set_stroke_color(ctx, fg_color());
-    graphics_context_set_fill_color(ctx, fg_color());
   } else {
     graphics_context_set_stroke_color(ctx, fg_color());
     graphics_context_set_stroke_width(ctx, 3);
@@ -1550,6 +1542,7 @@ static void draw_page_trend(GContext *ctx, time_t now, struct tm *t, bool single
     }
     graphics_context_set_stroke_width(ctx, 1);
   }
+  graphics_context_set_fill_color(ctx, fg_color());
   graphics_fill_circle(ctx, GPoint(pts_x[max_i], pts_y[max_i]), 3);
   if (min_i != max_i) {
     graphics_fill_circle(ctx, GPoint(pts_x[min_i], pts_y[min_i]), 3);
