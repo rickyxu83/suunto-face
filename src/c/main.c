@@ -363,18 +363,44 @@ static GColor bg_color(void) {
 static GColor fg_color(void) {
   return s_style == 1 ? GColorFromRGB(35, 38, 32) : GColorWhite;
 }
-// 趋势 5 档蓝到青温度色板（2026-12-26 徐令）：纯冷色系蓝→青，绝不进橙红。
-// 按 G/B 单调递增精确落在 Pebble 64 色板上：深靛蓝→纯蓝→蓝青→天青→纯青。
-static GColor trend_level_color(int level) {
-  switch (level) {
-    case 0:  return GColorVividViolet;    // #AA00FF 紫（极寒）
-    case 1:  return GColorBlue;           // #0000FF 蓝
-    case 2:  return GColorCyan;           // #00FFFF 青
-    case 3:  return GColorGreen;          // #00FF00 绿
-    case 4:  return GColorYellow;         // #FFFF00 黄
-    case 5:  return GColorOrange;         // #FF5500 橙
-    default: return GColorRed;            // #FF0000 红（极热，level 6）
+// 全局绝对温度细色带：15 个相邻 64 色阶（相邻两项在 64 网格上只差 1 格，天然相邻色）。
+// 从极寒紫(0) → 蓝(2..4) → 青(5) → 绿(8) → 黄(11) → 橙(13) → 极热红(14)。
+static GColor trend_ramp_color(int idx) {
+  switch (idx) {
+    case 0:  return GColorFromRGB(170,   0, 255); // 紫（极寒）
+    case 1:  return GColorFromRGB( 85,   0, 255); // 紫蓝
+    case 2:  return GColorFromRGB(  0,   0, 255); // 纯蓝
+    case 3:  return GColorFromRGB(  0,  85, 255); // 蓝青
+    case 4:  return GColorFromRGB(  0, 170, 255); // 天蓝
+    case 5:  return GColorFromRGB(  0, 255, 255); // 青
+    case 6:  return GColorFromRGB(  0, 255, 170); // 冰青
+    case 7:  return GColorFromRGB(  0, 255,  85); // 青绿
+    case 8:  return GColorFromRGB(  0, 255,   0); // 绿
+    case 9:  return GColorFromRGB( 85, 255,   0); // 黄绿
+    case 10: return GColorFromRGB(170, 255,   0); // 嫩黄绿
+    case 11: return GColorFromRGB(255, 255,   0); // 黄
+    case 12: return GColorFromRGB(255, 170,   0); // 橙黄
+    case 13: return GColorFromRGB(255,  85,   0); // 橙
+    default: return GColorFromRGB(255,   0,   0); // 红（极热，14）
   }
+}
+
+// 按窗口绝对温度区间（°C）在全局色带上选起始锚点 s（取 RAMP[s..s+4] 共 5 个相邻色）。
+// 常温区锚在蓝青相邻段，小温差不沾红、不沾紫；只有极寒(<-8°C)才进紫区、极热(>34°C)才进红区。
+static int trend_abs_window_start(int tmin_c, int tmax_c) {
+  int tc = (tmin_c + tmax_c) / 2; // 窗口中心绝对温度
+  static const int pts[7][2] = {
+    { -20, 0 }, { -8, 1 }, { 0, 2 }, { 24, 3 }, { 30, 6 }, { 33, 8 }, { 37, 10 }
+  };
+  if (tc <= pts[0][0]) return 0;
+  for (int i = 0; i < 6; i++) {
+    int x0 = pts[i][0], x1 = pts[i + 1][0];
+    if (tc <= x1) {
+      int y0 = pts[i][1], y1 = pts[i + 1][1];
+      return y0 + (tc - x0) * (y1 - y0) / (x1 - x0);
+    }
+  }
+  return 10;
 }
 
 static int display_temp(int temp_c) {
@@ -1453,7 +1479,7 @@ static void draw_page_trend(GContext *ctx, time_t now, struct tm *t, bool single
   // 标题净变化量也走升温橙/降温蓝（纯黑白点缀关时保持前景色）
   // 趋势标题净变化量也保持冷色蓝系（天蓝青），不再用橙
   graphics_context_set_text_color(ctx, s_color_accents
-        ? (s_style == 1 ? GColorCobaltBlue : trend_level_color(3)) : fg_color());
+        ? (s_style == 1 ? GColorCobaltBlue : GColorVividCerulean) : fg_color());
 #ifdef PBL_ROUND
   const int hdr_y = single_page ? 166 : 175;
   graphics_draw_text(ctx, left, f14b, GRect(38, hdr_y, 76, 16),
@@ -1491,14 +1517,17 @@ static void draw_page_trend(GContext *ctx, time_t now, struct tm *t, bool single
   }
   // 每段所属温度梯度档（0..4）：按窗口内温度相对位置分五档蓝→青。
   // 温差小也在蓝到青五档内柔和变化，绝不会到红；去黑线（不画 halo 黑描边、不画黑分隔线）。
-  // 按曲线所在温度高度梯度分 5 档（谷底 0 → 峰顶 4），不依赖摄氏绝对阈值：
-  // 温差再小也铺满蓝到青五档渐变，温差大也只到纯青、绝不到红。
+  // 按绝对温度定色段：窗口绝对温度在全局色带上锚定起点 s，窗口内细拆这 5 个相邻色 (pal5[0..4])。
+  // 每列按其在窗口内的温度位置分进 0..4 细档（小温差的常温窗口也拿满 5 个相邻色，绝不跑红或紫）。
+  GColor pal5[5];
+  const int s0 = trend_abs_window_start(tmin, tmax);
+  for (int k = 0; k < 5; k++) pal5[k] = trend_ramp_color(s0 + k);
   int seg_lvl[TREND_MAX];
   const int yspan = (y_bot - y_top > 0) ? (y_bot - y_top) : 1;
   for (int i = 0; i < rem - 1; i++) {
     int ymid = (pts_y[i] + pts_y[i + 1]) / 2;
-    int lv = ((y_bot - ymid) * 7) / (yspan + 1);
-    seg_lvl[i] = lv < 0 ? 0 : (lv > 6 ? 6 : lv);
+    int lv = ((y_bot - ymid) * 5) / (yspan + 1);
+    seg_lvl[i] = lv < 0 ? 0 : (lv > 4 ? 4 : lv);
   }
 
   if (s_color_accents) {
@@ -1516,10 +1545,10 @@ static void draw_page_trend(GContext *ctx, time_t now, struct tm *t, bool single
           y = ya + (num >= 0 ? (num + dx / 2) / dx : (num - dx / 2) / dx);
         }
         // 每根竖列按自身曲线高度所属温度梯度着色，形成真正的蓝→青五档阶梯渐变
-        int lv = ((y_bot - y) * 7) / (yspan + 1);
-        lv = lv < 0 ? 0 : (lv > 6 ? 6 : lv);
+        int lv = ((y_bot - y) * 5) / (yspan + 1);
+        lv = lv < 0 ? 0 : (lv > 4 ? 4 : lv);
         if (lv != cur_col) {
-          graphics_context_set_fill_color(ctx, trend_level_color(lv));
+          graphics_context_set_fill_color(ctx, pal5[lv]);
           cur_col = lv;
         }
         if (y < base_y) {
@@ -1530,7 +1559,7 @@ static void draw_page_trend(GContext *ctx, time_t now, struct tm *t, bool single
     // 同色 3px 折线（无黑 halo），段间同色衔接
     graphics_context_set_stroke_width(ctx, 3);
     for (int i = 0; i < rem - 1; i++) {
-      graphics_context_set_stroke_color(ctx, trend_level_color(seg_lvl[i]));
+      graphics_context_set_stroke_color(ctx, pal5[seg_lvl[i]]);
       graphics_draw_line(ctx, GPoint(pts_x[i], pts_y[i]),
                          GPoint(pts_x[i + 1], pts_y[i + 1]));
     }
