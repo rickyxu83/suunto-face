@@ -8,7 +8,7 @@ const path = require('path');
 
 const out = process.argv[2];
 assert(out, 'usage: node clay_telemetry_export.test.js <output.html>');
-const storage = {};
+const storage = { 'clay-settings': JSON.stringify({ TelConsent: { value: true } }) };
 global.localStorage = {
   getItem(k) { return Object.prototype.hasOwnProperty.call(storage, k) ? storage[k] : null; },
   setItem(k, v) { storage[k] = String(v); },
@@ -44,8 +44,8 @@ const tel = require('../src/pkjs/battery_telemetry');
 require('../src/pkjs/index');
 
 const values = new Array(64).fill(0);
-values[0] = 1; values[1] = 42; values[2] = 3; values[3] = 1;
-values[5] = 1767225600; values[8] = 87; values[10] = 0; values[11] = 38;
+values[0] = 2; values[1] = 42; values[2] = 3; values[3] = 1;
+values[5] = 1767225600; values[8] = 87; values[10] = 0; values[11] = 47;
 values[13] = 64; values[16 + 32] = 5; values[16 + 4] = 1234;
 const crc = tel.crc32Words(values);
 handlers.showConfiguration[0]();
@@ -72,7 +72,8 @@ const autoTest = '<script>window.addEventListener("load",function(){setTimeout(f
   'var created=null;URL.createObjectURL=function(blob){created=blob;return "blob:telemetry-test";};' +
   'URL.revokeObjectURL=function(){};HTMLAnchorElement.prototype.click=function(){};' +
   'var buttons=document.querySelectorAll("button");function clickButton(label){' +
-  'for(var i=0;i<buttons.length;i++){if(buttons[i].textContent===label){buttons[i].click();return;}}}' +
+  'var aliases={"Download JSON":["Download JSON","下载 JSON"],"Copy JSON":["Copy JSON","复制 JSON"],"Share JSON":["Share JSON","分享 JSON"]};' +
+  'for(var i=0;i<buttons.length;i++){if((aliases[label]||[label]).indexOf(buttons[i].textContent)>=0){buttons[i].click();return;}}}' +
   'clickButton("Download JSON");' +
   'if(!created){document.body.setAttribute("data-telemetry-download","no-blob");return;}' +
   'created.text().then(function(text){var parsed=JSON.parse(text);' +

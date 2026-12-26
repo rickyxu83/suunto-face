@@ -23,7 +23,9 @@ var COUNTER_NAMES = [
   'accel_samples',
   'accel_full_rate_ms',
   'accel_low_rate_ms',
-  'night_suspended_ms',
+  // Schema v2 slot 15 (legacy night_suspended_ms). Schema-1 records remap this
+  // wire slot to night_suspended_ms in decodeRecord and emit focus_coalesced:null.
+  'focus_coalesced',
   'hw_tap_events',
   'verified_tap_events',
   'dirty_requests',
@@ -55,8 +57,7 @@ var COUNTER_NAMES = [
   'clock_discontinuities',
   'duration_unknown_intervals',
   'export_chunks',
-  'export_bytes',
-  'focus_coalesced'
+  'export_bytes'
 ];
 
 var FLAG_NAMES = {
@@ -64,7 +65,8 @@ var FLAG_NAMES = {
   gap_unknown: 2,
   clock_jump: 4,
   counter_saturated: 8,
-  persist_error: 16
+  persist_error: 16,
+  focus_unknown: 32
 };
 
 var rx = {};
@@ -185,7 +187,8 @@ function handleAppMessage(payload) {
     all = all.concat(rx[seq].chunks[chunk]);
   }
   delete rx[seq];
-  if (all.length !== 64 || u32(all[0]) !== 1 || u32(all[13]) !== 64) {
+  var schema = u32(all[0]);
+  if (all.length !== 64 || (schema !== 1 && schema !== 2) || u32(all[13]) !== 64) {
     receiverStats.crc_errors++;
     return true;
   }
@@ -195,7 +198,7 @@ function handleAppMessage(payload) {
     return true;
   }
   storeSnapshot(all, actualCrc);
-  console.log('[Telemetry] snapshot seq=' + u32(all[1]) + ' boot=' + u32(all[2]) +
+  console.log('[Telemetry] snapshot schema=' + schema + ' seq=' + u32(all[1]) + ' boot=' + u32(all[2]) +
               ' generation=' + u32(all[3]) + ' records=' + state.records.length +
               ' accel_cb=' + u32(all[16 + 11]) + ' hw_tap=' + u32(all[16 + 16]) +
               ' verified_tap=' + u32(all[16 + 17]) + ' raise=' + u32(all[16 + 5]) +
@@ -218,8 +221,18 @@ function flagsObject(flags) {
 
 function decodeRecord(raw) {
   var v = raw.values.map(u32);
+  var schema = v[0];
   var c = {};
   for (var i = 0; i < COUNTER_NAMES.length; i++) c[COUNTER_NAMES[i]] = v[16 + i];
+  if (schema === 1) {
+    // Legacy schema 1 slot 15 was night_suspended_ms; focus_coalesced did not
+    // exist in slot 15 and is explicitly unknown (null, never zero).
+    c.night_suspended_ms = v[16 + 15];
+    c.focus_coalesced = null;
+  } else {
+    // Schema 2 slot 15 is focus_coalesced; night_suspended_ms is retired.
+    c.night_suspended_ms = null;
+  }
   var monoMs = v[7] * 4294967296 + v[6];
   var flags = flagsObject(v[4]);
   var saturated = [];
@@ -254,6 +267,7 @@ function decodeRecord(raw) {
       flags: flags,
       complete: !flags.gap_unknown && !flags.persist_error && saturated.length === 0,
       saturated_counters: saturated,
+      focus_coalesced_origin_unknown: Boolean(flags.focus_unknown),
       checkpoint_seq: v[12],
       hard_power_loss_policy: 'unknown_gap_never_zero_filled'
     },
@@ -266,7 +280,7 @@ function decodeRecord(raw) {
       io_wall_resolution_ms: 1,
       export_chunks: c.export_chunks,
       export_dict_bytes: c.export_bytes,
-      extra_periodic_exports: '4 chunks after hourly weather ACK; no extra phone poll timer',
+      extra_periodic_exports: '4 chunks after hourly weather ACK only when TelConsent=on (never exported when consent off); no extra phone poll timer',
       energy_correction_pct: null,
       energy_correction_ci95: null,
       energy_correction_status: 'unknown_not_deducted_requires_no_telemetry_control_ab'

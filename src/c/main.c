@@ -8,8 +8,8 @@
 #include "battery_telemetry.h"  // SIDELOAD ONLY: never merge into store builds
 
 // Catch every current and future dirty request in this translation unit.
-// __func__ preserves the trigger class while coalescing is measured separately
-// in canvas_update(). The real SDK call remains single and unchanged.
+// Direct calls retain __func__; coalesced calls carry explicit cause bits.
+// The real SDK call remains single and unchanged.
 static void telemetry_mark_layer_dirty(Layer *layer, const char *caller) {
   telemetry_dirty(caller);
   if (layer) layer_mark_dirty(layer);
@@ -269,6 +269,8 @@ static int s_mid = MID_TIME;
 static int s_last_drawn_hr_bpm = -1;  // HR P0: last BPM actually painted on screen
 static bool s_app_in_focus = true;    // focus-coalescing: watchface frontmost
 static bool s_redraw_pending = false; // redraws deferred while unfocused
+static uint32_t s_redraw_pending_causes;
+static void request_redraw(uint32_t causes);
 static int s_bmode = BMODE_ROTATE;
 static int s_bpage = PAGE_DATE;
 static int s_page_slots[PAGE_COUNT] = {PAGE_DATE, PAGE_WEATHER, PAGE_TREND, PAGE_FIT};
@@ -518,10 +520,6 @@ static bool fx_fb_grab(GContext *ctx, FxFB *f) {
   return true;
 }
 
-static inline bool fx_lit(const FxFB *f, int x, int y) {
-  if (f->is8) return f->data[y * f->bpr + x] != f->bg;
-  return (f->data[y * f->bpr + (x >> 3)] >> (x & 7)) & 1;
-}
 static inline void fx_plot(FxFB *f, int x, int y, bool on) {
   if (f->is8) {
     f->data[y * f->bpr + x] = on ? f->fg : f->bg;
@@ -749,25 +747,43 @@ static bool metric_available(HealthMetric metric, time_t start, time_t end) {
           HealthServiceAccessibilityMaskAvailable) != 0;
 }
 
-static void steps_string(char *buf, size_t size, time_t now) {
-  time_t start = time_start_of_today();
-  if (metric_available(HealthMetricStepCount, start, now)) {
-    snprintf(buf, size, "%d", (int)health_service_sum(HealthMetricStepCount, start, now));
-  } else {
-    snprintf(buf, size, "--");
+// One snapshot per paint, never retained across events, minutes or midnight.
+static bool s_health_frame_active, s_frame_steps_valid, s_frame_hr_valid;
+static bool s_frame_steps_available;
+static int s_frame_steps, s_frame_hr;
+
+static bool current_steps(time_t now, int *steps) {
+  if (!s_health_frame_active || !s_frame_steps_valid) {
+    time_t start = time_start_of_today();
+    s_frame_steps_available = metric_available(HealthMetricStepCount, start, now);
+    s_frame_steps = s_frame_steps_available
+        ? (int)health_service_sum(HealthMetricStepCount, start, now) : 0;
+    s_frame_steps_valid = true;
   }
+  *steps = s_frame_steps;
+  return s_frame_steps_available;
+}
+
+static void steps_string(char *buf, size_t size, time_t now) {
+  int steps = 0;
+  if (current_steps(now, &steps)) snprintf(buf, size, "%d", steps);
+  else snprintf(buf, size, "--");
 }
 
 static int current_hr_bpm(time_t now) {
+  if (s_health_frame_active && s_frame_hr_valid) return s_frame_hr;
   HealthServiceAccessibilityMask mask =
       health_service_metric_aggregate_averaged_accessible(
           HealthMetricHeartRateBPM, now, now,
           HealthAggregationAvg, HealthServiceTimeScopeOnce);
+  int bpm = 0;
   if (mask & HealthServiceAccessibilityMaskAvailable) {
     HealthValue hr = health_service_peek_current_value(HealthMetricHeartRateBPM);
-    if (hr > 0) return (int)hr;
+    if (hr > 0) bpm = (int)hr;
   }
-  return 0;
+  s_frame_hr = bpm;
+  s_frame_hr_valid = true;
+  return bpm;
 }
 
 static void hr_string(char *buf, size_t size, time_t now) {
@@ -1709,8 +1725,8 @@ static void format_alarm_time(char *buf, size_t size, time_t alarm_ts) {
 
 static void draw_page_fit(GContext *ctx, time_t now, bool single_page) {
   time_t today = time_start_of_today();
-  bool has_steps = metric_available(HealthMetricStepCount, today, now);
-  int steps = has_steps ? (int)health_service_sum(HealthMetricStepCount, today, now) : 0;
+  int steps = 0;
+  bool has_steps = current_steps(now, &steps);
   int goal = s_step_goal > 0 ? s_step_goal : DEFAULT_STEP_GOAL;
   int pct = has_steps ? (steps * 100) / goal : 0;
   if (pct > 100) pct = 100;
@@ -1982,6 +1998,9 @@ static void draw_page_plugin(GContext *ctx, bool single_page) {
 }
 
 static void canvas_update(Layer *layer, GContext *ctx) {
+  s_health_frame_active = true;
+  s_frame_steps_valid = false;
+  s_frame_hr_valid = false;
   telemetry_render_begin();
   GRect bounds = layer_get_bounds(layer);
   GColor fg = fg_color();
@@ -2163,6 +2182,8 @@ static void canvas_update(Layer *layer, GContext *ctx) {
       intro_postprocess(ctx, s_intro_anim,
                         s_intro_state == INTRO_STATE_RUNNING ? s_intro_prog : 0);
     }
+    s_last_drawn_hr_bpm = s_frame_hr_valid ? s_frame_hr : -1;
+    s_health_frame_active = false;
     telemetry_render_end();
     return;
   }
@@ -2252,7 +2273,8 @@ static void canvas_update(Layer *layer, GContext *ctx) {
     intro_postprocess(ctx, s_intro_anim,
                       s_intro_state == INTRO_STATE_RUNNING ? s_intro_prog : 0);
   }
-  s_last_drawn_hr_bpm = current_hr_bpm(now);
+  s_last_drawn_hr_bpm = s_frame_hr_valid ? s_frame_hr : -1;
+  s_health_frame_active = false;
   telemetry_render_end();
 }
 
@@ -2300,11 +2322,11 @@ static void rotate_callback(void *context) {
   if (s_active_n <= 1) {
     s_rot_timer = NULL;
     s_page = (s_active_n == 0) ? PAGE_NONE : s_active_pages[0];
-    layer_mark_dirty(s_canvas);
+    request_redraw(TEL_DIRTY_CAUSE_ROTATE);
     return;
   }
   s_page = next_active_page(s_page);
-  layer_mark_dirty(s_canvas);
+  request_redraw(TEL_DIRTY_CAUSE_ROTATE);
   s_rot_timer = app_timer_register(rotate_interval_ms(), rotate_callback, NULL);
 }
 
@@ -2317,7 +2339,7 @@ static void return_home_callback(void *context) {
   int home = effective_home_page();
   if (s_page != home) {
     s_page = home;
-    layer_mark_dirty(s_canvas);
+    request_redraw(TEL_DIRTY_CAUSE_ROTATE);
   }
 }
 
@@ -2364,8 +2386,10 @@ static void advance_page(void) {
 }
 
 static void blink_callback(void *context) {
+  s_blink_timer = NULL;
+  if (!s_blink || s_mid != MID_TIME) return;
   s_colon_on = !s_colon_on;
-  layer_mark_dirty(s_canvas);
+  request_redraw(TEL_DIRTY_CAUSE_BLINK);
   s_blink_timer = app_timer_register(1000, blink_callback, NULL);
 }
 
@@ -2375,7 +2399,7 @@ static void apply_blink_settings(void) {
     s_blink_timer = NULL;
   }
   s_colon_on = true;
-  if (s_blink) {
+  if (s_blink && s_mid == MID_TIME) {
     s_blink_timer = app_timer_register(1000, blink_callback, NULL);
   }
 }
@@ -2743,13 +2767,16 @@ static void accel_data_handler(AccelData *data, uint32_t num_samples) {
       }
     }
 
-    bezel_hist_push(x, y, z);
-
-    if (s_accel_has_prev) {
-      s_prev2_x = s_prev_x;
-      s_prev2_y = s_prev_y;
-      s_prev2_z = s_prev_z;
-      s_accel_has_prev2 = true;
+    if (s_tap_mode != TAP_OFF) {
+      bezel_hist_push(x, y, z);
+      if (s_accel_has_prev) {
+        s_prev2_x = s_prev_x;
+        s_prev2_y = s_prev_y;
+        s_prev2_z = s_prev_z;
+        s_accel_has_prev2 = true;
+      }
+    } else {
+      s_accel_has_prev2 = false;
     }
     s_prev_x = x;
     s_prev_y = y;
@@ -2847,7 +2874,7 @@ static void boost_end_cb(void *ctx) {
     if (s_boost_timer) return;
     s_boost_timer = NULL;  // alloc failed: fall through to normal verdict now
   }
-  bool tap_ok = tb_boost_acc_is_tap(&s_boost_acc);
+  bool tap_ok = tap_window_open() && tb_boost_acc_is_tap(&s_boost_acc);
   bool verified = false;
   if (tap_ok) verified = bezel_tap_verified((uint32_t)bezel_now_ms());
   // Outside the raise window a stray shock must not hold the 25 Hz stream;
@@ -2864,7 +2891,7 @@ static void boost_end_cb(void *ctx) {
 
 // Raise-window helpers (v0.9.38). RTW off => window always open.
 static bool tap_window_open(void) {
-  return !s_smart_light || s_tap_window_open;
+  return s_tap_mode != TAP_OFF && (!s_smart_light || s_tap_window_open);
 }
 
 static void tap_window_grace_cb(void *ctx) {
@@ -2949,7 +2976,11 @@ static void tap_handler(AccelAxisType axis, int32_t direction) {
 // down-rate only reduces sampling rate, never drops the stream).
 static void apply_tap_settings(void) {
   s_has_tap = false;
+  bezel_reset_state();
   tap_window_reset();
+  if (s_tap_mode == TAP_OFF && s_smart_light && s_accel_mode == ACCEL_MODE_BOOST) {
+    request_accel_mode(ACCEL_MODE_FULL);
+  }
   bool features_on = (s_tap_mode != TAP_OFF) || s_smart_light;
   bool want_data = features_on;
   if (!want_data) {
@@ -3092,15 +3123,19 @@ static void request_weather(TelemetryWeatherReason reason) {
 // call / quick view) holds focus the face is invisible anyway, so defer dirty
 // requests and flush ONE merged redraw when focus returns. Counts deferred
 // events for the A/B power comparison.
-static void request_redraw(void) {
+static void request_redraw(uint32_t causes) {
   if (!s_app_in_focus) {
+    s_redraw_pending_causes |= causes;
     if (!s_redraw_pending) {
       s_redraw_pending = true;
       telemetry_add(TEL_FOCUS_COALESCED, 1);
     }
     return;
   }
-  if (s_canvas) layer_mark_dirty(s_canvas);
+  if (s_canvas) {
+    telemetry_dirty_cause(causes);
+    layer_mark_dirty(s_canvas);
+  }
 }
 
 static void tick_handler(struct tm *tick_time, TimeUnits units_changed) {
@@ -3111,13 +3146,13 @@ static void tick_handler(struct tm *tick_time, TimeUnits units_changed) {
     maybe_hourly_chime();
   }
   rtw_update_lying();   // night LYING_VIEW box follows the local clock
-  request_redraw();
+  request_redraw(0);
 }
 
 static void battery_handler(BatteryChargeState state) {
   telemetry_battery_event(state);
   s_batt_pct = state.charge_percent;
-  request_redraw();
+  request_redraw(0);
 }
 
 // HR P0: is a heart-rate number currently drawn anywhere on screen?
@@ -3139,7 +3174,7 @@ static void health_handler(HealthEventType event, void *context) {
     // HealthEventHeartRateUpdate fires per ~1 Hz sample during sensor windows.
     if (s_canvas && hr_is_visible_now()) {
       int hr = current_hr_bpm(time(NULL));
-      if (hr != s_last_drawn_hr_bpm) request_redraw();
+      if (hr != s_last_drawn_hr_bpm) request_redraw(TEL_DIRTY_CAUSE_HEALTH);
     }
   } else if (event == HealthEventHRVUpdate) {
     // No HRV sampling or display is requested; count foreign/system events so
@@ -3176,7 +3211,11 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
     return;  // control-only packet: do not create an extra measured redraw
   }
   if ((tp = dict_find(iter, MESSAGE_KEY_TelReset)) && tuple_int(tp, 0)) telemetry_reset();
-  if ((tp = dict_find(iter, MESSAGE_KEY_TelConsent))) telemetry_set_consent(tuple_int(tp, 0));
+  if ((tp = dict_find(iter, MESSAGE_KEY_TelConsent))) {
+    telemetry_set_consent(tuple_int(tp, 0));
+    // Start the newly consented sensor interval without waiting for a rate change.
+    telemetry_set_accel_state(s_tap_subscribed, s_accel_mode == ACCEL_MODE_LOW, false);
+  }
   bool wx_packet = dict_find(iter, MESSAGE_KEY_Temp) || dict_find(iter, MESSAGE_KEY_WCode) ||
       dict_find(iter, MESSAGE_KEY_Trend) || dict_find(iter, MESSAGE_KEY_TrendHour) ||
       dict_find(iter, MESSAGE_KEY_THigh) || dict_find(iter, MESSAGE_KEY_TLow) ||
@@ -3226,7 +3265,11 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
   }
   if ((tp = dict_find(iter, MESSAGE_KEY_Mid))) {
     int v = tuple_int(tp, s_mid);
-    if (v >= MID_TIME && v <= MID_HR) { s_mid = v; persist_write_int(PERSIST_MID, v); }
+    if (v >= MID_TIME && v <= MID_HR) {
+      s_mid = v;
+      persist_write_int(PERSIST_MID, v);
+      apply_blink_settings();
+    }
   }
   bool bottom_changed = false;
   bool bpage_changed = false;
@@ -3499,7 +3542,7 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
   // Weather pushes are coalesced when unfocused; settings saves stay immediate.
   if (wx_packet && !dict_find(iter, MESSAGE_KEY_Style) &&
       !dict_find(iter, MESSAGE_KEY_PageSlot1)) {
-    request_redraw();
+    request_redraw(0);
   } else {
     layer_mark_dirty(s_canvas);
   }
@@ -3608,7 +3651,9 @@ static void focus_did_handler(bool in_focus) {
   // Flush one merged redraw for everything deferred while unfocused.
   if (s_redraw_pending) {
     s_redraw_pending = false;
-    if (s_canvas) layer_mark_dirty(s_canvas);
+    uint32_t causes = s_redraw_pending_causes;
+    s_redraw_pending_causes = 0;
+    request_redraw(causes);
   }
   if (s_intro_state == INTRO_STATE_PENDING) {
     intro_start_animation();
@@ -3784,13 +3829,11 @@ static void init(void) {
     s_health_subscribed = true;
   }
   apply_tap_settings();
-  APP_LOG(APP_LOG_LEVEL_INFO, "init: v0.9.46 smart=%d mode=%d angle=%d", (int)s_smart_light, raise_mode(), s_view_angle);
+  APP_LOG(APP_LOG_LEVEL_INFO, "init: v0.9.47 smart=%d mode=%d angle=%d", (int)s_smart_light, raise_mode(), s_view_angle);
   if (s_bmode == BMODE_ROTATE && s_active_n > 1) {
     s_rot_timer = app_timer_register(rotate_interval_ms(), rotate_callback, NULL);
   }
-  if (s_blink) {
-    s_blink_timer = app_timer_register(1000, blink_callback, NULL);
-  }
+  apply_blink_settings();
 
   app_message_register_inbox_received(inbox_received);
   app_message_register_inbox_dropped(telemetry_inbox_dropped);

@@ -7,9 +7,16 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define TELEMETRY_SCHEMA_VERSION 1
+#define TELEMETRY_SCHEMA_VERSION 2
+#define TELEMETRY_SCHEMA_VERSION_V1 1
 #define TELEMETRY_COUNTER_COUNT 48
 #define TELEMETRY_EXPORT_VALUE_COUNT 64
+
+// Raw dirty-cause bits for telemetry_dirty_cause() / telemetry_dirty() merging.
+#define TEL_DIRTY_CAUSE_ROTATE 0x01u
+#define TEL_DIRTY_CAUSE_HEALTH 0x02u
+#define TEL_DIRTY_CAUSE_BLINK  0x04u
+#define TEL_DIRTY_CAUSE_MASK   (TEL_DIRTY_CAUSE_ROTATE | TEL_DIRTY_CAUSE_HEALTH | TEL_DIRTY_CAUSE_BLINK)
 
 typedef enum {
   TEL_BATTERY_SAMPLES = 0,
@@ -27,7 +34,9 @@ typedef enum {
   TEL_ACCEL_SAMPLES,
   TEL_ACCEL_FULL_RATE_MS,
   TEL_ACCEL_LOW_RATE_MS,
-  TEL_NIGHT_SUSPENDED_MS,
+  // Schema v2 repurposes slot 15 (formerly night_suspended_ms, never called in
+  // the 24h build) for focus_coalesced so all 48 counters fit the 64-word wire.
+  TEL_FOCUS_COALESCED,
   TEL_HW_TAP_EVENTS,
   TEL_VERIFIED_TAP_EVENTS,
   TEL_DIRTY_REQUESTS,
@@ -60,7 +69,6 @@ typedef enum {
   TEL_DURATION_UNKNOWN_INTERVALS,
   TEL_EXPORT_CHUNKS,
   TEL_EXPORT_BYTES,
-  TEL_FOCUS_COALESCED,
   TEL_COUNTER_ENUM_END = TELEMETRY_COUNTER_COUNT
 } TelemetryCounter;
 
@@ -75,6 +83,9 @@ typedef enum {
 #define TELEMETRY_FLAG_CLOCK_JUMP       0x04u
 #define TELEMETRY_FLAG_COUNTER_SATURATED 0x08u
 #define TELEMETRY_FLAG_PERSIST_ERROR    0x10u
+// Set when a v1 disk record was migrated to v2: slot 15 was zeroed and its
+// pre-migration focus_coalesced count is unknown (never mixed from night ms).
+#define TELEMETRY_FLAG_FOCUS_UNKNOWN    0x20u
 
 void telemetry_init(void);
 void telemetry_deinit(void);
@@ -86,11 +97,21 @@ void telemetry_add(TelemetryCounter counter, uint32_t delta);
 // caller is __func__ supplied by main.c's instrumentation wrapper. This keeps
 // every existing and future layer_mark_dirty call covered without enumerating
 // call sites twice.
+// Marks raw cause bits into the current pre-render cause mask and increments
+// each set cause's counter (dirty_rotate / dirty_health / dirty_blink).
+// Does NOT increment dirty_requests: the following layer_mark_dirty macro call
+// reaches telemetry_dirty() which adds the single dirty_requests increment.
+void telemetry_dirty_cause(uint32_t causes);
+// Compatibility entry called by main.c's layer_mark_dirty wrapper. Adds 1 to
+// dirty_requests and forwards a caller-derived cause bit (rotate > health >
+// blink priority, unchanged from previous string matching) to dirty_cause.
 void telemetry_dirty(const char *caller);
 void telemetry_render_begin(void);
 void telemetry_render_end(void);
 
 void telemetry_backlight_event(bool on);
+// night_suspended is kept in the signature for source compatibility with
+// main.c; schema v2 no longer records a night_suspended_ms duration counter.
 void telemetry_set_accel_state(bool subscribed, bool low_rate, bool night_suspended);
 void telemetry_animation_setup(void);
 void telemetry_animation_teardown(void);

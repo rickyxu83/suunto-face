@@ -261,7 +261,9 @@ function create(opts) {
   var preferredList = [];
   var lastError = false;
   var connectedOnce = false;
-  var lastSig = '';
+  var lastSig = ''; // last ACKed payload, not merely queued
+  var pendingSig = '';
+  var deliveryEpoch = 0;
   var lastDict = null;
 
   function unsub(h) {
@@ -289,12 +291,31 @@ function create(opts) {
       PluginL2: p.lines[2],
       PluginL3: p.lines[3]
     };
-    var sig = dict.PluginTitle + '|' + dict.PluginStatus + '|' +
-              dict.PluginL0 + '|' + dict.PluginL1 + '|' + dict.PluginL2 + '|' + dict.PluginL3;
     lastDict = dict;
-    if (sig !== lastSig) {
-      lastSig = sig;
-      send(dict);
+    sendCached(false);
+  }
+
+  function sendCached(force) {
+    if (!enabled || !lastDict || pendingSig) return;
+    var dict = lastDict;
+    var sig = JSON.stringify(dict);
+    if (!force && sig === lastSig) return;
+    var epoch = deliveryEpoch;
+    pendingSig = sig;
+    function failed() {
+      if (epoch === deliveryEpoch) pendingSig = '';
+      // Transport already retries; a later source push or explicit resend
+      // can retry unchanged content without an unbounded immediate loop.
+    }
+    try {
+      send(dict, function() {
+        if (epoch !== deliveryEpoch) return;
+        pendingSig = '';
+        lastSig = sig;
+        sendCached(false); // deliver the latest content coalesced while busy
+      }, failed);
+    } catch (e) {
+      failed();
     }
   }
 
@@ -382,6 +403,8 @@ function create(opts) {
     next = !!next;
     if (next === enabled) return;
     enabled = next;
+    deliveryEpoch++;
+    pendingSig = '';
     unsub(prefSub); prefSub = null;
     unsub(sourceSub); sourceSub = null;
     activeReading = null;
@@ -422,7 +445,7 @@ function create(opts) {
       }
       return;
     }
-    if (lastDict) send(lastDict);
+    sendCached(true);
   }
 
   return {

@@ -31,6 +31,43 @@ assert.strictEqual(gapDecoded.boot_id, 4);
 assert.strictEqual(gapDecoded.integrity.flags.gap_unknown, true);
 assert.strictEqual(gapDecoded.integrity.complete, false);
 
+assert.strictEqual(cleanDecoded.schema, 2);
+assert.strictEqual(cleanDecoded.app_version, '0.9.47');
+assert.strictEqual(typeof cleanDecoded.counters.focus_coalesced, 'number');
+assert.strictEqual(cleanDecoded.counters.night_suspended_ms, null);
+
+function readIf(name) {
+  const f = path.join(dir, 'export-' + name + '.bin');
+  if (!fs.existsSync(f)) return null;
+  return read(name);
+}
+function decodeArr(v) {
+  return tel.decodeRecord({ values: v, received_at_ms: Date.now(), crc32: tel.crc32Words(v) });
+}
+const offExp = readIf('off-after-consent');
+if (offExp) {
+  const d = decodeArr(offExp);
+  assert.strictEqual(d.counters.hr_events, 4);
+  assert.strictEqual(d.counters.backlight_on_ms, 500);
+  assert.strictEqual(d.counters.dirty_health, 0);
+}
+const cycleExp = readIf('cycle');
+if (cycleExp) {
+  const d = decodeArr(cycleExp);
+  assert.strictEqual(d.counters.backlight_on_ms, 1600);
+  assert.strictEqual(d.counters.dirty_requests, 4);
+  assert.strictEqual(d.counters.dirty_health, 2);
+}
+const migExp = readIf('migrate');
+if (migExp) {
+  const d = decodeArr(migExp);
+  assert.strictEqual(d.schema, 2);
+  assert.strictEqual(d.counters.focus_coalesced, 0);
+  assert.strictEqual(d.counters.night_suspended_ms, null);
+  assert.strictEqual(d.integrity.flags.focus_unknown, true);
+  assert.strictEqual(d.integrity.focus_coalesced_origin_unknown, true);
+}
+
 if (output) {
   const crc = tel.crc32Words(clean);
   for (let index = 0; index < 4; index++) {

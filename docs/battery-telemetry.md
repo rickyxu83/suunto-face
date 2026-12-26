@@ -2,15 +2,17 @@
 
 ## 1. 范围与硬边界
 
-- 仅存在于 `suunto-battery-telemetry` 分支和专用侧载 PBW；基线为 `cd9b58c`，并合入 `fe765fb`（24h、取消固定夜间静默）与 `a270aee`（8 项定名规则），保持取消 HRV。
-- 不合并 `main` / `release-*`，商店包不包含这些 messageKeys、计数器、背光订阅、周期 checkpoint 或 Clay 导出区。
+- 本文原始模块来自遥测侧载分支；当前修复基线是 GitHub `main` 的 0.9.46，修复工作树 `fix/v0947-audit`，保持 24h 运行与取消 HRV。0.9.46 的 main 已含遥测，不能再声称 main 不含该模块。
+- 本次交付为 0.9.47 侧载包；未发布商店。独立无遥测商店包需要单独构建/验收，不能从文件注释推断其存在。
+- `TelConsent` 默认关闭：不记录计数/时长，不订阅背光，不做遥测 checkpoint 或新快照导出；天气 outbox 正常工作。手机仍可导出已存的历史数据。
+- 关闭同意会终止旧导出；重新开启重建区间起点，关闭期不会计入后续时长。同意位本身仍持久保存。
 - 输出是**原始观测 JSON**，不是给人看的图表，也不在表端计算“某功能耗了多少电”。
 - 计数、时长、采样自身 IO 都保留原始值；无法准确知道的量为 `null` 或 `unknown`，不以 0 代替。
 
 ## 2. 数据链路与导出
 
-1. 表内累计计数和状态时长；每 5 分钟、每个整点导出前、电量百分比/充电状态变化及正常退出时 checkpoint。
-2. 天气整点 AppMessage 收到 ACK 后，再发 4 个遥测块。打开设置页也会主动请求最新快照；没有新增手机侧轮询 timer。
+1. 仅在用户同意时累计计数和状态时长；每 5 分钟、每个整点导出前、电量百分比/充电状态变化及正常退出时 checkpoint。
+2. 已同意时，天气整点 AppMessage 收到 ACK 后再发 4 个遥测块，打开设置页也会请求最新快照；未同意时不请求新快照、直接打开历史导出页。没有新增手机侧轮询 timer。
 3. 每块含 `export_seq / chunk_index / CRC32 / 16 个 uint32`；4 块共 64 个字段。PKJS 收齐且 CRC 正确才入库，乱序可组包，重复快照去重，不完整/坏块不会变成 0。
 4. 手机 `localStorage` 保存最多 500 条原始快照；超出时 `dropped_records` 和 `history_truncated` 明示。手表累计计数不因手机历史裁剪而清零。
 5. 在表盘设置页底部 `Battery Telemetry · SIDELOAD ONLY` 选择 **Download JSON / Copy JSON / Share JSON / Show / Select JSON**。设置页最多等待 2 秒新快照，超时则导出已有历史。
@@ -29,9 +31,10 @@
 - `rtw_qt_blocked`：RAISE 被 Respect Quiet Time 拦截的次数。
 - `backlight_on_events/off_events/on_ms`：来自 **BacklightService 真实系统边沿**，包含按钮、通知、系统 RTW 和表盘 RTW 等所有来源；不能把整段背光时长全归因于本表盘。
 - `accel_subscribe/unsubscribe/callbacks/samples`：自有加速度计流的生命周期和实际回调/样本数。
-- `accel_full_rate_ms/low_rate_ms`：根据实际订阅状态和 25/10 Hz 档位累计的**被观察时长**。`night_suspended_ms` 为线协议保留位；当前 24 小时统一版固定为 0，不能据此推断旧版夜间行为。
+- `accel_full_rate_ms/low_rate_ms`：根据实际订阅状态和 25/10 Hz 档位累计的**被观察时长**，同意重新开启后立即同步实际传感器状态。
+- schema v2 将原 `night_suspended_ms` 槽 15 改为 `focus_coalesced`，记录失焦时合并的一组刷新。schema v1 仍按旧槽含义解码，`focus_coalesced=null`；schema v2 的 `night_suspended_ms=null`，不能把夜间毫秒误当刷新次数。
 - `hw_tap_events`：HW tap 回调；`verified_tap_events`：通过判别、去抖并真正用于切页的次数。
-- `dirty_requests`：所有 `layer_mark_dirty` 请求。`dirty_rotate/health/blink` 是按调用者分类的请求数。
+- `dirty_requests`：所有实际 `layer_mark_dirty` 请求。直接调用保留调用者分类；合并刷新显式传播 rotate/health/blink 位，每次 flush 每种原因最多记一次，不把事件数与实际帧数混淆。
 - `redraws`：真正进入 `canvas_update` 的次数；`redraws_with_rotate` 是带轮换 dirty 原因的实际重绘。多个 dirty 可合并，不能把 dirty 请求数当成实际帧数。
 - `redraw_wall_ms`：整段 `canvas_update` 的墙钟耗时，1 ms 分辨率，包含测量代码本身；不是纯绘制 CPU cycle。
 - `weather_requests/send_failures/inbox_messages`：请求触发、发送失败和天气数据收件；不是成功的 Open-Meteo 网络次数。
@@ -75,7 +78,7 @@
 
 ### 可确定的工作量
 
-正常连续运行、无异常电量事件的典型下限：
+已开启同意、正常连续运行、无异常电量事件的典型下限（同意关闭时无这些周期工作）：
 
 - 5 分钟周期 checkpoint：`288 次/天`。
 - 每小时导出前 checkpoint：`24 次/天`。
@@ -121,17 +124,17 @@ Header 占前 16 个 uint32：
 
 | Index | 含义 |
 |---:|---|
-| 0 | schema=1 |
+| 0 | 记录 schema=2；接收器兼容 schema=1 |
 | 1 | export_seq |
 | 2 | boot_id |
 | 3 | generation |
-| 4 | integrity flags（bit0 clean, bit1 gap, bit2 clock jump, bit3 saturated, bit4 persist error） |
+| 4 | integrity flags（bit0 clean, bit1 gap, bit2 clock jump, bit3 saturated, bit4 persist error, bit5 focus unknown） |
 | 5 | wall epoch seconds |
 | 6/7 | observed mono ms low/high |
 | 8 | battery percent |
 | 9 | battery bit flags（bit0 charging, bit1 plugged） |
 | 10 | platform（0 emery, 1 gabbro） |
-| 11 | app version minor（38=0.9.38） |
+| 11 | app version minor（47=0.9.47） |
 | 12 | checkpoint_seq |
 | 13 | export value count=64 |
 | 14 | last battery/charger transition wall epoch seconds（0 在 JSON 中转 null） |
@@ -140,10 +143,13 @@ Header 占前 16 个 uint32：
 
 CRC 是 64 个 uint32 按 little-endian 字节序列计算的标准反射 CRC-32（多项式 `0xEDB88320`，初值/异或 `0xFFFFFFFF`）。
 
+v1/v2 均为 48 个计数、64 个 word、4×16 分块和 256B 双槽持久记录，不改变 AppMessage 编号。加载 v1 持久记录时只清空槽 15，并置 `focus_unknown=0x20`（直至显式 TelReset）；其他累计值保留，绝不把旧夜间时长迁移为焦点次数。编译期断言锁定枚举尾项与计数/导出/持久区的容量和不重叠。
+
 ## 8. 验证
 
 - JS：C/JS 计数器 schema 比对、CRC、乱序、重复、坏块、饱和、缺口、JSON export、localStorage reload。
-- C 宿主：真实模块编译，干净重启保留计数；异常断电恢复到最后 checkpoint 且置 gap；背光/accel/重绘时长精确注入校验。
+- C 宿主：真实模块编译，干净重启保留计数；异常断电恢复到最后 checkpoint 且置 gap；背光/accel/重绘时长精确注入；同意开关、导出重试撤销、ACK前重开、v1迁移与来源计数回归。
+- `test/run-battery-telemetry-tests.sh` 使用独立临时目录，运行上述 host/JS 测试和双平台构建；新增 weather_audit/plugin_delivery/main_audit 覆盖请求单飞、ACK去重、关闭敲击、有效冒号和同帧健康快照。
 - 真实 Clay：由实际 PKJS 生成页面，无头 Chromium 自动点击 Download JSON 并解析 Blob。
 - QEMU：emery/gabbro PBW 安装、TelRequest→4 块→PKJS 入库；整点天气 ACK 自动导出和报时触发。
 - 模拟器只验证协议/功能，**不作为真机功耗证据**。
