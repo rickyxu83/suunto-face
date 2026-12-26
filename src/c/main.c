@@ -769,12 +769,23 @@ static void draw_wx_1bit_bmp(GContext *ctx, const uint8_t *bmp, int x0, int y0) 
   }
 }
 
+// 2026-12-25 AGY 天气温度变色提案（icon-sets/weather-color-mockup 03/04）：
+// 彩色点缀开启时按当前摄氏温度 6 档分色，天气图标 + 主温度读数 + °C 单位同步同色。
+// s_temp 始终为摄氏温度，°C/°F 显示切换不影响冷暖档位。
+static GColor wx_temp_color(void) {
+  if (!s_temp_valid) return s_style == 1 ? GColorCobaltBlue : GColorVividCerulean;
+  if (s_temp <= 0)  return s_style == 1 ? GColorCobaltBlue       : GColorElectricBlue;       // ≤0°C 严寒
+  if (s_temp <= 9)  return s_style == 1 ? GColorLiberty          : GColorPictonBlue;        // 1–9°C 寒冷
+  if (s_temp <= 17) return s_style == 1 ? GColorMidnightGreen    : GColorMediumAquamarine;  // 10–17°C 凉爽 (#55FFAA)
+  if (s_temp <= 25) return s_style == 1 ? GColorArmyGreen        : GColorInchworm;          // 18–25°C 舒适
+  if (s_temp <= 32) return s_style == 1 ? GColorWindsorTan       : GColorChromeYellow;      // 26–32°C 炎热
+  return s_style == 1 ? GColorDarkCandyAppleRed : GColorOrange;                             // ≥33°C 酷热
+}
+
 static GColor wx_icon_color(int idx) {
   (void)idx;
-  // 2026-12-25 徐令：彩色点缀统一「天气蓝」，不再按天气类型分散配色；
-  // 只染图标，温度主数字保持前景色。
   if (!s_color_accents) return fg_color();
-  return s_style == 1 ? GColorLiberty : GColorVividCerulean;
+  return wx_temp_color();
 }
 
 static void draw_wx_icon(GContext *ctx, int code, int cx, int cy) {
@@ -800,8 +811,8 @@ static GColor accent_steps_color(void) {
   return s_style == 1 ? GColorDarkGreen : GColorJaegerGreen;
 }
 static GColor accent_wx_color(void) {
-  // 浅底 LCD 背景偏灰橄榄色，GColorLiberty(#5555AA) 发灰发闷，改用饱和深宝蓝 CobaltBlue。
-  return s_style == 1 ? GColorCobaltBlue : GColorVividCerulean;
+  // AGY 方案：单位色与当前温度档色同步（非彩色点缀时调用方自行用 fg_color）。
+  return wx_temp_color();
 }
 // Foot icon with optional green accent (HL page + top cell share this).
 static void draw_foot_icon(GContext *ctx, int x, int y) {
@@ -1310,6 +1321,7 @@ static void draw_page_weather(GContext *ctx, bool single_page) {
 #ifdef PBL_ROUND
   const int wy = single_page ? -7 : 0;
   draw_wx_icon(ctx, s_wcode, 62, 192 + wy);
+  if (s_color_accents) graphics_context_set_text_color(ctx, uc);
   graphics_draw_text(ctx, temp_str, f28b, GRect(86, 175 + wy, 68, 34),
                      GTextOverflowModeFill, GTextAlignmentCenter, NULL);
   {
@@ -1338,6 +1350,7 @@ static void draw_page_weather(GContext *ctx, bool single_page) {
   const int wy = single_page ? -6 : 0;
   const int extra_gap = single_page ? 4 : 0;
   draw_wx_icon(ctx, s_wcode, 32, 173 + wy);
+  if (s_color_accents) graphics_context_set_text_color(ctx, uc);
   graphics_draw_text(ctx, temp_str, f28b, GRect(56, 154 + wy, 68, 34),
                      GTextOverflowModeFill, GTextAlignmentCenter, NULL);
   {
