@@ -783,10 +783,13 @@ static GColor wx_temp_color(void) {
 }
 
 static GColor wx_icon_color(int idx) {
-  (void)idx;
+  // 2026-12-26 徐令：太阳图标（晴）固定金色不随温度变；其余图标随温度变；
+  // 当前温度数字与 °C 单位仍随温度变色。
   if (!s_color_accents) return fg_color();
+  if (idx == WX_ICON_CLEAR) return s_style == 1 ? GColorWindsorTan : GColorChromeYellow;
   return wx_temp_color();
 }
+
 
 static void draw_wx_icon(GContext *ctx, int code, int cx, int cy) {
   int idx = wx_code_to_icon(code);
@@ -1288,20 +1291,40 @@ static void draw_page_date(GContext *ctx, struct tm *t, bool single_page) {
   draw_suunto_str(ctx, date_str, dx, y, ch_gap);
 }
 
+// 最低温蓝、最高温橙固定语义色（仅彩色点缀开启时着色；非点缀/无高低温数据保持黑白）。
+static void draw_weather_hl(GContext *ctx, GFont f, int right_x, int y, int h) {
+  if (!s_hl_valid || !s_color_accents) {
+    char buf[16];
+    if (s_hl_valid) snprintf(buf, sizeof(buf), "%d°/%d°", display_temp(s_tlow), display_temp(s_thigh));
+    else snprintf(buf, sizeof(buf), "--/--");
+    graphics_draw_text(ctx, buf, f, GRect(right_x - 100, y, 100, h),
+                       GTextOverflowModeFill, GTextAlignmentRight, NULL);
+    return;
+  }
+  char ls[10], hs[10];
+  snprintf(ls, sizeof(ls), "%d°", display_temp(s_tlow));
+  snprintf(hs, sizeof(hs), "%d°", display_temp(s_thigh));
+  int wl = text_width(ls, f), ws = text_width("/", f), wh = text_width(hs, f);
+  int x = right_x - (wl + ws + wh);
+  graphics_context_set_text_color(ctx, s_style == 1 ? GColorCobaltBlue : GColorVividCerulean);
+  graphics_draw_text(ctx, ls, f, GRect(x, y, wl + 2, h), GTextOverflowModeFill, GTextAlignmentLeft, NULL);
+  x += wl;
+  graphics_context_set_text_color(ctx, fg_color());
+  graphics_draw_text(ctx, "/", f, GRect(x, y, ws + 2, h), GTextOverflowModeFill, GTextAlignmentLeft, NULL);
+  x += ws;
+  graphics_context_set_text_color(ctx, s_style == 1 ? GColorWindsorTan : GColorOrange);
+  graphics_draw_text(ctx, hs, f, GRect(x, y, wh + 2, h), GTextOverflowModeFill, GTextAlignmentLeft, NULL);
+  graphics_context_set_text_color(ctx, fg_color());
+}
+
 static void draw_page_weather(GContext *ctx, bool single_page) {
   if (!s_temp_valid) {
     draw_bottom_waiting(ctx, "NO WEATHER", "WAITING FOR PHONE", single_page ? -8 : 0);
     return;
   }
-  char temp_str[12], hl[16], left[16], right[16];
-  // 数字本体纯黑白；度数圈+单位字母成对同色绘制（彩色点缀蓝 / 非点缀前景色），
-  // 避免原先 %d° 自带黑白大度数圈再拼小 C 导致 °C 一灰一蓝。
+  char temp_str[12], left[16], right[16];
+  // 主温度数字随温度档变色（非点缀黑白）；右侧最低温蓝/最高温橙固定语义色。
   snprintf(temp_str, sizeof(temp_str), "%d", display_temp(s_temp));
-  if (s_hl_valid) {
-    snprintf(hl, sizeof(hl), "%d°/%d°", display_temp(s_tlow), display_temp(s_thigh));
-  } else {
-    snprintf(hl, sizeof(hl), "--/--");
-  }
   if (s_hum_valid) {
     snprintf(left, sizeof(left), "HUM %d%%", s_hum);
   } else {
@@ -1336,8 +1359,7 @@ static void draw_page_weather(GContext *ctx, bool single_page) {
     graphics_context_set_stroke_color(ctx, fg_color());
     graphics_context_set_text_color(ctx, fg_color());
   }
-  graphics_draw_text(ctx, hl, f18b, GRect(152, 182 + wy, 74, 22),
-                     GTextOverflowModeFill, GTextAlignmentRight, NULL);
+  draw_weather_hl(ctx, f18b, 226, 182 + wy, 22);
   graphics_draw_line(ctx, GPoint(46, 212 + wy + (single_page ? 2 : 0)),
                      GPoint(214, 212 + wy + (single_page ? 2 : 0)));
   graphics_draw_line(ctx, GPoint(130, 217 + wy + (single_page ? 3 : 0)),
@@ -1365,8 +1387,7 @@ static void draw_page_weather(GContext *ctx, bool single_page) {
     graphics_context_set_stroke_color(ctx, fg_color());
     graphics_context_set_text_color(ctx, fg_color());
   }
-  graphics_draw_text(ctx, hl, f18b, GRect(122, 161 + wy, 74, 22),
-                     GTextOverflowModeFill, GTextAlignmentRight, NULL);
+  draw_weather_hl(ctx, f18b, 196, 161 + wy, 22);
   graphics_draw_line(ctx, GPoint(10, 195 + wy + extra_gap), GPoint(190, 195 + wy + extra_gap));
   graphics_draw_line(ctx, GPoint(100, 202 + wy + extra_gap), GPoint(100, 220 + wy + extra_gap));
   graphics_draw_text(ctx, left, f18b, GRect(4, 199 + wy + extra_gap, 94, 22),
